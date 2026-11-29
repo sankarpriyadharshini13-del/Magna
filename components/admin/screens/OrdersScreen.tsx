@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { downloadCsv, fmtDate, fmtDateTime, isTestPayment, maskEmail, maskPhone } from "@/lib/admin/format";
-import { customerSub, orderTone, orderTotal, orderUnits, paymentLabel } from "@/lib/admin/logic";
+import { downloadCsv, fmtCsvDateTime, fmtDate, fmtDateTime, isTestPayment, maskEmail, maskPhone } from "@/lib/admin/format";
+import { customerSub, orderPaid, orderTone, orderSubtotal, orderTotal, orderUnits, paymentLabel } from "@/lib/admin/logic";
 import { printInvoices } from "@/lib/admin/print";
 import { useAdminData } from "@/lib/admin/store";
 import type { Order, OrderChannel } from "@/lib/admin/types";
@@ -139,13 +139,45 @@ export default function OrdersScreen() {
 
   const exportCsv = () =>
     downloadCsv("orders.csv", [
-      ["Order", "Type", "Placed", "Business", "Customer", "Email", "Phone", "City", "State", "PIN", "Country", "Address", "Units", "Amount (INR)", "Delivery Charge (INR)", "Payment", "Status"],
+      [
+        "Order", "Type", "Source", "Channel", "Placed", "Business", "GST", "Customer", "Email", "Phone",
+        "Address", "City", "State", "PIN", "Country", "Items", "Units",
+        "Items total (INR)", "Shipping (INR)", "Delivery charge (INR)", "Discount (INR)", "Total (INR)",
+        "Paid (INR)", "Balance due (INR)", "Payment", "Payment status", "Refunded (INR)", "Status",
+      ],
       ...filtered.map((o) => {
         const c = customers.get(o.customerId);
+        const total = orderTotal(o);
+        const paid = orderPaid(o);
         return [
-          label(o.number), o.kind === "bulk" ? "Bulk" : "Normal", fmtDateTime(o.placedAt), o.businessName, o.shipName || c?.name || "", o.email || c?.email || "", o.shipPhone || c?.phone || "",
-          o.location.city || c?.city || "", o.location.state || c?.state || "", o.location.pincode, o.location.country, o.address,
-          orderUnits(o), orderTotal(o), o.deliveryCharge ?? 0, paymentLabel(o), o.status,
+          label(o.number),
+          o.source === "enquiry" ? "Enquiry" : o.kind === "bulk" ? "Bulk" : "Normal",
+          o.source === "online" ? "Website" : o.source === "admin" ? "Added by admin" : "Enquiry",
+          CHANNELS.find((ch) => ch.id === o.channel)?.label ?? o.channel,
+          fmtCsvDateTime(o.placedAt),
+          o.businessName,
+          o.gstNumber,
+          o.shipName || c?.name || "",
+          o.email || c?.email || "",
+          o.shipPhone || c?.phone || "",
+          o.address,
+          o.location.city || c?.city || "",
+          o.location.state || c?.state || "",
+          o.location.pincode,
+          o.location.country,
+          o.items.map((i) => `${i.name}${i.packSize ? ` (${i.packSize})` : ""} × ${i.qty}`).join("; "),
+          orderUnits(o),
+          orderSubtotal(o),
+          o.shipping,
+          o.deliveryCharge ?? 0,
+          o.discount ?? 0,
+          total,
+          paid,
+          Math.max(0, total - paid),
+          paymentLabel(o),
+          o.payment.status,
+          o.payment.refunded,
+          o.status,
         ];
       }),
     ]);
@@ -173,7 +205,7 @@ export default function OrdersScreen() {
           value={query}
           onChange={(e) => { setQuery(e.target.value); setPage(1); }}
         />
-        <button type="button" className="adm-btn lg" onClick={exportCsv}>Export CSV</button>
+        <button type="button" className="adm-btn lg" onClick={exportCsv} disabled={!filtered.length}>Export CSV</button>
         <button type="button" className="adm-btn pri lg" onClick={() => setForm("new")}>+ Add</button>
       </Topbar>
 

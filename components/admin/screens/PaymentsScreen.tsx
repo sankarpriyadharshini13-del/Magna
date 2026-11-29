@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { addWorkingDays, downloadCsv, fmtDate, fmtDay, maskPaymentId, startOfDay } from "@/lib/admin/format";
+import { addWorkingDays, downloadCsv, fmtCsvDate, fmtCsvDateTime, fmtDate, fmtDay, maskPaymentId, startOfDay } from "@/lib/admin/format";
 import { paymentView, refundable, type PaymentView } from "@/lib/admin/logic";
 import { useAdminData } from "@/lib/admin/store";
 import type { Order } from "@/lib/admin/types";
@@ -102,15 +102,34 @@ export default function PaymentsScreen() {
 
   const exportCsv = () =>
     downloadCsv("payments.csv", [
-      ["Payment ID", "Order", "Method", "Amount (INR)", "Fee (INR)", "Status", "Payout"],
-      ...rows.map(({ o, v }) => [o.payment.id, label(o.number), o.method, v.amount, v.fee, v.label, v.payout ? fmtDate(v.payout) : ""]),
+      ["Payment ID", "Order", "Placed", "Business", "Customer", "Email", "Method", "Amount (INR)", "Fee (INR)", "Net (INR)", "Refunded (INR)", "Status", "Payout"],
+      ...rows.map(({ o, v }) => {
+        const c = customers.get(o.customerId);
+        // A pending payment has not been charged, so no gateway fee applies yet.
+        const fee = v.collected ? v.fee : 0;
+        return [
+          o.payment.id,
+          label(o.number),
+          fmtCsvDateTime(o.placedAt),
+          o.businessName,
+          o.shipName || c?.name || "",
+          o.email || c?.email || "",
+          o.method,
+          v.amount,
+          fee,
+          v.amount - fee,
+          o.payment.refunded,
+          v.label,
+          v.payout ? fmtCsvDate(v.payout) : "",
+        ];
+      }),
     ]);
 
   return (
     <>
       <Topbar title="Payments & Refunds" subtitle="Money in, fees, payouts and refunds — powered by Razorpay">
         <input className="adm-search" placeholder="Search payment ID or order..." aria-label="Search payments" value={query} onChange={(e) => setQuery(e.target.value)} />
-        <button type="button" className="adm-btn lg" onClick={exportCsv}>Export CSV</button>
+        <button type="button" className="adm-btn lg" onClick={exportCsv} disabled={!rows.length}>Export CSV</button>
       </Topbar>
 
       <div className="adm-kpis y-kpis">

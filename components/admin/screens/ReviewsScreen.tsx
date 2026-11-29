@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { downloadCsv, fmtDate, fmtDateTime, initials } from "@/lib/admin/format";
+import { downloadCsv, fmtCsvDateTime, fmtDate, initials } from "@/lib/admin/format";
 import { useAdminData } from "@/lib/admin/store";
 import type { Review } from "@/lib/admin/types";
 import { ConfirmModal, Toggle, Topbar } from "../ui";
@@ -72,7 +72,7 @@ export default function ReviewsScreen() {
   const exportCsv = () =>
     downloadCsv("reviews.csv", [
       ["Date", "Customer", "Rating", "Review", "Order", "Products", "Live on website"],
-      ...list.map((r) => [fmtDateTime(r.createdAt), r.customerName, r.rating, r.message, label(r.orderNumber), r.products, r.published ? "Yes" : "No"]),
+      ...list.map((r) => [fmtCsvDateTime(r.createdAt), r.customerName, r.rating, r.message, label(r.orderNumber), r.products, r.published ? "Yes" : "No"]),
     ]);
 
   return (

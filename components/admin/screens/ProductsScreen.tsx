@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { fmtDateTime, fmtTime, groupBarcode, initials } from "@/lib/admin/format";
+import { downloadCsv, fmtDateTime, fmtTime, groupBarcode, initials } from "@/lib/admin/format";
 import { compressImage } from "@/lib/admin/image";
 import { LOW_STOCK, nextBarcode, productOrder, productStatus } from "@/lib/admin/logic";
 import { PRODUCT_COLORS } from "@/lib/admin/defaults";
@@ -368,6 +368,42 @@ export default function ProductsScreen() {
   const subtitle = (p: AdminProduct) =>
     !p.visible ? "Draft · hidden from all pages" : [sizesLabel(p), p.tag].filter(Boolean).join(" · ") || "—";
 
+  /** Price per pack, e.g. "200 g ₹120; 500 g ₹280". Falls back to the product-level price for legacy packs. */
+  const pricesLabel = (p: AdminProduct) => {
+    const sizes = p.packSizes.filter(Boolean).length ? p.packSizes.filter(Boolean) : [p.packSize].filter(Boolean);
+    const parts = sizes.map((size) => {
+      const saved = p.packPrices?.[size];
+      const price = saved ? saved.price : p.price;
+      return `${size || "Default pack"}${price == null ? " —" : ` ₹${price}`}`;
+    });
+    if (parts.length) return parts.join("; ");
+    return p.price == null ? "" : String(p.price);
+  };
+
+  /** Exports the catalogue currently on screen, with stock and per-pack prices. */
+  const exportCsv = () =>
+    downloadCsv(`products-${channel}.csv`, [
+      ["Product", "SKU", "Barcode", "Pages", "Visible on website", "Status", "Position", "Pack sizes", "Prices (INR)", "Stock", "Tag", "Description"],
+      ...listed.map((p) => {
+        const tracked = p.channels.some((page) => page !== "export");
+        const stock = availableStock(p);
+        return [
+          p.name,
+          p.sku,
+          p.barcode,
+          p.channels.map(pageTitle).join(" · "),
+          p.visible ? "Yes" : "No",
+          productStatus(p).label,
+          p.sortOrder || "",
+          sizesLabel(p),
+          pricesLabel(p),
+          tracked && stock != null ? stock : "",
+          p.tag,
+          p.description,
+        ];
+      }),
+    ]);
+
   const tileStyle = (p: AdminProduct): React.CSSProperties =>
     p.images[0] ? { backgroundImage: `url(${p.images[0]})` } : { background: p.color };
 
@@ -385,6 +421,7 @@ export default function ProductsScreen() {
               : "Add, edit or hide products — changes are saved instantly"
         }
       >
+        <button type="button" className="adm-btn lg" onClick={exportCsv} disabled={!listed.length}>Export CSV</button>
         <button type="button" className="adm-btn pri lg" onClick={() => startNew()}>+ Add new product</button>
       </Topbar>
 

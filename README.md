@@ -389,6 +389,20 @@ new-order email on/off. Without email keys, orders still work and the emails are
   `supabase/migrations/20261120010000_product_pack_customized.sql`. Until then the website keeps working and
   saving the block returns a message asking for the migrations.
 
+### CSV exports (Admin)
+
+- **Export CSV** is on **Orders**, **Customers**, **Payments & Refunds**, **Reviews** and **Products & Stock**
+  (per catalogue tab: ecommerce / distributors / export).
+- Each export writes exactly what the page is showing — the active search, status / channel / rating filters
+  apply, so the file matches the table on screen. The button is disabled when there is nothing to export.
+- Files are UTF-8 with a BOM (so Excel opens ₹ and Indian names correctly), date-stamped
+  (`orders-2026-11-29.csv`), and use `YYYY-MM-DD HH:mm` dates so a column sorts correctly in any spreadsheet.
+- Orders carry the full money breakdown: items total, shipping, delivery charge, discount, total, paid,
+  balance due, gateway status and refunded amount. Customers carry area / state / channels / notes, and
+  payments carry fee, net and payout date (a pending payment shows no fee).
+- Text that starts with `=`, `+`, `-` or `@` is written with a leading apostrophe, so a name or review can’t
+  run as a formula in Excel / Google Sheets (CSV injection). Plain numbers and phone numbers are untouched.
+
 ### Admin login
 
 Opening **/admin** (or any admin page) while signed out shows the admin sign-in screen. The panel opens

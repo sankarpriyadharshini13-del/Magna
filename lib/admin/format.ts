@@ -20,6 +20,15 @@ export function fmtTime(v: string | Date) {
 
 export const fmtDateTime = (v: string | Date) => `${fmtDate(v)}, ${fmtTime(v)}`;
 
+/** CSV-safe date: 2026-11-29. Always carries the year, so exports sort and never repeat across years. */
+export const fmtCsvDate = (v: string | Date) => {
+  const x = d(v);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+};
+
+/** CSV-safe date and 24-hour time: 2026-11-29 15:05. Sortable as plain text in a spreadsheet. */
+export const fmtCsvDateTime = (v: string | Date) => `${fmtCsvDate(v)} ${String(d(v).getHours()).padStart(2, "0")}:${String(d(v).getMinutes()).padStart(2, "0")}`;
+
 export const startOfDay = (v: Date) => new Date(v.getFullYear(), v.getMonth(), v.getDate());
 
 export function addWorkingDays(from: Date, n: number) {
@@ -65,16 +74,34 @@ export function initials(name: string) {
   return name.trim().charAt(0).toUpperCase() || "?";
 }
 
-export function downloadCsv(filename: string, rows: (string | number)[][]) {
-  const esc = (v: string | number) => {
-    const s = String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  const csv = rows.map((r) => r.map(esc).join(",")).join("\r\n");
-  const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+export type CsvValue = string | number | null | undefined;
+
+/** True for values a spreadsheet would run as a formula (=, +, -, @, tab, CR). */
+const isFormulaLike = (value: string) =>
+  /^[=@\t\r]/.test(value) || (/^[+-]/.test(value) && !/^[+-]?[\d\s().+-]*$/.test(value));
+
+/** One CSV field: blank for null/undefined, quoted when it contains a comma, quote or line break. */
+export function csvCell(value: CsvValue) {
+  let s = value == null ? "" : String(value);
+  // CSV injection: a name or review that starts with "=" would run as a formula in Excel / Sheets.
+  // Plain numbers and phone numbers (+91 98765 43210) are left alone so they stay numbers.
+  if (isFormulaLike(s)) s = `'${s}`;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** Builds the CSV text (CRLF line endings, no BOM) from a header row followed by data rows. */
+export const toCsv = (rows: CsvValue[][]) => rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+
+/**
+ * Downloads rows as a UTF-8 CSV file. The date is added to the name (orders → orders-2026-11-29.csv)
+ * so exporting twice on the same day never silently overwrites the earlier file.
+ */
+export function downloadCsv(filename: string, rows: CsvValue[][]) {
+  const csv = "\uFEFF" + toCsv(rows);
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = filename;
+  a.download = `${filename.replace(/\.csv$/i, "")}-${fmtCsvDate(new Date())}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();

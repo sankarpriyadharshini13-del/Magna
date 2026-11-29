@@ -10,6 +10,20 @@ export const orderSubtotal = (o: Order) => o.items.reduce((s, i) => s + i.price 
 export const orderTotal = (o: Order) => Math.max(0, orderSubtotal(o) + o.shipping + (o.deliveryCharge ?? 0) - (o.discount ?? 0));
 export const orderUnits = (o: Order) => o.items.reduce((s, i) => s + i.qty, 0);
 
+/**
+ * Money actually received so far. Cash on delivery and pending orders are still unpaid, an advance
+ * counts as what was handed over, and online orders are paid once the gateway has captured them.
+ */
+export function orderPaid(o: Order) {
+  switch (o.paymentMode) {
+    case "advance": return Math.min(o.amountPaid, orderTotal(o));
+    case "cod":
+    case "pending": return 0;
+    case "paid": return orderTotal(o);
+    default: return o.payment.status === "pending" ? 0 : orderTotal(o);
+  }
+}
+
 export type Tone = "green" | "yellow" | "blue" | "orange" | "red" | "gray";
 
 export function orderTone(s: OrderStatus): Tone {
