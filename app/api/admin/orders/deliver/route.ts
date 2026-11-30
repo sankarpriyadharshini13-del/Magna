@@ -4,7 +4,7 @@ import { EMAIL_ORDER_COLUMNS, notifyDelivered } from "@/lib/server/orders";
 
 export const dynamic = "force-dynamic";
 
-/** Marks Packed orders as Delivered, logs it on the timeline and emails each customer. */
+/** Marks Dispatched orders as Delivered, logs it on the timeline and emails each customer. */
 export const POST = handle(async (req) => {
   const { client } = await requireAdmin(req);
   const numbers = (await readJson<{ numbers?: unknown }>(req)).numbers;
@@ -15,7 +15,7 @@ export const POST = handle(async (req) => {
     .from("orders")
     .update({ status: "Delivered", delivered_at: new Date().toISOString() })
     .in("number", numbers as number[])
-    .eq("status", "Packed")
+    .eq("status", "Dispatched")
     .select(EMAIL_ORDER_COLUMNS);
   if (error) throw dbError(error);
   const rows = data ?? [];

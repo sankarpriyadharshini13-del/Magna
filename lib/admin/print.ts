@@ -123,7 +123,7 @@ function streetOf(o: Order) {
   return o.address.endsWith(`, ${suffix}`) ? o.address.slice(0, -(suffix.length + 2)) : o.address;
 }
 
-const STATUS_TEXT: Record<Order["status"], string> = { New: "Processing", Packed: "Packed", Delivered: "Delivered", Cancelled: "Cancelled" };
+const STATUS_TEXT: Record<Order["status"], string> = { New: "Processing", Packed: "Packed", Dispatched: "Dispatched", Delivered: "Delivered", Cancelled: "Cancelled" };
 
 /** Tax invoice in the Magna Eco Bites house style (same markup on screen and on paper). */
 export function invoiceHtml(o: Order, c: Customer, s: Settings) {

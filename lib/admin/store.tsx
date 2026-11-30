@@ -17,7 +17,7 @@ interface ToastItem {
 }
 
 export type AdminStatus = "loading" | "signed-out" | "forbidden" | "error" | "ready";
-export type AdminDataSection = "dashboard" | "orders" | "products" | "barcodes" | "customers" | "payments" | "reviews" | "settings";
+export type AdminDataSection = "dashboard" | "orders" | "products" | "customers" | "payments" | "reviews" | "settings";
 
 export interface ApiResult<T = unknown> {
   ok: boolean;
@@ -51,6 +51,8 @@ interface AdminContextValue {
     success?: string | ((data: T) => string),
   ) => Promise<ApiResult<T>>;
   uploadImage: (file: Blob, kind: "product" | "branding") => Promise<ApiResult<{ url: string }>>;
+  /** Uploads one product video clip directly to Supabase Storage (MP4 / WebM / Ogg / QuickTime, up to 25 MB). */
+  uploadVideo: (file: File) => Promise<ApiResult<{ url: string }>>;
   retry: () => void;
 }
 
@@ -143,12 +145,11 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const section: AdminDataSection = pathname?.startsWith("/admin/orders") ? "orders"
     : pathname?.startsWith("/admin/products") ? "products"
-      : pathname?.startsWith("/admin/barcodes") ? "barcodes"
-        : pathname?.startsWith("/admin/customers") ? "customers"
-          : pathname?.startsWith("/admin/payments") ? "payments"
-            : pathname?.startsWith("/admin/reviews") ? "reviews"
-              : pathname?.startsWith("/admin/settings") ? "settings"
-                : "dashboard";
+      : pathname?.startsWith("/admin/customers") ? "customers"
+        : pathname?.startsWith("/admin/payments") ? "payments"
+          : pathname?.startsWith("/admin/reviews") ? "reviews"
+            : pathname?.startsWith("/admin/settings") ? "settings"
+              : "dashboard";
   const [status, setStatus] = useState<AdminStatus>("loading");
   const [errorMessage, setErrorMessage] = useState("");
   const [sectionLoading, setSectionLoading] = useState(false);
@@ -360,6 +361,38 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     [api, toast],
   );
 
+  const uploadVideo = useCallback<AdminContextValue["uploadVideo"]>(
+    async (file) => {
+      const supabase = getSupabase();
+      if (!supabase) {
+        const error = "Video upload isn't set up — Supabase environment variables are missing.";
+        toast(error, "error");
+        return { ok: false, error };
+      }
+      // Send the clip straight to Storage: product videos are too large for a serverless request body.
+      const name = `${file.type} ${file.name}`.toLowerCase();
+      const ext = /webm/.test(name) ? "webm" : /og[gv]/.test(name) ? "ogv" : /quicktime|\.mov/.test(name) ? "mov" : "mp4";
+      const type = file.type || (ext === "webm" ? "video/webm" : ext === "ogv" ? "video/ogg" : ext === "mov" ? "video/quicktime" : "video/mp4");
+      const id = typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const { error: uploadError } = await supabase.storage.from("admin-assets").upload(`video/${id}.${ext}`, file, {
+        contentType: type,
+        upsert: false,
+        cacheControl: "31536000",
+      });
+      if (uploadError) {
+        const message = "The video couldn't be uploaded. Make sure the product video migration has been applied and you're signed in as an admin.";
+        console.error("[upload video]", uploadError.message);
+        toast(message, "error");
+        return { ok: false, error: message };
+      }
+      const { data } = supabase.storage.from("admin-assets").getPublicUrl(`video/${id}.${ext}`);
+      return { ok: true, data: { url: data.publicUrl } };
+    },
+    [toast],
+  );
+
   const format = data?.settings.invoice.numberFormat ?? "MEB-0000";
   const label = useCallback((n: number) => orderLabel(n, format), [format]);
 
@@ -380,6 +413,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       api,
       mutate,
       uploadImage,
+      uploadVideo,
       retry: () => {
         if (!dataRef.current) setStatus("loading");
         else setSectionLoading(true);
@@ -387,7 +421,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         void load(activeSection.current).finally(() => setSectionLoading(false));
       },
     }),
-    [status, errorMessage, sectionLoading, sectionErrorMessage, data, now, label, toast, lastSync, toasts, dismissToast, load, api, mutate, uploadImage],
+    [status, errorMessage, sectionLoading, sectionErrorMessage, data, now, label, toast, lastSync, toasts, dismissToast, load, api, mutate, uploadImage, uploadVideo],
   );
 
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;

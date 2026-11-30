@@ -30,6 +30,7 @@ export function orderTone(s: OrderStatus): Tone {
   switch (s) {
     case "New": return "yellow";
     case "Packed": return "blue";
+    case "Dispatched": return "orange";
     case "Delivered": return "green";
     default: return "gray";
   }

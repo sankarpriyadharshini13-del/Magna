@@ -1,6 +1,6 @@
 import "server-only";
 import { cleanPackSizes } from "@/lib/pack";
-import type { Product, ProductChannel, ProductPack } from "@/types";
+import type { Product, ProductChannel, ProductMedia, ProductPack } from "@/types";
 import { channelsOf } from "./model";
 import { anonClient, supabaseConfigured } from "./supabase";
 
@@ -22,6 +22,8 @@ const OPTIONAL_COLUMNS = [
   "pack_who_should_be_careful",
   "pack_customized",
   "sort_order",
+  "video",
+  "media",
 ];
 const missingColumn = (e: { code?: string } | null) => e?.code === "42703" || e?.code === "PGRST204";
 
@@ -61,8 +63,34 @@ function packOf(r: any): ProductPack | null {
   };
 }
 
+/** Ordered photos + video; older rows fall back to images then video. */
+function mediaOf(r: any): ProductMedia[] {
+  const saved: ProductMedia[] = [];
+  if (Array.isArray(r.media)) {
+    for (const item of r.media) {
+      if (
+        item &&
+        typeof item === "object" &&
+        !Array.isArray(item) &&
+        typeof item.url === "string" &&
+        item.url &&
+        (item.type === "image" || item.type === "video")
+      ) {
+        saved.push({ type: item.type, url: item.url });
+      }
+    }
+  }
+  if (saved.length) return saved;
+  const images: string[] = Array.isArray(r.images) ? r.images.filter((url: unknown): url is string => typeof url === "string" && !!url) : [];
+  return [
+    ...images.map((url) => ({ type: "image" as const, url })),
+    ...(typeof r.video === "string" && r.video ? [{ type: "video" as const, url: r.video }] : []),
+  ];
+}
+
 function toProduct(r: any): Product {
-  const image: string | null = r.images?.[0] ?? null;
+  const media = mediaOf(r);
+  const image: string | null = media.find((item) => item.type === "image")?.url ?? null;
   const packSizes = cleanPackSizes(r.pack_sizes, r.pack_size ?? "");
   const savedPackPrices = r.pack_prices && typeof r.pack_prices === "object" && !Array.isArray(r.pack_prices) ? r.pack_prices : {};
   const packPrices = Object.fromEntries(
@@ -101,7 +129,9 @@ function toProduct(r: any): Product {
         : null,
     packPrices,
     image,
-    images: r.images ?? [],
+    images: media.filter((item) => item.type === "image").map((item) => item.url),
+    media,
+    video: media.find((item) => item.type === "video")?.url ?? null,
     imageAlt: r.name,
     featured: true,
     stock: r.stock ?? 0,

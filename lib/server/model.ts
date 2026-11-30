@@ -3,7 +3,7 @@ import { defaultSettings, PRODUCT_COLORS } from "@/lib/admin/defaults";
 import { titleCase } from "@/lib/format";
 import { TRACKING_STATUSES } from "@/lib/admin/types";
 import { cleanPackSizes, emptyPack } from "@/lib/pack";
-import type { ProductChannel, ProductPage, ProductPack } from "@/types";
+import type { ProductChannel, ProductMedia, ProductPage, ProductPack } from "@/types";
 import type {
   AdminProduct,
   Customer,
@@ -45,6 +45,33 @@ export function channelsOf(r: Row): ProductPage[] {
   return r.channel === "export" ? ["export"] : ["ecommerce", "distributors"];
 }
 
+function mediaOf(r: Row): ProductMedia[] {
+  const saved: ProductMedia[] = [];
+  if (Array.isArray(r.media)) {
+    for (const item of r.media) {
+      if (
+        item &&
+        typeof item === "object" &&
+        !Array.isArray(item) &&
+        typeof item.url === "string" &&
+        item.url &&
+        (item.type === "image" || item.type === "video")
+      ) {
+        saved.push({ type: item.type, url: item.url });
+      }
+    }
+  }
+  if (saved.length) return saved;
+  // Rows saved before media order existed: every photo in its old order, then the video.
+  const images: string[] = Array.isArray(r.images)
+    ? r.images.filter((url: unknown): url is string => typeof url === "string" && !!url)
+    : [];
+  return [
+    ...images.map((url) => ({ type: "image" as const, url })),
+    ...(typeof r.video === "string" && r.video ? [{ type: "video" as const, url: r.video }] : []),
+  ];
+}
+
 export function mapProduct(r: Row): AdminProduct {
   // Before the pack migration runs, none of the pack_* columns exist — the form falls back to the built-in guide.
   const saved: ProductPack | null =
@@ -74,6 +101,9 @@ export function mapProduct(r: Row): AdminProduct {
     }),
   );
   const primaryPrice = packPrices[packSizes[0] ?? ""] ?? { price: r.price ?? null, originalPrice: r.original_price ?? null };
+  const media = mediaOf(r);
+  const mediaImages = media.filter((item) => item.type === "image").map((item) => item.url);
+  const mediaVideo = media.find((item) => item.type === "video")?.url ?? "";
   return {
     id: r.id,
     name: r.name,
@@ -92,7 +122,9 @@ export function mapProduct(r: Row): AdminProduct {
     description: r.description ?? "",
     barcode: r.barcode ?? "",
     visible: !!r.visible,
-    images: r.images ?? [],
+    images: mediaImages,
+    media,
+    video: mediaVideo,
     color: r.color ?? PRODUCT_COLORS[0],
     pack: saved ?? emptyPack(),
   };
@@ -304,6 +336,10 @@ export interface ProductInput {
   description: string;
   visible: boolean;
   images: string[];
+  /** Ordered photos + video exactly as shown in the product-page slider. */
+  media: ProductMedia[];
+  /** Optional product video clip (stored in the admin-assets bucket). */
+  video: string;
   pack: ProductPack;
 }
 
@@ -316,6 +352,34 @@ const packList = (v: unknown, field: string) => {
   if (points.some((p) => p.length > 240)) throw bad(`Each point under “${field}” must be at most 240 characters.`);
   return points.join("\n");
 };
+
+/** Validates the ordered media list, or rebuilds it from the older images + video fields. */
+function parseMedia(body: Row, images: string[], video: string): ProductMedia[] {
+  if (body.media === undefined || body.media === null || (Array.isArray(body.media) && body.media.length === 0)) {
+    return [
+      ...images.map((url) => ({ type: "image" as const, url })),
+      ...(video ? [{ type: "video" as const, url: video }] : []),
+    ];
+  }
+  if (!Array.isArray(body.media)) throw bad("Product media must be a list.");
+  if (body.media.length > 6) throw bad("A product can have at most 5 photos and 1 video.");
+  const media: ProductMedia[] = [];
+  const seen = new Set<string>();
+  for (const raw of body.media) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw bad("Each product media item must have a type and a URL.");
+    const item = raw as Row;
+    if (item.type !== "image" && item.type !== "video") throw bad("Product media must be photos or a video.");
+    if (typeof item.url !== "string" || !isAllowedImage(item.url)) throw bad("One of the media files isn't from this store's uploads.");
+    if (seen.has(item.url)) continue;
+    seen.add(item.url);
+    media.push({ type: item.type, url: item.url });
+  }
+  const imageCount = media.filter((item) => item.type === "image").length;
+  const videoCount = media.filter((item) => item.type === "video").length;
+  if (imageCount > 5) throw bad("A product can have at most 5 photos.");
+  if (videoCount > 1) throw bad("A product can have one video.");
+  return media;
+}
 
 export function parseProduct(body: Row): ProductInput {
   const name = str(body.name, "Product name", 120, { required: true });
@@ -383,6 +447,11 @@ export function parseProduct(body: Row): ProductInput {
   const images = body.images ?? [];
   if (!Array.isArray(images) || images.length > 5) throw bad("A product can have at most 5 photos.");
   if (!images.every(isAllowedImage)) throw bad("One of the photos isn't from this store's uploads.");
+  const video = str(body.video, "Video", 600);
+  if (video && !isAllowedImage(video)) throw bad("The video isn't from this store's uploads.");
+  const media = parseMedia(body, images as string[], video);
+  const mediaImages = media.filter((item) => item.type === "image").map((item) => item.url);
+  const mediaVideo = media.find((item) => item.type === "video")?.url ?? "";
   if (typeof body.visible !== "boolean") throw bad("Visibility must be on or off.");
   if (body.visible && pages.includes("ecommerce") && Object.entries(packPrices).some(([, value]) => value.price == null))
     throw bad("Add a selling price for every pack size before making the product visible.");
@@ -406,7 +475,9 @@ export function parseProduct(body: Row): ProductInput {
     tag: str(body.tag, "Tag", 30),
     description: str(body.description, "Description", 2000),
     visible: body.visible,
-    images: Array.from(new Set(images as string[])),
+    images: mediaImages,
+    media,
+    video: mediaVideo,
     pack: {
       // Switch on unless the admin turned it off; individual blank boxes simply hide that card.
       enabled: body.pack?.enabled !== false,

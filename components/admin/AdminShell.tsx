@@ -16,7 +16,6 @@ const NAV: { group?: string; items: { href: string; label: string }[] }[] = [
       { href: "/admin", label: "Dashboard" },
       { href: "/admin/orders", label: "Orders" },
       { href: "/admin/products", label: "Products & Stock" },
-      { href: "/admin/barcodes", label: "Barcodes & Labels" },
       { href: "/admin/customers", label: "Customers" },
       { href: "/admin/reviews", label: "Reviews" },
     ],

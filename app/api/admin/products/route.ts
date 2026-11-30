@@ -50,6 +50,8 @@ export const POST = handle(async (req) => {
     description: input.description,
     visible: input.visible,
     images: input.images,
+    media: input.media,
+    video: input.video,
     pack_enabled: input.pack.enabled,
     pack_ingredients: input.pack.ingredients,
     pack_benefits: input.pack.benefits,
@@ -75,6 +77,8 @@ export const POST = handle(async (req) => {
     "pack_who_should_be_careful",
     "pack_customized",
     "pack_stock",
+    "video",
+    "media",
   ];
   const packContent = packHasContent(input.pack);
 
@@ -110,6 +114,20 @@ export const POST = handle(async (req) => {
           throw new HttpError(503, "To save more than one pack size, run supabase/migrations/20261123000000_product_channels_pack_sizes.sql in the Supabase SQL Editor first.", "SCHEMA_MISSING");
         if (missing.includes("pack_stock") && Object.keys(input.packStock).length > 0)
           throw new HttpError(503, "To save pack size quantities, run supabase/migrations/20261126000000_pack_size_quantities.sql in the Supabase SQL Editor first.", "SCHEMA_MISSING");
+        if (missing.includes("video") && input.video)
+          throw new HttpError(503, "To save a product video, run supabase/migrations/20261130000000_product_video.sql in the Supabase SQL Editor first.", "SCHEMA_MISSING");
+        if (missing.includes("media")) {
+          // The fallback order is photos first, then the video. Only a custom order needs the new column.
+          const fallback = [
+            ...input.images.map((url) => ({ type: "image" as const, url })),
+            ...(input.video ? [{ type: "video" as const, url: input.video }] : []),
+          ];
+          const customOrder =
+            input.media.length !== fallback.length ||
+            input.media.some((item, index) => item.type !== fallback[index]?.type || item.url !== fallback[index]?.url);
+          if (customOrder)
+            throw new HttpError(503, "To save the photo/video order, run supabase/migrations/20261130020000_product_media_order.sql in the Supabase SQL Editor first.", "SCHEMA_MISSING");
+        }
         if (missing.includes("channel") && input.channel === "export")
           throw new HttpError(503, "To add a product to the Export catalogue, run supabase/migrations/20261123000000_product_channels_pack_sizes.sql in the Supabase SQL Editor first.", "SCHEMA_MISSING");
         if (missing.some((c) => c.startsWith("show_")))

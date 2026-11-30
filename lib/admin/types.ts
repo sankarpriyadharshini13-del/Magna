@@ -1,6 +1,6 @@
-import type { ProductChannel, ProductPage, ProductPack, ProductPackPrice } from "@/types";
+import type { ProductChannel, ProductMedia, ProductPage, ProductPack, ProductPackPrice } from "@/types";
 
-export type OrderStatus = "New" | "Packed" | "Delivered" | "Cancelled";
+export type OrderStatus = "New" | "Packed" | "Dispatched" | "Delivered" | "Cancelled";
 
 export type PayMethod = "UPI" | "Card" | "NetBanking" | "Wallet" | "Cash" | "Other";
 
@@ -41,8 +41,12 @@ export interface AdminProduct {
   /** 12-digit code, auto-assigned. Empty for drafts that were never given one. */
   barcode: string;
   visible: boolean;
-  /** Compressed JPEG data URLs, max 5. */
+  /** Compressed JPEG data URLs, max 5. The first one is used on catalogue cards. */
   images: string[];
+  /** Ordered photos + video exactly as shown in the product-page slider. */
+  media: ProductMedia[];
+  /** Optional product video clip shown in the product-page gallery after the photos. */
+  video: string;
   /** Tile colour used when there is no photo. */
   color: string;
   /** Optional "Know your pack" copy shown under the description on the product page. */

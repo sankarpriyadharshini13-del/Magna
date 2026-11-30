@@ -65,7 +65,7 @@ export const GET = handle(async (req) => {
       number: Number(o.number),
       label: orderLabel(Number(o.number), format),
       placedAt: o.placed_at,
-      status: o.status as "New" | "Packed" | "Delivered" | "Cancelled",
+      status: o.status as "New" | "Packed" | "Dispatched" | "Delivered" | "Cancelled",
       /** "enquiry" for Business / Distributors / Export enquiries saved as orders. */
       source: o.source === "enquiry" ? "enquiry" : o.source === "admin" ? "admin" : "online",
       items,

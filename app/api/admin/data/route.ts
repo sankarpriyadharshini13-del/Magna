@@ -14,7 +14,7 @@ import type { AdminData } from "@/lib/admin/types";
 
 export const dynamic = "force-dynamic";
 
-const sections = ["all", "dashboard", "orders", "products", "barcodes", "customers", "payments", "reviews", "settings"] as const;
+const sections = ["all", "dashboard", "orders", "products", "customers", "payments", "reviews", "settings"] as const;
 type DataSection = (typeof sections)[number];
 
 /** Read only the datasets needed by the requested admin screen. */
@@ -29,7 +29,6 @@ export const GET = handle(async (req) => {
     (section === "dashboard" && ["products", "orders", "customers"].includes(name)) ||
     (section === "orders" && ["orders", "customers"].includes(name)) ||
     (section === "products" && ["products", "stockLog"].includes(name)) ||
-    (section === "barcodes" && ["products", "orders", "customers"].includes(name)) ||
     (section === "customers" && ["orders", "customers", "members", "invites"].includes(name)) ||
     (section === "payments" && ["orders", "customers", "refunds"].includes(name)) ||
     (section === "settings" && ["members", "invites"].includes(name))
@@ -38,7 +37,7 @@ export const GET = handle(async (req) => {
     c.from("products").select(columns).order("created_at", { ascending: true }).order("name", { ascending: true });
   const loadProducts = async () => {
     let result = await selectProducts(
-      "id,name,sku,price,original_price,pack_prices,stock,pack_size,pack_sizes,pack_stock,channel,show_ecommerce,show_distributors,show_export,sort_order,tag,description,barcode,visible,images,color,pack_enabled,pack_ingredients,pack_benefits,pack_who_can_eat,pack_who_should_be_careful,pack_customized",
+      "id,name,sku,price,original_price,pack_prices,stock,pack_size,pack_sizes,pack_stock,channel,show_ecommerce,show_distributors,show_export,sort_order,tag,description,barcode,visible,images,media,video,color,pack_enabled,pack_ingredients,pack_benefits,pack_who_can_eat,pack_who_should_be_careful,pack_customized",
     );
     if (result.error && ["42703", "PGRST204"].includes(result.error.code ?? "")) {
       result = await selectProducts("*");

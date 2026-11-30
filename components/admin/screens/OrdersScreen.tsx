@@ -6,7 +6,7 @@ import { downloadCsv, fmtCsvDateTime, fmtDate, fmtDateTime, isTestPayment, maskE
 import { customerSub, orderPaid, orderTone, orderSubtotal, orderTotal, orderUnits, paymentLabel } from "@/lib/admin/logic";
 import { printInvoices } from "@/lib/admin/print";
 import { useAdminData } from "@/lib/admin/store";
-import type { Order, OrderChannel } from "@/lib/admin/types";
+import type { Order, OrderChannel, OrderStatus, PaymentMode } from "@/lib/admin/types";
 import { formatInr } from "@/lib/format";
 import OrderFormModal from "../OrderFormModal";
 import InvoiceDeliveryCard from "../InvoiceDeliveryCard";
@@ -14,8 +14,18 @@ import { Badge, ConfirmModal, Topbar, useQueryParam } from "../ui";
 
 const PAGE = 9;
 
-type Filter = "All" | "New" | "Packed" | "Delivered" | "Cancelled";
-const FILTERS: Filter[] = ["All", "New", "Packed", "Delivered", "Cancelled"];
+type Filter = "All" | OrderStatus;
+const FILTERS: Filter[] = ["All", "New", "Packed", "Dispatched", "Delivered", "Cancelled"];
+
+type PaymentFilter = "all" | PaymentMode;
+const PAYMENT_FILTERS: { id: PaymentFilter; label: string }[] = [
+  { id: "all", label: "Any payment" },
+  { id: "online", label: "Paid on the website" },
+  { id: "paid", label: "Paid (added by admin)" },
+  { id: "cod", label: "Cash on delivery" },
+  { id: "pending", label: "Payment pending" },
+  { id: "advance", label: "Advance received" },
+];
 
 const CHANNELS: { id: OrderChannel; label: string }[] = [
   { id: "ecommerce", label: "Ecommerce" },
@@ -39,8 +49,14 @@ export default function OrdersScreen() {
   const deliver = (numbers: number[]) =>
     mutate<{ delivered: number; skipped: number }>("/api/admin/orders/deliver", "POST", { numbers }, (r) =>
       r.delivered
-        ? `${r.delivered} order${r.delivered > 1 ? "s" : ""} marked delivered — confirmation emailed.${r.skipped ? ` ${r.skipped} skipped (not packed yet).` : ""}`
-        : "Only packed orders can be marked delivered.",
+        ? `${r.delivered} order${r.delivered > 1 ? "s" : ""} marked delivered — confirmation emailed.${r.skipped ? ` ${r.skipped} skipped (not dispatched yet).` : ""}`
+        : "Only dispatched orders can be marked delivered.",
+    );
+  const dispatch = (numbers: number[]) =>
+    mutate<{ dispatched: number; skipped: number }>("/api/admin/orders/dispatch", "POST", { numbers }, (r) =>
+      r.dispatched
+        ? `${r.dispatched} order${r.dispatched > 1 ? "s" : ""} marked dispatched.${r.skipped ? ` ${r.skipped} skipped (not packed yet).` : ""}`
+        : "Only packed orders can be marked dispatched.",
     );
   const cancel = (numbers: number[], reason = "") =>
     mutate<{ cancelled: number; skipped: number }>("/api/admin/orders/cancel", "POST", { numbers, reason }, (r) =>
@@ -54,6 +70,12 @@ export default function OrdersScreen() {
   const [filter, setFilter] = useState<Filter>("All");
   const [channel, setChannel] = useState<"all" | OrderChannel>("all");
   const [query, setQuery] = useState("");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>("all");
+  const [productFilter, setProductFilter] = useState("all");
+  const [locationQuery, setLocationQuery] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<number[]>([]);
   const [activeNo, setActiveNo] = useState<number | null>(null);
@@ -83,11 +105,70 @@ export default function OrdersScreen() {
     }
   }, [qParam, orderParam, data.orders]);
 
+  /** Every product name that appears on an order, for the product filter. */
+  const productNames = useMemo(() => {
+    const names = new Set<string>();
+    for (const o of data.orders) for (const i of o.items) if (i.name) names.add(i.name);
+    return [...names].sort((a, b) => a.localeCompare(b));
+  }, [data.orders]);
+
+  /**
+   * Orders that match every filter except the status chips. The chips then show honest counts for the
+   * current search + filter panel, and clicking one narrows this list instead of the whole table.
+   */
+  const scoped = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const words = q ? q.split(/\s+/) : [];
+    const location = locationQuery.trim().toLowerCase();
+    const from = fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : null;
+    const to = toDate ? new Date(`${toDate}T23:59:59.999`).getTime() : null;
+    return data.orders.filter((o) => {
+      if (channel !== "all" && o.channel !== channel) return false;
+      if (paymentFilter !== "all" && o.paymentMode !== paymentFilter) return false;
+      if (productFilter !== "all" && !o.items.some((i) => i.name === productFilter)) return false;
+      const c = customers.get(o.customerId);
+      if (location) {
+        const place = [
+          o.location.city, o.location.state, o.location.pincode, o.location.country, o.address,
+          o.shipName, c?.name, c?.area, c?.city, c?.state,
+        ].filter(Boolean).join(" ").toLowerCase();
+        if (!place.includes(location)) return false;
+      }
+      const placed = new Date(o.placedAt).getTime();
+      if (from != null && placed < from) return false;
+      if (to != null && placed > to) return false;
+      if (!words.length) return true;
+      // Search all order data: order number, customer, phone/email, address & location, business,
+      // payment, status, tracking and every product line (name, pack size, quantity, price).
+      const haystack = [
+        label(o.number), String(o.number), `#${label(o.number)}`, `#${o.number}`,
+        c?.name, c?.phone, c?.email, c?.area, c?.city, c?.state,
+        o.shipName, o.shipPhone, o.email, o.businessName, o.gstNumber,
+        o.address, o.location.city, o.location.state, o.location.pincode, o.location.country,
+        o.note, o.cancelReason, o.status, o.paymentMode, o.payment.status, o.method,
+        o.payment.id, String(o.payment.refunded), String(o.amountPaid), o.kind,
+        o.source, CHANNELS.find((ch) => ch.id === o.channel)?.label,
+        o.tracking.transporter, o.tracking.number, o.tracking.status, o.tracking.dispatchDate,
+        paymentLabel(o),
+        orderPaid(o) > 0 ? "paid" : "unpaid",
+        String(orderTotal(o)), String(orderPaid(o)),
+        ...o.items.flatMap((i) => [i.name, i.packSize, String(i.price), String(i.qty)]),
+      ].filter(Boolean).join(" \n ").toLowerCase();
+      const compact = haystack.replace(/\s+/g, "");
+      return words.every((word) => {
+        if (haystack.includes(word) || compact.includes(word.replace(/\s+/g, ""))) return true;
+        // "#MEB-1009" and "1009" both find the same order.
+        const cleaned = word.replace(/^#/, "").replace(/^meb-?/, "");
+        return cleaned !== word && haystack.includes(cleaned);
+      });
+    });
+  }, [data.orders, customers, channel, paymentFilter, productFilter, locationQuery, fromDate, toDate, query, label]);
+
   const counts = useMemo(() => {
     const c = {} as Record<Filter, number>;
-    for (const f of FILTERS) c[f] = data.orders.filter((o) => matchesFilter(o, f)).length;
+    for (const f of FILTERS) c[f] = scoped.filter((o) => matchesFilter(o, f)).length;
     return c;
-  }, [data.orders]);
+  }, [scoped]);
 
   const channelCounts = useMemo(() => {
     const c = { ecommerce: 0, distributors: 0, export: 0 } as Record<OrderChannel, number>;
@@ -95,28 +176,27 @@ export default function OrdersScreen() {
     return c;
   }, [data.orders]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return data.orders.filter((o) => {
-      if (!matchesFilter(o, filter)) return false;
-      if (channel !== "all" && o.channel !== channel) return false;
-      if (!q) return true;
-      const c = customers.get(o.customerId);
-      return (
-        label(o.number).toLowerCase().includes(q) ||
-        (/\d/.test(q) && String(o.number).includes(q.replace(/^#?meb-?/, ""))) ||
-        (c?.name.toLowerCase().includes(q) ?? false) ||
-        (c?.city.toLowerCase().includes(q) ?? false) ||
-        (c?.area?.toLowerCase().includes(q) ?? false) ||
-        o.location.city.toLowerCase().includes(q) ||
-        o.location.pincode.includes(q) ||
-        o.location.country.toLowerCase().includes(q) ||
-        o.shipName.toLowerCase().includes(q) ||
-        o.businessName.toLowerCase().includes(q) ||
-        o.email.toLowerCase().includes(q)
-      );
-    });
-  }, [data.orders, filter, channel, query, customers, label]);
+  const filtered = useMemo(() => scoped.filter((o) => matchesFilter(o, filter)), [scoped, filter]);
+
+  const activeFilters =
+    (filter !== "All" ? 1 : 0) +
+    (channel !== "all" ? 1 : 0) +
+    (paymentFilter !== "all" ? 1 : 0) +
+    (productFilter !== "all" ? 1 : 0) +
+    (locationQuery.trim() ? 1 : 0) +
+    (fromDate ? 1 : 0) +
+    (toDate ? 1 : 0);
+
+  const clearFilters = () => {
+    setFilter("All");
+    setChannel("all");
+    setPaymentFilter("all");
+    setProductFilter("all");
+    setLocationQuery("");
+    setFromDate("");
+    setToDate("");
+    setPage(1);
+  };
 
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE));
   const curPage = Math.min(page, pages);
@@ -135,6 +215,9 @@ export default function OrdersScreen() {
   };
 
   const selectedOrders = data.orders.filter((o) => selected.includes(o.number));
+  const selectedNew = selectedOrders.filter((o) => o.status === "New").length;
+  const selectedPacked = selectedOrders.filter((o) => o.status === "Packed").length;
+  const selectedDispatched = selectedOrders.filter((o) => o.status === "Dispatched").length;
   const entries = (list: Order[]) => list.map((o) => ({ order: o, customer: customers.get(o.customerId)! }));
 
   const exportCsv = () =>
@@ -197,17 +280,101 @@ export default function OrdersScreen() {
 
   return (
     <>
-      <Topbar title="Orders" subtitle="Every order from the website, with payment and packing status">
+      <Topbar title="Orders" subtitle="Every order from the website, with payment, dispatch and packing status">
         <input
           className="adm-search"
-          placeholder="Search order or customer..."
+          placeholder="Search order, customer, product, location..."
           aria-label="Search orders"
           value={query}
           onChange={(e) => { setQuery(e.target.value); setPage(1); }}
         />
+        <button
+          type="button"
+          className={`adm-btn lg${activeFilters ? " pri" : ""}`}
+          aria-expanded={filterOpen}
+          aria-controls="order-filters"
+          onClick={() => setFilterOpen((open) => !open)}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M4 6h16M7 12h10M10 18h4" strokeLinecap="round" />
+          </svg>
+          Filters
+          {activeFilters > 0 && (
+            <span
+              style={{
+                display: "inline-grid", placeItems: "center", minWidth: 18, height: 18, padding: "0 5px",
+                borderRadius: 99, background: "rgba(255,255,255,.25)", color: "#fff", fontSize: 11, fontWeight: 700,
+              }}
+            >
+              {activeFilters}
+            </span>
+          )}
+        </button>
         <button type="button" className="adm-btn lg" onClick={exportCsv} disabled={!filtered.length}>Export CSV</button>
         <button type="button" className="adm-btn pri lg" onClick={() => setForm("new")}>+ Add</button>
       </Topbar>
+
+      {filterOpen && (
+        <section id="order-filters" className="adm-card" style={{ marginBottom: 14 }} aria-label="Order filters">
+          <div className="adm-card-h" style={{ marginBottom: 10 }}>
+            <h2>Filter orders</h2>
+            <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span className="adm-muted">{filtered.length} of {data.orders.length} orders</span>
+              <button type="button" className="adm-btn sm" onClick={clearFilters} disabled={!activeFilters}>Clear filters</button>
+            </span>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(165px, 1fr))", gap: 12 }}>
+            <div className="adm-fg" style={{ marginBottom: 0 }}>
+              <label className="adm-fl" htmlFor="of-status">Status</label>
+              <select id="of-status" className="adm-sel" value={filter} onChange={(e) => { setFilter(e.target.value as Filter); setPage(1); }}>
+                {FILTERS.map((f) => <option key={f} value={f}>{f === "All" ? "All statuses" : f}</option>)}
+              </select>
+            </div>
+            <div className="adm-fg" style={{ marginBottom: 0 }}>
+              <label className="adm-fl" htmlFor="of-channel">Channel</label>
+              <select id="of-channel" className="adm-sel" value={channel} onChange={(e) => { setChannel(e.target.value as "all" | OrderChannel); setPage(1); }}>
+                <option value="all">All channels</option>
+                {CHANNELS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+              </select>
+            </div>
+            <div className="adm-fg" style={{ marginBottom: 0 }}>
+              <label className="adm-fl" htmlFor="of-payment">Payment</label>
+              <select id="of-payment" className="adm-sel" value={paymentFilter} onChange={(e) => { setPaymentFilter(e.target.value as PaymentFilter); setPage(1); }}>
+                {PAYMENT_FILTERS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+              </select>
+            </div>
+            <div className="adm-fg" style={{ marginBottom: 0 }}>
+              <label className="adm-fl" htmlFor="of-product">Product</label>
+              <select id="of-product" className="adm-sel" value={productFilter} onChange={(e) => { setProductFilter(e.target.value); setPage(1); }}>
+                <option value="all">All products</option>
+                {productNames.map((name) => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </div>
+            <div className="adm-fg" style={{ marginBottom: 0 }}>
+              <label className="adm-fl" htmlFor="of-location">Location</label>
+              <input
+                id="of-location"
+                className="adm-in"
+                placeholder="City, state, PIN or address"
+                value={locationQuery}
+                onChange={(e) => { setLocationQuery(e.target.value); setPage(1); }}
+              />
+            </div>
+            <div className="adm-fg" style={{ marginBottom: 0 }}>
+              <label className="adm-fl" htmlFor="of-from">Placed from</label>
+              <input id="of-from" className="adm-in" type="date" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setPage(1); }} />
+            </div>
+            <div className="adm-fg" style={{ marginBottom: 0 }}>
+              <label className="adm-fl" htmlFor="of-to">Placed to</label>
+              <input id="of-to" className="adm-in" type="date" value={toDate} onChange={(e) => { setToDate(e.target.value); setPage(1); }} />
+            </div>
+          </div>
+          <p className="adm-muted" style={{ marginTop: 10 }}>
+            The search box combines with these filters. Search any order number, customer, phone, product, pack
+            size, location, payment or tracking detail.
+          </p>
+        </section>
+      )}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, marginBottom: 14 }}>
         {CHANNELS.map((c) => {
@@ -368,8 +535,9 @@ export default function OrdersScreen() {
           <div className="o-bulk">
             <b style={{ color: "var(--ink)", marginRight: 4 }}>{selected.length} order{selected.length === 1 ? "" : "s"} selected</b>
             <button className="adm-btn sm" disabled={!selected.length} onClick={() => printInvoices(entries(selectedOrders), data.settings)}>Print invoices</button>
-            <button className="adm-btn sm" disabled={!selected.length} onClick={() => deliver(selected)}>Mark delivered</button>
-            <button className="adm-btn pri sm sp" disabled={!selected.length} onClick={() => pack(selected)}>Mark packed</button>
+            <button className="adm-btn pri sm sp" disabled={!selectedNew} onClick={() => pack(selected)}>Mark packed</button>
+            <button className="adm-btn sm" disabled={!selectedPacked} onClick={() => dispatch(selected)}>Mark dispatched</button>
+            <button className="adm-btn sm" disabled={!selectedDispatched} onClick={() => deliver(selected)}>Mark delivered</button>
           </div>
         </section>
 
@@ -398,10 +566,10 @@ export default function OrdersScreen() {
               {active.source === "enquiry" && (
                 <div className="adm-box plain">
                   <div className="adm-box-h">Website enquiry</div>
-                  <p>This is an enquiry from the Business, Distributors or Export page — no payment was taken and no stock was reserved. Reply to the customer, then mark it delivered or cancelled to close it.</p>
+                  <p>This is an enquiry from the Business, Distributors or Export page — no payment was taken and no stock was reserved. Reply to the customer, then move it through Packed → Dispatched → Delivered (or cancel it) to close it.</p>
                 </div>
               )}
-              {active.source !== "enquiry" && active.status === "New" && (
+              {active.status === "New" && (
                 <div className="adm-box plain">
                   <div className="adm-box-h">Ready to pack</div>
                   <p>Mark it packed once every item has been scanned and boxed.</p>
@@ -410,9 +578,30 @@ export default function OrdersScreen() {
                   </div>
                 </div>
               )}
-              {active.status === "Packed" && active.source !== "enquiry" && (
+              {active.status === "Packed" && (
                 <div className="adm-box plain">
-                  <div className="adm-box-h">Packed · out for delivery</div>
+                  <div className="adm-box-h">Packed · ready to dispatch</div>
+                  <p>
+                    Mark it dispatched once the parcel is handed to the courier. The Delivered button unlocks after
+                    dispatch.
+                  </p>
+                  <div className="adm-box-a">
+                    <button className="adm-btn pri sm" onClick={() => dispatch([active.number])}>Mark dispatched</button>
+                    <a
+                      className="adm-btn sm"
+                      href={active.tracking.url || TRACK_DELIVERY_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ textDecoration: "none" }}
+                    >
+                      Track delivery <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </div>
+              )}
+              {active.status === "Dispatched" && (
+                <div className="adm-box plain">
+                  <div className="adm-box-h">Dispatched · out for delivery</div>
                   <p>
                     {active.tracking.url
                       ? "Follow the tracking link, then mark it delivered once the customer has received it — they get a delivery confirmation email."

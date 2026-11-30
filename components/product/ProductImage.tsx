@@ -2,7 +2,18 @@ import Image from "next/image";
 import type { Product } from "@/types";
 import { LeafIcon } from "@/components/ui/Icons";
 
-export default function ProductImage({ product, sizes, priority = false }: { product: Product; sizes: string; priority?: boolean }) {
+export default function ProductImage({
+  product,
+  sizes,
+  priority = false,
+  fit = "cover",
+}: {
+  product: Product;
+  sizes: string;
+  priority?: boolean;
+  /** "contain" shows the whole photo without cropping (used by the product-page slider). */
+  fit?: "cover" | "contain";
+}) {
   if (!product.image) {
     return (
       <div role="img" aria-label={`${product.name} — photo coming soon`} className="grid h-full w-full place-items-center bg-gradient-to-br from-sand to-husk/50 p-6 text-center">
@@ -14,5 +25,14 @@ export default function ProductImage({ product, sizes, priority = false }: { pro
       </div>
     );
   }
-  return <Image src={product.image} alt={product.imageAlt} fill sizes={sizes} priority={priority} className="object-cover transition-transform duration-700 group-hover:scale-[1.03]" />;
+  return (
+    <Image
+      src={product.image}
+      alt={product.imageAlt}
+      fill
+      sizes={sizes}
+      priority={priority}
+      className={`${fit === "contain" ? "object-contain" : "object-cover"} transition-transform duration-700 ${fit === "cover" ? "group-hover:scale-[1.03]" : ""}`}
+    />
+  );
 }

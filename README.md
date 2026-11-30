@@ -170,7 +170,7 @@ For Vercel:
 
 ## Admin console (`/admin`)
 
-Seven screens — Dashboard, Orders, Products & Stock, Barcodes & Labels, Customers, Payments & Refunds,
+Six screens — Dashboard, Orders, Products & Stock, Customers, Payments & Refunds,
 Settings — all read from and write to Supabase through the server routes in `app/api/admin/*`.
 The storefront's **Our Shop**, `/shop` and product pages read the same `products` table, so anything saved
 in Products & Stock appears on the site (hidden products disappear from it).
@@ -277,6 +277,9 @@ new-order email on/off. Without email keys, orders still work and the emails are
 - A **Packed** order's panel has a **Track delivery** button that opens Professional Courier tracking
   (`https://theprofessionalcouriertracking.com/`); when a bulk order has its own tracking link, that link is
   opened instead.
+- **Packed → Dispatched → Delivered:** a packed order is marked **Dispatched** first; **Mark delivered** stays
+  disabled until then. The customer sees the same four steps on My orders. Setup:
+  run `supabase/migrations/20261130010000_order_dispatch.sql`.
 - Normal orders also take a **shipping** charge and a **discount** (edited in the order summary). Bulk orders
   take **freight**, **boxes / parcels**, **total weight** and a **manual tracking** box: transporter, tracking /
   LR number, dispatch date, status and an optional tracking link. The customer sees the tracking on My orders.
@@ -395,6 +398,8 @@ new-order email on/off. Without email keys, orders still work and the emails are
   (per catalogue tab: ecommerce / distributors / export).
 - Each export writes exactly what the page is showing — the active search, status / channel / rating filters
   apply, so the file matches the table on screen. The button is disabled when there is nothing to export.
+- **Products & Stock** writes one row per pack size (200 g and 500 g are separate rows), with that pack's
+  selling price, original price, stock, plus the product's total stock.
 - Files are UTF-8 with a BOM (so Excel opens ₹ and Indian names correctly), date-stamped
   (`orders-2026-11-29.csv`), and use `YYYY-MM-DD HH:mm` dates so a column sorts correctly in any spreadsheet.
 - Orders carry the full money breakdown: items total, shipping, delivery charge, discount, total, paid,
@@ -438,7 +443,12 @@ This will update the owner's email while keeping the existing password. You'll n
 ### Notes
 
 - Product photos are compressed in the browser, validated on the server (JPG/PNG/WebP, ≤ 1.5 MB) and
-  stored in Supabase Storage.
+  stored in Supabase Storage. A product can have up to **5 photos** plus **1 video clip** (MP4 / WebM / Ogg /
+  QuickTime, ≤ 25 MB); the first photo is used on catalogue cards, and all photos + the video appear in the
+  slider on the product page. Photos and the video can be reordered in **Media order** so 1st, 2nd, 3rd…
+  match the storefront exactly. Setup for video and ordering: run
+  `supabase/migrations/20261130000000_product_video.sql`, then
+  `supabase/migrations/20261130020000_product_media_order.sql`.
 - If the database can't be reached, the storefront falls back to `data/products.ts` so it never goes blank.
 - Razorpay is **not** called: refunds are recorded in the database only. Customers who pay online create orders automatically (see above).
 - `scripts/` and the SQL migration are the only places that touch the service role or schema.

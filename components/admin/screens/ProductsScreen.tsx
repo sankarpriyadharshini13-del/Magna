@@ -8,14 +8,18 @@ import { PRODUCT_COLORS } from "@/lib/admin/defaults";
 import { useAdminData } from "@/lib/admin/store";
 import type { AdminProduct } from "@/lib/admin/types";
 import { cleanPackSizes } from "@/lib/pack";
-import { availableStock } from "@/lib/stock";
+import { availablePackStock, availableStock } from "@/lib/stock";
 import { formatInr } from "@/lib/format";
-import type { ProductPage } from "@/types";
+import type { ProductMedia, ProductPage } from "@/types";
 import { Badge, BarcodeSvg, ConfirmModal, Modal, Toggle, Topbar } from "../ui";
 import ProductPreviewCard from "./ProductPreviewCard";
 
 const MAX_PHOTOS = 5;
 const MAX_PACK_SIZES = 8;
+const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
+
+type VisibilityFilter = "all" | "live" | "hidden";
+type StockFilter = "all" | "in" | "low" | "out";
 
 const PAGES: { id: ProductPage; title: string; blurb: string }[] = [
   {
@@ -53,7 +57,8 @@ interface Draft {
   packWhoCanEat: string;
   packWhoShouldBeCareful: string;
   visible: boolean;
-  images: string[];
+  /** Ordered photos + video exactly as they appear in the product-page slider. */
+  media: ProductMedia[];
 }
 
 const toDraft = (p: AdminProduct | null): Draft => {
@@ -90,18 +95,48 @@ const toDraft = (p: AdminProduct | null): Draft => {
     packWhoCanEat: saved?.whoCanEat ?? "",
     packWhoShouldBeCareful: saved?.whoShouldBeCareful ?? "",
     visible: p?.visible ?? false,
-    images: p?.images ?? [],
+    media: p?.media?.length
+      ? p.media
+      : [
+          ...(p?.images ?? []).map((url) => ({ type: "image" as const, url })),
+          ...(p?.video ? [{ type: "video" as const, url: p.video }] : []),
+        ],
   };
 };
 
+/** Every word typed must appear somewhere on the product (name, SKU, barcode, tag, description or pack). */
+function matchesProduct(p: AdminProduct, query: string) {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const haystack = [
+    p.name,
+    p.sku,
+    p.barcode,
+    p.tag,
+    p.description,
+    p.packSize,
+    ...p.packSizes,
+    ...Object.keys(p.packPrices ?? {}),
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  const compact = haystack.replace(/\s+/g, "");
+  return q.split(/\s+/).every((token) => haystack.includes(token) || compact.includes(token.replace(/\s+/g, "")));
+}
+
 export default function ProductsScreen() {
-  const { data, mutate, uploadImage, toast, lastSync } = useAdminData();
+  const { data, mutate, uploadImage, uploadVideo, toast, lastSync } = useAdminData();
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [videoUploading, setVideoUploading] = useState(false);
   /** null = no panel; "new" = Add new product; otherwise the product being edited. */
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /** Which catalogue landing box is open. */
   const [channel, setChannel] = useState<ProductPage>("ecommerce");
+  const [query, setQuery] = useState("");
+  const [visibility, setVisibility] = useState<VisibilityFilter>("all");
+  const [stockFilter, setStockFilter] = useState<StockFilter>("all");
   const isNew = selectedId === "new";
   const product = data.products.find((p) => p.id === selectedId) ?? null;
 
@@ -110,7 +145,9 @@ export default function ProductsScreen() {
   const [position, setPosition] = useState("");
   const [modal, setModal] = useState<null | "remove" | "preview">(null);
   const [over, setOver] = useState(false);
+  const [videoOver, setVideoOver] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLElement>(null);
 
   /** Opens the Edit product panel for a product and brings it into view. */
@@ -156,6 +193,31 @@ export default function ProductsScreen() {
   const units = shop.reduce((s, p) => s + stockOf(p), 0);
   const alerts = shop.filter((p) => stockOf(p) <= LOW_STOCK);
   const activeChannel = PAGES.find((c) => c.id === channel) ?? PAGES[0];
+
+  /** Catalogue rows after the search box and the visibility / stock filters. */
+  const filtered = listed.filter((p) => {
+    if (!matchesProduct(p, query)) return false;
+    if (visibility === "live" && !p.visible) return false;
+    if (visibility === "hidden" && p.visible) return false;
+    if (stockFilter !== "all") {
+      // Export / distributor-only items are enquiry-only, so they have no shop stock state.
+      if (!p.channels.includes("ecommerce")) return false;
+      const stock = stockOf(p);
+      if (stockFilter === "out" && stock > 0) return false;
+      if (stockFilter === "low" && !(stock > 0 && stock <= LOW_STOCK)) return false;
+      if (stockFilter === "in" && stock <= LOW_STOCK) return false;
+    }
+    return true;
+  });
+  /** Display position inside the whole catalogue, so filtered rows keep their real position. */
+  const positions = new Map(listed.map((p, index) => [p.id, index + 1]));
+  const filtering = Boolean(query.trim()) || visibility !== "all" || stockFilter !== "all";
+  const clearProductFilters = () => {
+    setQuery("");
+    setVisibility("all");
+    setStockFilter("all");
+  };
+
   /** Page-wide switch: off hides every product on this page without touching each product's choices. */
   const pageShown = data.settings.pages?.[channel] !== false;
   const setPageVisibility = (enabled: boolean) =>
@@ -173,9 +235,20 @@ export default function ProductsScreen() {
     setErrors((e) => ({ ...e, [k]: undefined }));
   };
 
+  const countImages = (items: ProductMedia[]) => items.filter((item) => item.type === "image").length;
+
+  /** Move a photo/video one place earlier or later — this is the slider order on the product page. */
+  const moveMedia = (index: number, direction: -1 | 1) => {
+    const next = [...draft.media];
+    const target = index + direction;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target], next[index]];
+    set("media", next);
+  };
+
   const addPhotos = async (files: FileList | File[]) => {
     const list = Array.from(files);
-    const room = MAX_PHOTOS - draft.images.length;
+    const room = MAX_PHOTOS - countImages(draft.media);
     if (room <= 0) return toast(`You can add up to ${MAX_PHOTOS} photos.`, "error");
     const added: string[] = [];
     setUploading(true);
@@ -190,7 +263,36 @@ export default function ProductsScreen() {
     }
     setUploading(false);
     if (list.length > room) toast(`Only ${room} more photo${room === 1 ? "" : "s"} fit — the rest were skipped.`, "error");
-    if (added.length) setDraft((d) => ({ ...d, images: [...d.images, ...added] }));
+    if (added.length) {
+      setDraft((d) => ({
+        ...d,
+        media: [...d.media, ...added.map((url) => ({ type: "image" as const, url }))],
+      }));
+    }
+  };
+
+  /** One product video: uploaded as-is (no compression) so it keeps its quality. */
+  const addVideo = async (files: FileList | File[]) => {
+    const file = Array.from(files)[0];
+    if (!file) return;
+    if (draft.media.some((item) => item.type === "video")) {
+      return toast("A product can have one video. Remove the current clip first.", "error");
+    }
+    if (!file.type.startsWith("video/") && !/\.(mp4|m4v|webm|ogv|ogg|mov)$/i.test(file.name)) {
+      return toast("Choose an MP4, WebM, Ogg or QuickTime video.", "error");
+    }
+    if (file.size > MAX_VIDEO_BYTES) return toast("That video is larger than 25 MB. Please use a shorter clip.", "error");
+    setVideoUploading(true);
+    try {
+      const res = await uploadVideo(file);
+      if (res.ok && res.data) {
+        const url = res.data.url;
+        setDraft((d) => ({ ...d, media: [...d.media, { type: "video", url }] }));
+      }
+    } catch (e) {
+      toast((e as Error).message, "error");
+    }
+    setVideoUploading(false);
   };
 
   /** Product fields the API expects, built from a stored product (used by the quick visibility toggle). */
@@ -210,6 +312,8 @@ export default function ProductsScreen() {
     pack: p.pack,
     visible,
     images: p.images,
+    media: p.media,
+    video: p.video,
   });
 
   const toggleVisible = (p: AdminProduct, visible: boolean) =>
@@ -235,7 +339,7 @@ export default function ProductsScreen() {
   };
 
   const save = async () => {
-    if (busy || uploading) return;
+    if (busy || uploading || videoUploading) return;
     const errs: typeof errors = {};
     if (!draft.name.trim()) errs.name = "Product name is required.";
     if (!draft.pages.length) errs.pages = "Choose at least one page for this product.";
@@ -319,7 +423,9 @@ export default function ProductsScreen() {
           customized: true,
         },
         visible: draft.visible,
-        images: draft.images,
+        images: draft.media.filter((item) => item.type === "image").map((item) => item.url),
+        video: draft.media.find((item) => item.type === "video")?.url ?? "",
+        media: draft.media,
       },
       (r) => {
         if (isNew) {
@@ -362,45 +468,54 @@ export default function ProductsScreen() {
   const draftStock = draft.pages.some((page) => page !== "export");
   const previewSize = draft.packSizes.find((size) => size.trim()) ?? "";
   const previewPrices = draft.packPrices[previewSize] ?? { price: "", originalPrice: "" };
+  /** Catalogue cards always use the first photo, wherever it sits in the slider order. */
+  const firstImage = draft.media.find((item) => item.type === "image")?.url ?? "";
+  const firstImageIndex = draft.media.findIndex((item) => item.type === "image");
+  const videoItem = draft.media.find((item) => item.type === "video") ?? null;
+  const videoIndex = draft.media.findIndex((item) => item.type === "video");
 
   const sizesLabel = (p: AdminProduct) => p.packSizes.filter(Boolean).join(" · ") || p.packSize || "No pack size";
 
   const subtitle = (p: AdminProduct) =>
     !p.visible ? "Draft · hidden from all pages" : [sizesLabel(p), p.tag].filter(Boolean).join(" · ") || "—";
 
-  /** Price per pack, e.g. "200 g ₹120; 500 g ₹280". Falls back to the product-level price for legacy packs. */
-  const pricesLabel = (p: AdminProduct) => {
-    const sizes = p.packSizes.filter(Boolean).length ? p.packSizes.filter(Boolean) : [p.packSize].filter(Boolean);
-    const parts = sizes.map((size) => {
-      const saved = p.packPrices?.[size];
-      const price = saved ? saved.price : p.price;
-      return `${size || "Default pack"}${price == null ? " —" : ` ₹${price}`}`;
-    });
-    if (parts.length) return parts.join("; ");
-    return p.price == null ? "" : String(p.price);
-  };
-
-  /** Exports the catalogue currently on screen, with stock and per-pack prices. */
+  /**
+   * Exports the catalogue currently on screen, one row per pack size, so a product sold in
+   * 200 g and 500 g fills two rows with each pack's own price and stock.
+   */
   const exportCsv = () =>
     downloadCsv(`products-${channel}.csv`, [
-      ["Product", "SKU", "Barcode", "Pages", "Visible on website", "Status", "Position", "Pack sizes", "Prices (INR)", "Stock", "Tag", "Description"],
-      ...listed.map((p) => {
+      [
+        "Product", "SKU", "Barcode", "Pages", "Visible on website", "Status", "Position",
+        "Pack size", "Selling price (INR)", "Original price (INR)", "Stock for this pack",
+        "Total stock", "Tag", "Description",
+      ],
+      ...filtered.flatMap((p) => {
+        const sizes = p.packSizes.filter(Boolean);
+        const packSizes = sizes.length ? sizes : [p.packSize || ""];
         const tracked = p.channels.some((page) => page !== "export");
-        const stock = availableStock(p);
-        return [
-          p.name,
-          p.sku,
-          p.barcode,
-          p.channels.map(pageTitle).join(" · "),
-          p.visible ? "Yes" : "No",
-          productStatus(p).label,
-          p.sortOrder || "",
-          sizesLabel(p),
-          pricesLabel(p),
-          tracked && stock != null ? stock : "",
-          p.tag,
-          p.description,
-        ];
+        const totalStock = tracked ? availableStock(p) : null;
+        return packSizes.map((size) => {
+          const prices = p.packPrices?.[size] ?? { price: p.price, originalPrice: p.originalPrice };
+          const packStock = p.packStock ?? {};
+          const stockForPack = Object.prototype.hasOwnProperty.call(packStock, size) ? availablePackStock(p, size) ?? "" : "";
+          return [
+            p.name,
+            p.sku,
+            p.barcode,
+            p.channels.map(pageTitle).join(" · "),
+            p.visible ? "Yes" : "No",
+            productStatus(p).label,
+            positions.get(p.id) ?? "",
+            size,
+            prices.price ?? "",
+            prices.originalPrice ?? "",
+            stockForPack,
+            totalStock ?? "",
+            p.tag,
+            p.description,
+          ];
+        });
       }),
     ]);
 
@@ -421,7 +536,14 @@ export default function ProductsScreen() {
               : "Add, edit or hide products — changes are saved instantly"
         }
       >
-        <button type="button" className="adm-btn lg" onClick={exportCsv} disabled={!listed.length}>Export CSV</button>
+        <input
+          className="adm-search"
+          placeholder="Search name, SKU, barcode, pack…"
+          aria-label="Search products"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <button type="button" className="adm-btn lg" onClick={exportCsv} disabled={!filtered.length}>Export CSV</button>
         <button type="button" className="adm-btn pri lg" onClick={() => startNew()}>+ Add new product</button>
       </Topbar>
 
@@ -453,7 +575,11 @@ export default function ProductsScreen() {
                   <button
                     key={c.id}
                     type="button"
-                    onClick={() => setChannel(c.id)}
+                    onClick={() => {
+                      setChannel(c.id);
+                      // Stock filters only apply to shop items, so clear one that would blank the Export list.
+                      if (c.id === "export") setStockFilter("all");
+                    }}
                     aria-pressed={active}
                     style={{
                       textAlign: "left",
@@ -480,7 +606,11 @@ export default function ProductsScreen() {
           <section className="adm-card">
             <div className="adm-card-h">
               <h2>{activeChannel.title}</h2>
-              <span>{listed.length} product{listed.length === 1 ? "" : "s"}</span>
+              <span>
+                {filtering
+                  ? `${filtered.length} of ${listed.length} product${listed.length === 1 ? "" : "s"}`
+                  : `${listed.length} product${listed.length === 1 ? "" : "s"}`}
+              </span>
             </div>
 
             {/* One-click page-wide switch: hide every product on this page, or bring them all back. */}
@@ -499,6 +629,39 @@ export default function ProductsScreen() {
                 </button>
               </div>
             </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", margin: "0 0 12px" }}>
+              <select
+                className="adm-sel"
+                style={{ width: 168, height: 34 }}
+                aria-label="Filter products by visibility"
+                value={visibility}
+                onChange={(e) => setVisibility(e.target.value as VisibilityFilter)}
+              >
+                <option value="all">All products</option>
+                <option value="live">Live on site</option>
+                <option value="hidden">Hidden from site</option>
+              </select>
+              {channel !== "export" && (
+                <select
+                  className="adm-sel"
+                  style={{ width: 168, height: 34 }}
+                  aria-label="Filter products by stock"
+                  value={stockFilter}
+                  onChange={(e) => setStockFilter(e.target.value as StockFilter)}
+                >
+                  <option value="all">Any stock level</option>
+                  <option value="in">In stock</option>
+                  <option value="low">Low stock (≤ {LOW_STOCK})</option>
+                  <option value="out">Out of stock</option>
+                </select>
+              )}
+              {filtering && (
+                <button type="button" className="adm-btn sm" onClick={clearProductFilters}>Clear filters</button>
+              )}
+              <span className="adm-muted" style={{ marginLeft: "auto" }}>
+                {filtered.length} of {listed.length} shown
+              </span>
+            </div>
             <div className="adm-scroll">
               <table className="adm-table adm-table-readable">
                 <thead>
@@ -509,11 +672,11 @@ export default function ProductsScreen() {
                   </tr>
                 </thead>
                 <tbody>
-                  {listed.map((p, index) => {
+                  {filtered.map((p) => {
                     const st = productStatus(p);
                     return (
                       <tr key={p.id} className={`click${selectedId === p.id ? " sel" : ""}`} style={{ height: 56 }} onClick={() => openEdit(p.id)}>
-                        <td className="p-order">{index + 1}</td>
+                        <td className="p-order">{positions.get(p.id) ?? ""}</td>
                         <td>
                           <div className="p-cell">
                             <div className="p-tile" style={tileStyle(p)}>{p.images[0] ? "" : p.name === "Coming Soon" ? "?" : initials(p.name)}</div>
@@ -581,7 +744,17 @@ export default function ProductsScreen() {
                       </tr>
                     );
                   })}
-                  {!listed.length && <tr><td colSpan={channel === "export" ? 8 : 9}><div className="adm-empty">No {activeChannel.title} products yet. Click “+ Add new product”.</div></td></tr>}
+                  {!filtered.length && (
+                    <tr>
+                      <td colSpan={channel === "export" ? 8 : 9}>
+                        <div className="adm-empty">
+                          {listed.length
+                            ? "No products match your search or filters."
+                            : `No ${activeChannel.title} products yet. Click “+ Add new product”.`}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -631,9 +804,9 @@ export default function ProductsScreen() {
           <div className="p-up">
             <div
               className="p-big"
-              style={draft.images[0] ? { backgroundImage: `url(${draft.images[0]})` } : { background: `linear-gradient(135deg, ${tint}22, ${tint}55)`, color: tint }}
+              style={firstImage ? { backgroundImage: `url(${firstImage})` } : { background: `linear-gradient(135deg, ${tint}22, ${tint}55)`, color: tint }}
             >
-              {draft.images[0] ? "" : initials(draft.name || "?")}
+              {firstImage ? "" : initials(draft.name || "?")}
             </div>
             <div
               className={`p-drop${over ? " over" : ""}`}
@@ -647,20 +820,101 @@ export default function ProductsScreen() {
             >
               <div>
                 <b>Upload photos</b>
-                Drag &amp; drop images
+                Up to {MAX_PHOTOS} · {countImages(draft.media)} added · first photo is used in the catalogue
               </div>
               <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { if (e.target.files) addPhotos(e.target.files); e.target.value = ""; }} />
             </div>
           </div>
-          {draft.images.length > 0 && (
-            <div className="p-thumbs">
-              {draft.images.map((src, i) => (
-                <div key={i} style={{ backgroundImage: `url(${src})` }}>
-                  <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => set("images", draft.images.filter((_, j) => j !== i))}>×</button>
-                </div>
-              ))}
+
+          {draft.media.length > 0 && (
+            <div className="p-media" aria-label="Product media order">
+              <div className="p-media-h">
+                <b>Media order</b>
+                <span>This exact order is used by the slider on the product description page.</span>
+              </div>
+              <div className="p-media-grid">
+                {draft.media.map((item, i) => (
+                  <div className={`p-media-item${i === firstImageIndex ? " first" : ""}`} key={`${item.type}-${item.url}`}>
+                    <span className="p-media-n">{i + 1}</span>
+                    {item.type === "image" ? (
+                      <img src={item.url} alt={`Photo ${i + 1}`} />
+                    ) : (
+                      <video src={item.url} poster={firstImage || undefined} muted playsInline preload="metadata" />
+                    )}
+                    <span className="p-media-type">
+                      {item.type === "video" ? "Video" : i === firstImageIndex ? "Catalogue photo" : "Photo"}
+                    </span>
+                    <div className="p-media-actions">
+                      <button
+                        type="button"
+                        aria-label={`Move ${item.type === "video" ? "video" : `photo ${i + 1}`} earlier`}
+                        title="Move earlier"
+                        disabled={i === 0}
+                        onClick={() => moveMedia(i, -1)}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Move ${item.type === "video" ? "video" : `photo ${i + 1}`} later`}
+                        title="Move later"
+                        disabled={i === draft.media.length - 1}
+                        onClick={() => moveMedia(i, 1)}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="remove"
+                        aria-label={`Remove ${item.type === "video" ? "video" : `photo ${i + 1}`}`}
+                        title="Remove"
+                        onClick={() => set("media", draft.media.filter((_, j) => j !== i))}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
+
+          <div className="adm-fg">
+            <span className="adm-fl">Product video <span className="p-pack-hint">optional · 1 clip</span></span>
+            {videoItem ? (
+              <p className="adm-muted" style={{ margin: 0, fontSize: 12 }}>
+                Video added at position {videoIndex + 1}. Use the arrows in <b>Media order</b> to move it before or
+                after any photo.
+              </p>
+            ) : (
+              <div
+                className={`p-drop${videoOver ? " over" : ""}`}
+                role="button"
+                tabIndex={0}
+                style={{ minHeight: 72 }}
+                onClick={() => videoRef.current?.click()}
+                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && videoRef.current?.click()}
+                onDragOver={(e) => { e.preventDefault(); setVideoOver(true); }}
+                onDragLeave={() => setVideoOver(false)}
+                onDrop={(e) => { e.preventDefault(); setVideoOver(false); addVideo(e.dataTransfer.files); }}
+              >
+                <div>
+                  <b>{videoUploading ? "Uploading video…" : "Upload video"}</b>
+                  MP4, WebM, Ogg or QuickTime · up to 25 MB
+                </div>
+                <input
+                  ref={videoRef}
+                  type="file"
+                  accept="video/mp4,video/webm,video/ogg,video/quicktime,video/*"
+                  hidden
+                  onChange={(e) => { if (e.target.files) addVideo(e.target.files); e.target.value = ""; }}
+                />
+              </div>
+            )}
+            <p className="adm-muted" style={{ margin: "6px 0 0", fontSize: 12 }}>
+              The video is placed after your photos by default. Move it anywhere with the arrows above.
+            </p>
+          </div>
 
           <div className="adm-fg">
             <label className="adm-fl" htmlFor="pf-name">Product name</label>
@@ -920,7 +1174,7 @@ export default function ProductsScreen() {
           </div>
 
           <div className="p-btns" style={{ marginTop: "auto" }}>
-            <button className="adm-btn pri lg" onClick={save} disabled={busy || uploading}>{busy ? "Saving…" : isNew ? "Add product" : "Save changes"}</button>
+            <button className="adm-btn pri lg" onClick={save} disabled={busy || uploading || videoUploading}>{busy ? "Saving…" : isNew ? "Add product" : "Save changes"}</button>
             <button className="adm-btn lg" onClick={() => setModal("preview")} disabled={!draft.name.trim()}>Preview</button>
             {isNew ? (
               <button className="adm-btn lg sp" disabled={busy} onClick={closePanel}>Cancel</button>
@@ -954,7 +1208,7 @@ export default function ProductsScreen() {
             description={draft.description}
             price={previewPrices.price}
             originalPrice={previewPrices.originalPrice}
-            images={draft.images}
+            images={draft.media.filter((item) => item.type === "image").map((item) => item.url)}
             visible={draft.visible}
             color={tint}
           />

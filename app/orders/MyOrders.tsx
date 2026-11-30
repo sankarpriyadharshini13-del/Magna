@@ -15,7 +15,7 @@ interface MyOrder {
   number: number;
   label: string;
   placedAt: string;
-  status: "New" | "Packed" | "Delivered" | "Cancelled";
+  status: "New" | "Packed" | "Dispatched" | "Delivered" | "Cancelled";
   items: { productId: string | null; name: string; packSize: string; qty: number; price: number; review: SavedReview | null }[];
   subtotal: number;
   shipping: number;
@@ -58,6 +58,7 @@ const fmtDateTime = (iso: string) =>
 const STATUS: Record<MyOrder["status"], { label: string; cls: string }> = {
   New: { label: "Order placed", cls: "bg-honey/25 text-forest-deep" },
   Packed: { label: "Packed", cls: "bg-[#e3e9f8] text-[#3d5a99]" },
+  Dispatched: { label: "Dispatched", cls: "bg-[#fbe0d2] text-[#b5532a]" },
   Delivered: { label: "Delivered", cls: "bg-leaf/15 text-leaf" },
   Cancelled: { label: "Cancelled", cls: "bg-ink/10 text-ink/60" },
 };
@@ -65,6 +66,7 @@ const STATUS: Record<MyOrder["status"], { label: string; cls: string }> = {
 const STEPS: { key: MyOrder["status"]; label: string }[] = [
   { key: "New", label: "Placed" },
   { key: "Packed", label: "Packed" },
+  { key: "Dispatched", label: "Dispatched" },
   { key: "Delivered", label: "Delivered" },
 ];
 

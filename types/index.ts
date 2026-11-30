@@ -1,4 +1,14 @@
 /**
+ * One photo or the product video inside the ordered product gallery.
+ * Photos and the video can be arranged in any order from Admin → Products & Stock.
+ */
+export interface ProductMedia {
+  type: "image" | "video";
+  /** Supabase Storage URL (or a bundled /images/ path for older products). */
+  url: string;
+}
+
+/**
  * Optional "Know your pack" copy shown under the description on a product page.
  * Managed from Admin → Products & Stock; stored as newline-separated points for the two lists.
  */
@@ -60,6 +70,10 @@ export interface Product {
   image: string | null;
   /** All photos (first one = `image`). Optional for the bundled fallback catalogue. */
   images?: string[];
+  /** Ordered photos + video exactly as shown in the product-page slider. */
+  media?: ProductMedia[];
+  /** Optional product video clip shown in the product-page gallery after the photos. */
+  video?: string | null;
   imageAlt: string;
   featured: boolean;
   /** Units in stock. null when stock isn't tracked (static fallback catalogue). */
