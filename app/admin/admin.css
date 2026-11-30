@@ -511,6 +511,15 @@
 .p-wrap .p-cell span { font-size: 10.5px; }
 .p-wrap .p-tile { width: 32px; height: 32px; font-size: 14px; }
 .p-wrap .adm-meter { width: 74px; }
+/* Drag handle + drop target for changing product position. */
+.p-order { display: flex; align-items: center; gap: 6px; }
+.p-order-n { min-width: 14px; color: var(--ink); font-weight: 600; }
+.p-drag { display: inline-grid; place-items: center; width: 18px; height: 24px; border-radius: 5px; color: #9a9d93; cursor: grab; user-select: none; font-size: 14px; line-height: 1; }
+.p-drag:hover { background: var(--field); color: var(--forest); }
+.p-drag:active { cursor: grabbing; }
+.p-drag-inline { color: var(--ink); font-size: 12px; }
+.p-wrap .adm-table tr.dragging td { opacity: .42; }
+.p-wrap .adm-table tr.drag-over td { background: #fff7e9; box-shadow: inset 0 2px 0 var(--clay); }
 
 /* ---------------- customers ---------------- */
 .c-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 398px; gap: 14px; align-items: start; }

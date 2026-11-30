@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { downloadCsv, fmtDateTime, fmtTime, groupBarcode, initials } from "@/lib/admin/format";
 import { compressImage } from "@/lib/admin/image";
 import { LOW_STOCK, nextBarcode, productOrder, productStatus } from "@/lib/admin/logic";
@@ -146,6 +146,11 @@ export default function ProductsScreen() {
   const [modal, setModal] = useState<null | "remove" | "preview">(null);
   const [over, setOver] = useState(false);
   const [videoOver, setVideoOver] = useState(false);
+  /** Product id being dragged and the row it is currently hovering over. */
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
+  /** Optimistic order while the drag-and-drop reorder is being saved. */
+  const [orderPreview, setOrderPreview] = useState<string[] | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -194,8 +199,25 @@ export default function ProductsScreen() {
   const alerts = shop.filter((p) => stockOf(p) <= LOW_STOCK);
   const activeChannel = PAGES.find((c) => c.id === channel) ?? PAGES[0];
 
+  /** Optimistic drag order, so a dropped row moves immediately while the save runs. */
+  const orderedListed = orderPreview
+    ? [...listed].sort((a, b) => {
+        const ai = orderPreview.indexOf(a.id);
+        const bi = orderPreview.indexOf(b.id);
+        return (ai === -1 ? Number.MAX_SAFE_INTEGER : ai) - (bi === -1 ? Number.MAX_SAFE_INTEGER : bi);
+      })
+    : listed;
+
+  // Once the refreshed data matches the optimistic order, drop the preview.
+  useEffect(() => {
+    if (!orderPreview) return;
+    if (listed.length === orderPreview.length && listed.every((p, i) => p.id === orderPreview[i])) {
+      setOrderPreview(null);
+    }
+  }, [listed, orderPreview]);
+
   /** Catalogue rows after the search box and the visibility / stock filters. */
-  const filtered = listed.filter((p) => {
+  const filtered = orderedListed.filter((p) => {
     if (!matchesProduct(p, query)) return false;
     if (visibility === "live" && !p.visible) return false;
     if (visibility === "hidden" && p.visible) return false;
@@ -210,12 +232,27 @@ export default function ProductsScreen() {
     return true;
   });
   /** Display position inside the whole catalogue, so filtered rows keep their real position. */
-  const positions = new Map(listed.map((p, index) => [p.id, index + 1]));
+  const positions = new Map(orderedListed.map((p, index) => [p.id, index + 1]));
   const filtering = Boolean(query.trim()) || visibility !== "all" || stockFilter !== "all";
   const clearProductFilters = () => {
     setQuery("");
     setVisibility("all");
     setStockFilter("all");
+  };
+
+  /** Drag-and-drop row reorder: the dragged row takes the target row's position. */
+  const reorderProducts = async (draggedId: string, targetId: string) => {
+    if (!draggedId || draggedId === targetId) return;
+    const next = [...orderedListed];
+    const from = next.findIndex((p) => p.id === draggedId);
+    const to = next.findIndex((p) => p.id === targetId);
+    if (from < 0 || to < 0) return;
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    const ids = next.map((p) => p.id);
+    setOrderPreview(ids);
+    const res = await mutate("/api/admin/products/reorder", "POST", { channel, ids }, "Product order updated.");
+    if (!res.ok) setOrderPreview(null);
   };
 
   /** Page-wide switch: off hides every product on this page without touching each product's choices. */
@@ -659,14 +696,14 @@ export default function ProductsScreen() {
                 <button type="button" className="adm-btn sm" onClick={clearProductFilters}>Clear filters</button>
               )}
               <span className="adm-muted" style={{ marginLeft: "auto" }}>
-                {filtered.length} of {listed.length} shown
+                {filtered.length} of {listed.length} shown · drag <span className="p-drag-inline">⠿</span> to reorder
               </span>
             </div>
             <div className="adm-scroll">
               <table className="adm-table adm-table-readable">
                 <thead>
                   <tr>
-                    <th style={{ width: 52 }}>Order</th><th>Product</th><th className="p-sku">SKU</th><th>Price</th>
+                    <th style={{ width: 66 }}>Order</th><th>Product</th><th className="p-sku">SKU</th><th>Price</th>
                     {channel !== "export" && <th>Stock</th>}
                     <th>Pages</th><th>Status</th><th>All pages</th><th />
                   </tr>
@@ -675,8 +712,58 @@ export default function ProductsScreen() {
                   {filtered.map((p) => {
                     const st = productStatus(p);
                     return (
-                      <tr key={p.id} className={`click${selectedId === p.id ? " sel" : ""}`} style={{ height: 56 }} onClick={() => openEdit(p.id)}>
-                        <td className="p-order">{positions.get(p.id) ?? ""}</td>
+                      <tr
+                        key={p.id}
+                        className={`click${selectedId === p.id ? " sel" : ""}${draggingId === p.id ? " dragging" : ""}${dragOverId === p.id && draggingId !== p.id ? " drag-over" : ""}`}
+                        style={{ height: 56 }}
+                        onClick={() => openEdit(p.id)}
+                        onDragOver={(e) => {
+                          if (!draggingId && !e.dataTransfer.types.includes("text/plain")) return;
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = "move";
+                          if (dragOverId !== p.id) setDragOverId(p.id);
+                        }}
+                        onDragLeave={(e) => {
+                          const next = e.relatedTarget as Node | null;
+                          if (!next || !e.currentTarget.contains(next)) {
+                            setDragOverId((id) => (id === p.id ? null : id));
+                          }
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          const dragged = e.dataTransfer.getData("text/plain") || draggingId;
+                          setDragOverId(null);
+                          setDraggingId(null);
+                          if (dragged) void reorderProducts(dragged, p.id);
+                        }}
+                      >
+                        <td className="p-order">
+                          <span className="p-drag" draggable
+                            role="button"
+                            tabIndex={0}
+                            aria-label={`Drag ${p.name} to change its position`}
+                            title="Drag to reorder"
+                            onClick={(e) => e.stopPropagation()}
+                            onDragStart={(e) => {
+                              e.dataTransfer.effectAllowed = "move";
+                              e.dataTransfer.setData("text/plain", p.id);
+                              setDraggingId(p.id);
+                              setDragOverId(null);
+                            }}
+                            onDragEnd={() => { setDraggingId(null); setDragOverId(null); }}
+                            onKeyDown={(e) => {
+                              if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+                              e.preventDefault();
+                              e.stopPropagation();
+                              const index = orderedListed.findIndex((item) => item.id === p.id);
+                              const target = orderedListed[index + (e.key === "ArrowUp" ? -1 : 1)];
+                              if (target) void reorderProducts(p.id, target.id);
+                            }}
+                          >
+                            ⠿
+                          </span>
+                          <span className="p-order-n">{positions.get(p.id) ?? ""}</span>
+                        </td>
                         <td>
                           <div className="p-cell">
                             <div className="p-tile" style={tileStyle(p)}>{p.images[0] ? "" : p.name === "Coming Soon" ? "?" : initials(p.name)}</div>
@@ -934,7 +1021,9 @@ export default function ProductsScreen() {
                 onChange={(e) => setPosition(e.target.value.replace(/\D/g, ""))}
               />
               <p className="adm-muted" style={{ margin: "6px 0 0", fontSize: 12 }}>
-                The order this product appears in on the website. Changing it moves the other products down or up automatically.
+                The order this product appears in on the website. Changing it moves the other products down or up
+                automatically. You can also drag the <span className="p-drag-inline">⠿</span> handle on the product
+                list to reorder quickly.
               </p>
             </div>
           )}
