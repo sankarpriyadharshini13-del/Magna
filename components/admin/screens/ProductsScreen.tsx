@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { downloadCsv, fmtDateTime, fmtTime, groupBarcode, initials } from "@/lib/admin/format";
+import { downloadCsv, fmtDateTime, fmtTime, initials } from "@/lib/admin/format";
 import { compressImage } from "@/lib/admin/image";
-import { LOW_STOCK, nextBarcode, productOrder, productStatus } from "@/lib/admin/logic";
+import { LOW_STOCK, productOrder, productStatus } from "@/lib/admin/logic";
 import { PRODUCT_COLORS } from "@/lib/admin/defaults";
 import { useAdminData } from "@/lib/admin/store";
 import type { AdminProduct } from "@/lib/admin/types";
@@ -11,7 +11,7 @@ import { cleanPackSizes } from "@/lib/pack";
 import { availablePackStock, availableStock } from "@/lib/stock";
 import { formatInr } from "@/lib/format";
 import type { ProductMedia, ProductPage } from "@/types";
-import { Badge, BarcodeSvg, ConfirmModal, Modal, Toggle, Topbar } from "../ui";
+import { Badge, ConfirmModal, Modal, Toggle, Topbar } from "../ui";
 import ProductPreviewCard from "./ProductPreviewCard";
 
 const MAX_PHOTOS = 5;
@@ -498,7 +498,7 @@ export default function ProductsScreen() {
     }
   };
 
-  const barcode = product?.barcode || (isNew ? nextBarcode(data.products) : "");
+  const sku = product?.sku ?? "";
   const tint = product?.color ?? PRODUCT_COLORS[data.products.length % PRODUCT_COLORS.length];
   const status = product ? (product.visible ? { label: "Live on site", tone: "green" as const } : { label: "Hidden", tone: "gray" as const }) : { label: "New product", tone: "blue" as const };
   /** Stock is tracked for anything that isn't export-only (export items are quoted by enquiry). */
@@ -523,7 +523,7 @@ export default function ProductsScreen() {
   const exportCsv = () =>
     downloadCsv(`products-${channel}.csv`, [
       [
-        "Product", "SKU", "Barcode", "Pages", "Visible on website", "Status", "Position",
+        "Product", "SKU", "Pages", "Visible on website", "Status", "Position",
         "Pack size", "Selling price (INR)", "Original price (INR)", "Stock for this pack",
         "Total stock", "Tag", "Description",
       ],
@@ -539,7 +539,6 @@ export default function ProductsScreen() {
           return [
             p.name,
             p.sku,
-            p.barcode,
             p.channels.map(pageTitle).join(" · "),
             p.visible ? "Yes" : "No",
             productStatus(p).label,
@@ -575,7 +574,7 @@ export default function ProductsScreen() {
       >
         <input
           className="adm-search"
-          placeholder="Search name, SKU, barcode, pack…"
+          placeholder="Search name, SKU, pack…"
           aria-label="Search products"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -1247,9 +1246,9 @@ export default function ProductsScreen() {
             )}
           </div>
 
-          <div className="adm-fl">Barcode (auto-generated)</div>
+          <div className="adm-fl">SKU number</div>
           <div className="p-bc">
-            {barcode ? <><BarcodeSvg value={barcode} /><span>{groupBarcode(barcode)}</span></> : <span>Assigned when you save</span>}
+            <span>{sku || "Assigned when you save"}</span>
           </div>
 
           <div className="p-vis">

@@ -1,6 +1,6 @@
 import { HttpError, dbError, handle, json, readJson } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/guard";
-import { mapProduct, nextBarcode, parseProduct, skuFor, slugify } from "@/lib/server/model";
+import { mapProduct, parseProduct, skuFor, slugify } from "@/lib/server/model";
 import { PRODUCT_COLORS } from "@/lib/admin/defaults";
 import { packHasContent } from "@/lib/pack";
 
@@ -19,9 +19,9 @@ export const POST = handle(async (req) => {
     existing = data;
   }
 
-  const { data: all, error: allErr } = await client.from("products").select("id, barcode");
+  const { data: all, error: allErr } = await client.from("products").select("id");
   if (allErr) throw dbError(allErr);
-  const known = (all ?? []) as { id: string; barcode: string | null }[];
+  const known = (all ?? []) as { id: string }[];
 
   let id = input.id;
   if (!id) {
@@ -84,18 +84,16 @@ export const POST = handle(async (req) => {
 
   let saved: Record<string, unknown> | null = null;
   for (let attempt = 0; attempt < 3 && !saved; attempt++) {
-    const barcode = (existing?.barcode as string | null) || nextBarcode(known.map((p) => p.barcode));
     const q = existing
       ? client
           .from("products")
           .update({
             ...row,
-            barcode,
             // The storefront page falls back to `description` once the original long text is superseded.
             long_description: existing.description === input.description ? existing.long_description : "",
           })
           .eq("id", id)
-      : client.from("products").insert({ ...row, barcode, color: PRODUCT_COLORS[known.length % PRODUCT_COLORS.length] });
+      : client.from("products").insert({ ...row, color: PRODUCT_COLORS[known.length % PRODUCT_COLORS.length] });
     const { data, error } = await q.select("*").single();
     if (!error) {
       saved = data;
@@ -139,11 +137,6 @@ export const POST = handle(async (req) => {
         attempt--;
         continue;
       }
-    }
-    // Two admins creating products at the same moment can race for a barcode; try the next one.
-    if (error.code === "23505" && !existing && attempt < 2) {
-      known.push({ id: "", barcode });
-      continue;
     }
     throw dbError(error);
   }
