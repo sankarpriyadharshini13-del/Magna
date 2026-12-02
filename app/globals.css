@@ -4,6 +4,8 @@
 
 html {
   scroll-behavior: smooth;
+  /* Same offset for hash links and programmatic scrollIntoView calls. */
+  scroll-padding-top: 6.5rem;
 }
 
 body {
@@ -17,11 +19,9 @@ body {
   color: #142a1e;
 }
 
-/* Anchor offset under the fixed header */
-section[id] {
-  scroll-margin-top: 5rem;
-}
-
+/* Anchor offset lives on `html` (scroll-padding-top) so every hash target — the product
+   catalogues, #enquire, #featured, #faq … — stops clear of the sticky header, which measures
+   69px on phones and 76px on desktop. Sections used to land flush under it and looked cut off. */
 html, body { overflow-x: clip; }
 
 /* Mobile tap highlight removal */

@@ -89,7 +89,7 @@ export default function Header() {
   const menuItemClass = "focus-ring flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-forest transition-colors hover:bg-sand";
 
   return (
-    <header className={`sticky top-0 z-50 border-b transition-all duration-300 ${scrolled || menuOpen ? "border-leaf/10 bg-cream/90 shadow-soft backdrop-blur-xl" : "border-transparent bg-cream/70 backdrop-blur"}`}>
+    <header className={`sticky top-0 z-50 border-b transition-all duration-300 ${scrolled || menuOpen ? "border-leaf/10 bg-cream shadow-soft backdrop-blur-xl" : "border-transparent bg-cream/70 backdrop-blur"}`}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-[70] focus:rounded-full focus:bg-forest focus:px-4 focus:py-2 focus:text-cream">
         Skip to content
       </a>

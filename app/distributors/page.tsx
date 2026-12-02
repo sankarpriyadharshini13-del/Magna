@@ -316,7 +316,7 @@ export default async function DistributorsPage() {
       </section>
 
       {/* Live product range */}
-      <section id="catalogue" className="scroll-mt-20 bg-cream pb-16 md:pb-24">
+      <section id="catalogue" className="bg-cream pb-16 md:pb-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -418,7 +418,7 @@ export default async function DistributorsPage() {
       </section>
 
       {/* Become a partner: High-End Dark Portal */}
-      <section id="enquire" className="scroll-mt-20 relative overflow-hidden bg-forest py-16 text-cream sm:py-20 md:py-24">
+      <section id="enquire" className="relative overflow-hidden bg-forest py-16 text-cream sm:py-20 md:py-24">
         {/* Decorative background glow rings */}
         <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-clay/15 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-leaf/25 blur-3xl" />
