@@ -8,17 +8,21 @@ import PasswordField from "./PasswordField";
 import { useUI } from "@/context/UIContext";
 import { useAuth } from "@/context/AuthContext";
 import { checkAdmin } from "@/services/adminAccess";
+import { isValidPhone } from "@/lib/phone";
 
 type Mode = "signin" | "signup" | "forgot";
+type SignInBy = "email" | "phone";
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 
 export default function AuthDialog() {
   const { panel, close, open: openPanel } = useUI();
   const router = useRouter();
-  const { user, ready, isAdmin, configured, signIn, signUp, signOut, sendPasswordReset } = useAuth();
+  const { user, ready, isAdmin, configured, signIn, signInWithPhone, signUp, signOut, sendPasswordReset } = useAuth();
   const [mode, setMode] = useState<Mode>("signin");
+  const [signInBy, setSignInBy] = useState<SignInBy>("email");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -48,19 +52,37 @@ export default function AuthDialog() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(""); setNotice("");
-    if (mode === "signup" && !name.trim()) return setError("Please enter your name.");
-    if (!EMAIL_RE.test(email.trim())) return setError("Please enter a valid email address.");
-    if (mode !== "forgot" && password.length < 8) return setError("Password must be at least 8 characters.");
-    setBusy(true);
-    try {
-      if (mode === "signin") {
-        const r = await signIn(email, password);
+
+    if (mode === "signin") {
+      const raw = signInBy === "phone" ? phone.trim() : email.trim();
+      const usePhone = signInBy === "phone" ? !EMAIL_RE.test(raw) : (!EMAIL_RE.test(raw) && isValidPhone(raw));
+      if (usePhone) {
+        if (!isValidPhone(raw)) return setError("Please enter a valid phone number.");
+      } else if (!EMAIL_RE.test(raw)) {
+        return setError(signInBy === "phone" ? "Please enter a valid phone number." : "Please enter a valid email address.");
+      }
+      if (password.length < 8) return setError("Password must be at least 8 characters.");
+      setBusy(true);
+      try {
+        const r = usePhone ? await signInWithPhone(raw, password) : await signIn(raw, password);
         if (r.error) return setError(r.error);
         close();
         // The server decides who is an admin; admins go straight to the admin panel.
         if (await checkAdmin()) router.push("/admin");
-      } else if (mode === "signup") {
-        const r = await signUp(name, email, password);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    if (mode === "signup" && !name.trim()) return setError("Please enter your name.");
+    if (!EMAIL_RE.test(email.trim())) return setError("Please enter a valid email address.");
+    if (mode === "signup" && !isValidPhone(phone)) return setError("Please enter a valid phone number (at least 10 digits).");
+    if (mode !== "forgot" && password.length < 8) return setError("Password must be at least 8 characters.");
+    setBusy(true);
+    try {
+      if (mode === "signup") {
+        const r = await signUp(name, email, phone, password);
         if (r.error) return setError(r.error);
         if (r.needsConfirmation) { setNotice(`We've sent a confirmation link to ${email.trim()}. Open it to activate your account, then sign in.`); setMode("signin"); }
         else close();
@@ -120,16 +142,51 @@ export default function AuthDialog() {
             </div>
           )}
           <div className="space-y-4">
+            {mode === "signin" && (
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label htmlFor={signInBy === "email" ? "auth-email" : "auth-signin-phone"} className="text-sm font-semibold text-forest">
+                    {signInBy === "email" ? "Email" : "Phone number"}
+                  </label>
+                  <div role="group" aria-label="Sign in method" className="inline-flex rounded-full bg-sand p-0.5 text-xs font-semibold">
+                    {(["email", "phone"] as const).map((method) => (
+                      <button
+                        key={method}
+                        type="button"
+                        aria-pressed={signInBy === method}
+                        onClick={() => { setSignInBy(method); setError(""); }}
+                        className={`focus-ring rounded-full px-3 py-1 transition-colors ${signInBy === method ? "bg-forest text-cream shadow-sm" : "text-forest/70 hover:text-forest"}`}
+                      >
+                        {method === "email" ? "Email" : "Phone"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {signInBy === "email" ? (
+                  <input id="auth-email" ref={firstField} type="email" inputMode="email" className="field" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+                ) : (
+                  <input id="auth-signin-phone" ref={firstField} type="tel" inputMode="tel" className="field" autoComplete="tel" placeholder="e.g. +91 98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                )}
+              </div>
+            )}
             {mode === "signup" && (
               <div>
                 <label htmlFor="auth-name" className="mb-1.5 block text-sm font-semibold text-forest">Full name</label>
-                <input id="auth-name" ref={firstField} className="field" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+                <input id="auth-name" ref={firstField} className="field" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} />
               </div>
             )}
-            <div>
-              <label htmlFor="auth-email" className="mb-1.5 block text-sm font-semibold text-forest">Email</label>
-              <input id="auth-email" ref={mode === "signup" ? undefined : firstField} type="email" inputMode="email" className="field" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            </div>
+            {mode !== "signin" && (
+              <div>
+                <label htmlFor="auth-email" className="mb-1.5 block text-sm font-semibold text-forest">Email</label>
+                <input id="auth-email" ref={mode === "signup" ? undefined : firstField} type="email" inputMode="email" className="field" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+              </div>
+            )}
+            {mode === "signup" && (
+              <div>
+                <label htmlFor="auth-phone" className="mb-1.5 block text-sm font-semibold text-forest">Phone number</label>
+                <input id="auth-phone" type="tel" inputMode="tel" className="field" autoComplete="tel" required placeholder="e.g. +91 98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              </div>
+            )}
             {mode !== "forgot" && (
               <PasswordField id="auth-password" label="Password" value={password} onChange={setPassword} autoComplete={mode === "signin" ? "current-password" : "new-password"} hint={mode === "signup" ? "At least 8 characters." : undefined} />
             )}

@@ -6,6 +6,7 @@ import SiteShell from "@/components/layout/SiteShell";
 import { ArrowIcon, CheckIcon, LockIcon, PackageIcon, ShieldIcon, UserIcon } from "@/components/ui/Icons";
 import { useAuth } from "@/context/AuthContext";
 import { useUI } from "@/context/UIContext";
+import { isValidPhone } from "@/lib/phone";
 
 function AccountContent() {
   const { user, ready, configured, updateProfile, signOut, sendPasswordReset } = useAuth();
@@ -63,6 +64,7 @@ function AccountContent() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return setMsg({ ok: false, text: "Please enter your name." });
+    if (!isValidPhone(phone)) return setMsg({ ok: false, text: "Please enter a valid phone number (at least 10 digits)." });
     setBusy(true);
     setMsg(null);
     const r = await updateProfile({ name, phone });
@@ -183,18 +185,19 @@ function AccountContent() {
 
               <div>
                 <label htmlFor="p-phone" className="mb-1.5 block text-sm font-semibold text-forest">
-                  Phone Number <span className="font-normal text-ink/50">(Optional)</span>
+                  Phone Number
                 </label>
                 <input
                   id="p-phone"
                   type="tel"
                   autoComplete="tel"
+                  required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="e.g. +91 98765 43210"
                   className="w-full rounded-xl border border-forest/15 bg-white px-4 py-3 text-sm text-ink outline-none transition-all placeholder:text-ink/35 focus:border-forest focus:ring-4 focus:ring-leaf/15"
                 />
-                <p className="mt-1 text-xs text-ink/50">Used for courier delivery updates and shipment notifications.</p>
+                <p className="mt-1 text-xs text-ink/50">Used for sign-in, courier delivery updates, and shipment notifications.</p>
               </div>
 
               {msg && (

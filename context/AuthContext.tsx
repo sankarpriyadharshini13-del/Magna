@@ -16,6 +16,7 @@ interface AuthValue {
   /** True right after the user opened a password-recovery email link. */
   recovering: boolean;
   signIn: typeof auth.signIn;
+  signInWithPhone: typeof auth.signInWithPhone;
   signUp: typeof auth.signUp;
   signOut: () => Promise<void>;
   sendPasswordReset: typeof auth.sendPasswordReset;
@@ -91,6 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       recovering,
       isAdmin,
       signIn: auth.signIn,
+      signInWithPhone: auth.signInWithPhone,
       signUp: auth.signUp,
       signOut,
       sendPasswordReset: auth.sendPasswordReset,
