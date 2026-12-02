@@ -70,7 +70,7 @@ export default function ProductGallery({ product }: { product: Product }) {
       aria-label="Product photos and video"
       className="mx-auto w-full max-w-[30rem] lg:max-w-none"
     >
-      <div className="group relative aspect-square overflow-hidden rounded-[1.75rem] bg-white shadow-lift sm:rounded-[2rem]">
+      <div className="group relative aspect-square overflow-hidden rounded-[1.75rem] bg-white shadow-lift ring-1 ring-forest/10 sm:rounded-[2rem]">
         {current?.type === "video" ? (
           <video
             key={current.src}
@@ -149,7 +149,7 @@ export default function ProductGallery({ product }: { product: Product }) {
       )}
 
       {many && (
-        <ul className="mt-3 flex gap-3 overflow-x-auto pb-1" aria-label="Product photos and video">
+        <ul className="-mx-1 mt-2 flex gap-3 overflow-x-auto px-1 py-1" aria-label="Product photos and video">
           {slides.map((slide, i) => (
             <li key={`${slide.type}-${slide.src}`} className="shrink-0">
               <button
@@ -157,7 +157,7 @@ export default function ProductGallery({ product }: { product: Product }) {
                 onClick={() => setActive(i)}
                 aria-label={slide.type === "video" ? "Show product video" : `Show photo ${i + 1}`}
                 aria-pressed={i === active}
-                className={`focus-ring relative block h-16 w-16 overflow-hidden rounded-xl bg-white ring-2 transition sm:h-24 sm:w-24 ${i === active ? "ring-clay" : "ring-forest/10 opacity-75 hover:opacity-100"}`}
+                className={`focus-ring relative block h-16 w-16 overflow-hidden rounded-xl border-2 bg-white transition sm:h-24 sm:w-24 ${i === active ? "border-clay" : "border-forest/10 opacity-75 hover:opacity-100"}`}
               >
                 {slide.type === "image" ? (
                   <Image src={slide.src} alt="" fill sizes="96px" className="object-contain" />
@@ -184,7 +184,7 @@ export default function ProductGallery({ product }: { product: Product }) {
           className="fixed inset-0 z-[80] flex flex-col bg-forest-deep/95 backdrop-blur-sm"
           onClick={() => setZoomed(false)}
         >
-          <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-4">
+          <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
             <span className="rounded-full bg-cream/10 px-3 py-1 text-xs font-semibold tabular-nums text-cream">
               {active + 1} / {slides.length}
             </span>
@@ -217,7 +217,7 @@ export default function ProductGallery({ product }: { product: Product }) {
             )}
           </div>
 
-          <div className="flex items-center justify-center gap-4 px-4 pb-6 pt-3" onClick={(event) => event.stopPropagation()}>
+          <div className="flex items-center justify-center gap-4 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3" onClick={(event) => event.stopPropagation()}>
             {many && (
               <button
                 type="button"
