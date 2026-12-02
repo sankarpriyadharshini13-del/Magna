@@ -156,13 +156,21 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           <div className="adm-sb-card">
             <b>{data.me.name || data.me.email.split("@")[0]}</b>
             <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis" }}>{data.me.email}</span>
-            <button
-              type="button"
-              onClick={signOutToHome}
-              style={{ marginTop: 8, border: "1px solid rgba(255,255,255,.2)", background: "transparent", color: "#fff", borderRadius: 8, padding: "5px 10px", fontSize: 12, fontWeight: 600 }}
-            >
-              Sign out
-            </button>
+            <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                onClick={signOutToHome}
+                style={{ border: "1px solid rgba(255,255,255,.2)", background: "transparent", color: "#fff", borderRadius: 8, padding: "5px 10px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+              >
+                Sign out
+              </button>
+              <Link
+                href="/"
+                style={{ border: "1px solid rgba(255,255,255,.2)", background: "rgba(255,255,255,.08)", color: "#fff", borderRadius: 8, padding: "5px 10px", fontSize: 12, fontWeight: 600, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}
+              >
+                <span aria-hidden="true">←</span> Home
+              </Link>
+            </div>
           </div>
         </div>
       </aside>
