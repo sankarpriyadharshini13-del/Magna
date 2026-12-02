@@ -1,11 +1,18 @@
 import type { Metadata } from "next";
 import nextDynamic from "next/dynamic";
-import type { SVGProps } from "react";
+import type { ReactElement, SVGProps } from "react";
 import SiteShell from "@/components/layout/SiteShell";
 import EnquiryForm from "@/components/enquiry/EnquiryForm";
 import Reveal from "@/components/home/Reveal";
 import SectionHeading from "@/components/home/SectionHeading";
-import { ArrowIcon, CheckIcon, GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
+import { FssaiMark, MsmeMark } from "@/components/ui/CertificationMarks";
+import {
+  AgriculturalExportIcon,
+  HealthCertificateIcon,
+  ImportExportCodeIcon,
+  PhytosanitarySealIcon,
+} from "@/components/ui/ExportDocumentIcons";
+import { ArrowIcon, GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
 import { productPages } from "@/lib/channels";
 import { getPageVisibility } from "@/lib/server/pageVisibility";
 import { getPublicProducts } from "@/lib/server/publicProducts";
@@ -80,13 +87,46 @@ const trust = [
   "Dedicated Export Desk: End-to-end documentation support, transparent pricing (FOB, CIF, CNF), and responsive communication from sample approval to final delivery.",
 ];
 
-const certifications = [
-  "Health Certificate: Officially issued food safety and hygiene certification validating suitability for international human consumption.",
-  "IEC (Import Export Code): Directorate General of Foreign Trade (DGFT), Government of India.",
-  "APEDA Registration: Agricultural and Processed Food Products Export Development Authority.",
-  "FSSAI Central License: Food Safety and Standards Authority of India.",
-  "MSME Udyam Certified: Ministry of Micro, Small & Medium Enterprises.",
-  "Phytosanitary, Fumigation & Certificate of Origin (CoO): Issued per consignment as required by importing destination authorities.",
+type Certification = {
+  title: string;
+  body: string;
+  /** Flat document icon (pngegg / FlatPNG style) shown for text-only registrations. */
+  Icon?: (props: SVGProps<SVGSVGElement>) => ReactElement;
+  /** Official logo artwork shown instead of an icon (FSSAI / MSME, from /public/images). */
+  mark?: "fssai" | "msme";
+};
+
+const certifications: Certification[] = [
+  {
+    title: "Health Certificate",
+    body: "Officially issued food safety and hygiene certification validating suitability for international human consumption.",
+    Icon: HealthCertificateIcon,
+  },
+  {
+    title: "IEC (Import Export Code)",
+    body: "Directorate General of Foreign Trade (DGFT), Government of India.",
+    Icon: ImportExportCodeIcon,
+  },
+  {
+    title: "APEDA Registration",
+    body: "Agricultural and Processed Food Products Export Development Authority.",
+    Icon: AgriculturalExportIcon,
+  },
+  {
+    title: "FSSAI Central License",
+    body: "Food Safety and Standards Authority of India.",
+    mark: "fssai",
+  },
+  {
+    title: "MSME Udyam Certified",
+    body: "Ministry of Micro, Small & Medium Enterprises.",
+    mark: "msme",
+  },
+  {
+    title: "Phytosanitary, Fumigation & Certificate of Origin (CoO)",
+    body: "Issued per consignment as required by importing destination authorities.",
+    Icon: PhytosanitarySealIcon,
+  },
 ];
 
 export default async function ExportPage() {
@@ -210,16 +250,31 @@ export default async function ExportPage() {
               lead="Global trade demands complete transparency and strict adherence to statutory standards. Magna Eco Bites operates with full regulatory compliance to ensure smooth customs clearance at destination ports worldwide:"
             />
           </Reveal>
-          <ul className="mt-10 grid gap-3 sm:grid-cols-2">
-            {certifications.map((certification) => (
-              <li key={certification} className="flex items-start gap-3 rounded-2xl border border-forest/10 bg-white p-4 text-sm leading-relaxed text-ink/75 shadow-soft">
-                <span aria-hidden="true" className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-leaf text-cream">
-                  <CheckIcon width={10} height={10} />
-                </span>
-                <span>{certification}</span>
-              </li>
-            ))}
-          </ul>
+          <Reveal>
+            <ul className="mt-10 grid gap-4 sm:grid-cols-2 sm:gap-5">
+              {certifications.map(({ title, body, Icon, mark }) => (
+                <li key={title} className="group flex items-start gap-4 rounded-[1.5rem] border border-forest/10 bg-white p-5 shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift sm:p-6">
+                  <span
+                    className={`grid h-16 w-16 shrink-0 place-items-center rounded-2xl ring-1 transition-transform duration-300 group-hover:scale-105 ${
+                      mark ? "bg-white p-1 ring-forest/15" : "bg-gradient-to-br from-cream to-sand ring-forest/10"
+                    }`}
+                  >
+                    {mark === "fssai" ? (
+                      <FssaiMark className="h-auto w-full object-contain" />
+                    ) : mark === "msme" ? (
+                      <MsmeMark className="h-14 w-14 object-contain" />
+                    ) : Icon ? (
+                      <Icon width={44} height={44} />
+                    ) : null}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-display text-[15px] font-semibold leading-snug text-forest sm:text-base">{title}</span>
+                    <span className="mt-1 block text-[13px] leading-relaxed text-ink/70 sm:text-sm">{body}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Reveal>
         </div>
       </section>
 
