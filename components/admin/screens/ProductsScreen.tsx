@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { downloadCsv, fmtDateTime, fmtTime, initials } from "@/lib/admin/format";
+import { downloadXlsx } from "@/lib/admin/excel";
+import { fmtDateTime, fmtTime, initials } from "@/lib/admin/format";
 import { compressImage } from "@/lib/admin/image";
 import { LOW_STOCK, productOrder, productStatus } from "@/lib/admin/logic";
 import { PRODUCT_COLORS } from "@/lib/admin/defaults";
@@ -517,43 +518,46 @@ export default function ProductsScreen() {
     !p.visible ? "Draft · hidden from all pages" : [sizesLabel(p), p.tag].filter(Boolean).join(" · ") || "—";
 
   /**
-   * Exports the catalogue currently on screen, one row per pack size, so a product sold in
-   * 200 g and 500 g fills two rows with each pack's own price and stock.
+   * Builds export rows for the catalogue currently on screen, one row per pack size, so a product
+   * sold in 200 g and 500 g fills two rows with each pack's own price and stock.
    */
-  const exportCsv = () =>
-    downloadCsv(`products-${channel}.csv`, [
-      [
-        "Product", "SKU", "Pages", "Visible on website", "Status", "Position",
-        "Pack size", "Selling price (INR)", "Original price (INR)", "Stock for this pack",
-        "Total stock", "Tag", "Description",
-      ],
-      ...filtered.flatMap((p) => {
-        const sizes = p.packSizes.filter(Boolean);
-        const packSizes = sizes.length ? sizes : [p.packSize || ""];
-        const tracked = p.channels.some((page) => page !== "export");
-        const totalStock = tracked ? availableStock(p) : null;
-        return packSizes.map((size) => {
-          const prices = p.packPrices?.[size] ?? { price: p.price, originalPrice: p.originalPrice };
-          const packStock = p.packStock ?? {};
-          const stockForPack = Object.prototype.hasOwnProperty.call(packStock, size) ? availablePackStock(p, size) ?? "" : "";
-          return [
-            p.name,
-            p.sku,
-            p.channels.map(pageTitle).join(" · "),
-            p.visible ? "Yes" : "No",
-            productStatus(p).label,
-            positions.get(p.id) ?? "",
-            size,
-            prices.price ?? "",
-            prices.originalPrice ?? "",
-            stockForPack,
-            totalStock ?? "",
-            p.tag,
-            p.description,
-          ];
-        });
-      }),
-    ]);
+  const productExportRows = () => [
+    [
+      "Product", "SKU", "Pages", "Visible on website", "Status", "Position",
+      "Pack size", "Selling price (INR)", "Original price (INR)", "Stock for this pack",
+      "Total stock", "Tag", "Description",
+    ],
+    ...filtered.flatMap((p) => {
+      const sizes = p.packSizes.filter(Boolean);
+      const packSizes = sizes.length ? sizes : [p.packSize || ""];
+      const tracked = p.channels.some((page) => page !== "export");
+      const totalStock = tracked ? availableStock(p) : null;
+      const cleanDescription = (p.description || "").replace(/\\?\r?\n+/g, " ").replace(/\s{2,}/g, " ").trim();
+      return packSizes.map((size) => {
+        const prices = p.packPrices?.[size] ?? { price: p.price, originalPrice: p.originalPrice };
+        const packStock = p.packStock ?? {};
+        const stockForPack = Object.prototype.hasOwnProperty.call(packStock, size) ? availablePackStock(p, size) ?? "" : "";
+        return [
+          p.name,
+          p.sku,
+          p.channels.map(pageTitle).join(" · "),
+          p.visible ? "Yes" : "No",
+          productStatus(p).label,
+          positions.get(p.id) ?? "",
+          size,
+          prices.price ?? "",
+          prices.originalPrice ?? "",
+          stockForPack,
+          totalStock ?? "",
+          p.tag,
+          cleanDescription,
+        ];
+      });
+    }),
+  ];
+
+  const exportExcel = () =>
+    downloadXlsx(`products-${channel}`, `Products (${channel})`, productExportRows(), { wrapCols: [12] });
 
   const tileStyle = (p: AdminProduct): React.CSSProperties =>
     p.images[0] ? { backgroundImage: `url(${p.images[0]})` } : { background: p.color };
@@ -579,7 +583,7 @@ export default function ProductsScreen() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <button type="button" className="adm-btn lg" onClick={exportCsv} disabled={!filtered.length}>Export CSV</button>
+        <button type="button" className="adm-btn lg" onClick={exportExcel} disabled={!filtered.length}>Export Excel</button>
         <button type="button" className="adm-btn pri lg" onClick={() => startNew()}>+ Add new product</button>
       </Topbar>
 

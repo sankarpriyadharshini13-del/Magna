@@ -83,6 +83,8 @@ const isFormulaLike = (value: string) =>
 /** One CSV field: blank for null/undefined, quoted when it contains a comma, quote or line break. */
 export function csvCell(value: CsvValue) {
   let s = value == null ? "" : String(value);
+  // Collapse embedded newlines (and trailing line-continuation backslashes) so Excel renders one clean row per record.
+  s = s.replace(/\\?\r?\n+/g, " ").replace(/\s{2,}/g, " ").trim();
   // CSV injection: a name or review that starts with "=" would run as a formula in Excel / Sheets.
   // Plain numbers and phone numbers (+91 98765 43210) are left alone so they stay numbers.
   if (isFormulaLike(s)) s = `'${s}`;
