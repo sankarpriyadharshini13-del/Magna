@@ -144,6 +144,18 @@ html, body { overflow-x: clip; }
   transform: translateY(0);
 }
 
+/* Fade-only reveal — safe inside horizontal scrollers, where translateY would
+   create vertical overflow and cause the browser to clip the card tops. */
+.reveal-fade {
+  opacity: 0;
+  transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity;
+}
+
+.reveal-fade.is-visible {
+  opacity: 1;
+}
+
 /* Staggered hero entrance animations */
 @keyframes heroFadeUp {
   0% {
@@ -181,6 +193,11 @@ html, body { overflow-x: clip; }
   .reveal {
     opacity: 1;
     transform: none;
+    transition: none;
+  }
+
+  .reveal-fade {
+    opacity: 1;
     transition: none;
   }
 }

@@ -6,9 +6,11 @@ type RevealProps = {
   children: ReactNode;
   delay?: number;
   className?: string;
+  /** Fade only, no vertical translate — for elements inside horizontal scrollers where translateY causes clipping. */
+  noTranslate?: boolean;
 };
 
-export default function Reveal({ children, delay = 0, className = "" }: RevealProps) {
+export default function Reveal({ children, delay = 0, className = "", noTranslate = false }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -33,7 +35,7 @@ export default function Reveal({ children, delay = 0, className = "" }: RevealPr
   return (
     <div
       ref={ref}
-      className={`${className} reveal ${visible ? "is-visible" : ""}`}
+      className={`${className} ${noTranslate ? "reveal-fade" : "reveal"} ${visible ? "is-visible" : ""}`}
       style={{ transitionDelay: `${delay}ms` }}
     >
       {children}
