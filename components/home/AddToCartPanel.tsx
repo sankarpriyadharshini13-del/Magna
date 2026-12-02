@@ -8,6 +8,7 @@ import { ArrowIcon } from "@/components/ui/Icons";
 import { defaultPackSize, packSizesOf, priceForPack } from "@/lib/pack";
 import { availablePackStock } from "@/lib/stock";
 import Price, { percentOff } from "@/components/ui/Price";
+import SelectDropdown from "@/components/ui/SelectDropdown";
 import type { Product } from "@/types";
 
 export default function AddToCartPanel({ product, disabled = false, enquiryOnly = false }: { product: Product; disabled?: boolean; enquiryOnly?: boolean }) {
@@ -32,19 +33,16 @@ export default function AddToCartPanel({ product, disabled = false, enquiryOnly 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         {sizes.length > 1 && (
           <div className="w-full sm:w-44">
-            <label htmlFor="product-pack-size" className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.16em] text-ink/60">
+            <span id="product-pack-size-label" className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.16em] text-ink/60">
               Pack size
-            </label>
-            <select
+            </span>
+            <SelectDropdown
               id="product-pack-size"
+              labelId="product-pack-size-label"
               value={packSize}
-              onChange={(e) => setPackSize(e.target.value)}
-              className="focus-ring h-12 w-full rounded-full border border-forest/15 bg-white px-4 text-sm font-semibold text-forest shadow-sm transition-colors hover:border-forest/30"
-            >
-              {sizes.map((size) => (
-                <option key={size} value={size}>{size}</option>
-              ))}
-            </select>
+              options={sizes}
+              onChange={setPackSize}
+            />
           </div>
         )}
         {!enquiryOnly && <AddToCartButton productId={product.id} name={product.name} packSize={packSize} disabled={disabled || selectedPrice.price == null || (selectedStock != null && selectedStock <= 0)} className="sm:min-w-56" />}

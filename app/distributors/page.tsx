@@ -268,6 +268,9 @@ export default async function DistributorsPage() {
                   Become a Partner
                   <ArrowIcon width={16} height={16} />
                 </a>
+                <a href="#catalogue" className="btn-secondary">
+                  Browse Products
+                </a>
               </div>
             </div>
           </Reveal>

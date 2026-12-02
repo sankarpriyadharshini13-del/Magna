@@ -167,7 +167,7 @@ export default async function ExportPage() {
                   <ArrowIcon width={16} height={16} />
                 </a>
                 <a href="#catalogue" className="btn-secondary">
-                  Browse products
+                  Browse Brochures
                 </a>
               </div>
             </div>
