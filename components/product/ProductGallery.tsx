@@ -1,17 +1,27 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Product } from "@/types";
+import { ChevronIcon, CloseIcon, ExpandIcon } from "@/components/ui/Icons";
 import ProductImage from "./ProductImage";
 
 type Slide =
   | { type: "image"; src: string }
   | { type: "video"; src: string };
 
+/** Shared look for the round carousel buttons shown under the photo. */
+const navButton =
+  "focus-ring grid h-9 w-9 shrink-0 place-items-center rounded-full border border-forest/15 bg-white text-forest shadow-soft transition hover:border-forest/30 hover:bg-cream";
+
 /**
  * Product-page media slider. The order is exactly what the admin set in Products & Stock
  * (photo 1, photo 2, video 3 …), and images are shown whole with object-contain so nothing is cropped.
+ *
+ * The navigation controls sit *below* the photo instead of floating on top of it. Product artwork
+ * (pack renders, benefit infographics, "how to use" panels) fills the frame edge to edge, so the
+ * old overlay arrows and counter pill covered the very text customers need to read on small
+ * screens. Tapping the photo opens a full-screen viewer so dense infographics stay legible.
  */
 export default function ProductGallery({ product }: { product: Product }) {
   const media = product.media?.length
@@ -24,16 +34,42 @@ export default function ProductGallery({ product }: { product: Product }) {
   const photos = slides.filter((slide) => slide.type === "image").map((slide) => slide.src);
   const poster = photos[0] ?? product.image ?? null;
   const [active, setActive] = useState(0);
+  const [zoomed, setZoomed] = useState(false);
   const current = slides[active] ?? null;
   const many = slides.length > 1;
 
-  const go = (offset: number) => {
-    if (!slides.length) return;
-    setActive((index) => (index + offset + slides.length) % slides.length);
-  };
+  const go = useCallback(
+    (offset: number) => {
+      if (!slides.length) return;
+      setActive((index) => (index + offset + slides.length) % slides.length);
+    },
+    [slides.length],
+  );
+
+  // Full-screen viewer: lock page scroll, close on Escape, browse with the arrow keys.
+  useEffect(() => {
+    if (!zoomed) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setZoomed(false);
+      else if (event.key === "ArrowLeft") go(-1);
+      else if (event.key === "ArrowRight") go(1);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [zoomed, go]);
 
   return (
-    <div role="region" aria-roledescription="carousel" aria-label="Product photos and video">
+    <div
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Product photos and video"
+      className="mx-auto w-full max-w-[30rem] lg:max-w-none"
+    >
       <div className="group relative aspect-square overflow-hidden rounded-[1.75rem] bg-white shadow-lift sm:rounded-[2rem]">
         {current?.type === "video" ? (
           <video
@@ -47,15 +83,24 @@ export default function ProductGallery({ product }: { product: Product }) {
           >
             Your browser can&apos;t play this product video.
           </video>
-        ) : current?.type === "image" ? (
-          <ProductImage
-            product={{ ...product, image: current.src }}
-            sizes="(min-width:1024px) 45vw, 92vw"
-            priority
-            fit="contain"
-          />
         ) : (
-          <ProductImage product={product} sizes="(min-width:1024px) 45vw, 92vw" priority fit="contain" />
+          <button
+            type="button"
+            onClick={() => setZoomed(true)}
+            aria-label="View photo full screen"
+            className="focus-ring relative block h-full w-full cursor-zoom-in"
+          >
+            {current?.type === "image" ? (
+              <ProductImage
+                product={{ ...product, image: current.src }}
+                sizes="(min-width:1024px) 45vw, 92vw"
+                priority
+                fit="contain"
+              />
+            ) : (
+              <ProductImage product={product} sizes="(min-width:1024px) 45vw, 92vw" priority fit="contain" />
+            )}
+          </button>
         )}
 
         {current?.type === "video" && (
@@ -63,44 +108,43 @@ export default function ProductGallery({ product }: { product: Product }) {
             Video
           </span>
         )}
-
-        {many && (
-          <>
-            <button
-              type="button"
-              onClick={() => go(-1)}
-              aria-label="Show previous photo or video"
-              className="focus-ring absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-cream/95 text-xl font-bold leading-none text-forest shadow-soft transition hover:bg-cream"
-            >
-              ‹
-            </button>
-            <button
-              type="button"
-              onClick={() => go(1)}
-              aria-label="Show next photo or video"
-              className="focus-ring absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-cream/95 text-xl font-bold leading-none text-forest shadow-soft transition hover:bg-cream"
-            >
-              ›
-            </button>
-            <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-forest/80 px-2.5 py-1 text-[11px] font-semibold text-cream">
-              {active + 1} / {slides.length}
-            </span>
-          </>
-        )}
       </div>
 
       {many && (
-        <div className="mt-3 flex items-center justify-center gap-1.5" aria-label="Choose photo or video">
-          {slides.map((slide, i) => (
-            <button
-              key={`dot-${slide.type}-${slide.src}`}
-              type="button"
-              aria-label={slide.type === "video" ? "Show product video" : `Show photo ${i + 1}`}
-              aria-pressed={i === active}
-              onClick={() => setActive(i)}
-              className={`focus-ring h-2 rounded-full transition-all ${i === active ? "w-6 bg-forest" : "w-2 bg-forest/30 hover:bg-forest/55"}`}
-            />
-          ))}
+        <div className="mt-3 flex items-center gap-2">
+          <button type="button" onClick={() => go(-1)} aria-label="Show previous photo or video" className={navButton}>
+            <ChevronIcon width={18} height={18} className="rotate-90" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setZoomed(true)}
+            aria-label="View photo full screen"
+            className={navButton}
+          >
+            <ExpandIcon width={17} height={17} />
+          </button>
+
+          <div className="flex flex-1 items-center justify-center gap-2">
+            <span className="flex items-center gap-1.5" aria-label="Choose photo or video">
+              {slides.map((slide, i) => (
+                <button
+                  key={`dot-${slide.type}-${slide.src}`}
+                  type="button"
+                  aria-label={slide.type === "video" ? "Show product video" : `Show photo ${i + 1}`}
+                  aria-pressed={i === active}
+                  onClick={() => setActive(i)}
+                  className={`focus-ring h-2 rounded-full transition-all ${i === active ? "w-6 bg-forest" : "w-2 bg-forest/30 hover:bg-forest/55"}`}
+                />
+              ))}
+            </span>
+            <span className="text-xs font-semibold tabular-nums text-ink/50">
+              {active + 1} / {slides.length}
+            </span>
+          </div>
+
+          <button type="button" onClick={() => go(1)} aria-label="Show next photo or video" className={navButton}>
+            <ChevronIcon width={18} height={18} className="-rotate-90" />
+          </button>
         </div>
       )}
 
@@ -113,12 +157,12 @@ export default function ProductGallery({ product }: { product: Product }) {
                 onClick={() => setActive(i)}
                 aria-label={slide.type === "video" ? "Show product video" : `Show photo ${i + 1}`}
                 aria-pressed={i === active}
-                className={`focus-ring relative block h-20 w-16 overflow-hidden rounded-xl bg-white ring-2 transition sm:h-24 sm:w-20 ${i === active ? "ring-clay" : "ring-forest/10 opacity-75 hover:opacity-100"}`}
+                className={`focus-ring relative block h-16 w-16 overflow-hidden rounded-xl bg-white ring-2 transition sm:h-24 sm:w-24 ${i === active ? "ring-clay" : "ring-forest/10 opacity-75 hover:opacity-100"}`}
               >
                 {slide.type === "image" ? (
-                  <Image src={slide.src} alt="" fill sizes="80px" className="object-contain" />
+                  <Image src={slide.src} alt="" fill sizes="96px" className="object-contain" />
                 ) : poster ? (
-                  <Image src={poster} alt="" fill sizes="80px" className="object-contain" />
+                  <Image src={poster} alt="" fill sizes="96px" className="object-contain" />
                 ) : (
                   <span className="grid h-full w-full place-items-center bg-forest/10 text-forest" aria-hidden="true">▶</span>
                 )}
@@ -130,6 +174,75 @@ export default function ProductGallery({ product }: { product: Product }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {zoomed && current && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Product photo viewer"
+          className="fixed inset-0 z-[80] flex flex-col bg-forest-deep/95 backdrop-blur-sm"
+          onClick={() => setZoomed(false)}
+        >
+          <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-4">
+            <span className="rounded-full bg-cream/10 px-3 py-1 text-xs font-semibold tabular-nums text-cream">
+              {active + 1} / {slides.length}
+            </span>
+            <button
+              type="button"
+              autoFocus
+              onClick={() => setZoomed(false)}
+              aria-label="Close full screen photo"
+              className="focus-ring grid h-10 w-10 place-items-center rounded-full bg-cream/10 text-cream transition hover:bg-cream/20"
+            >
+              <CloseIcon width={18} height={18} />
+            </button>
+          </div>
+
+          <div className="relative min-h-0 flex-1 px-2" onClick={(event) => event.stopPropagation()}>
+            {current.type === "image" ? (
+              <Image src={current.src} alt={product.imageAlt} fill sizes="100vw" priority className="object-contain" />
+            ) : (
+              <video
+                key={current.src}
+                src={current.src}
+                poster={poster ?? undefined}
+                controls
+                autoPlay
+                playsInline
+                className="h-full w-full object-contain"
+              >
+                Your browser can&apos;t play this product video.
+              </video>
+            )}
+          </div>
+
+          <div className="flex items-center justify-center gap-4 px-4 pb-6 pt-3" onClick={(event) => event.stopPropagation()}>
+            {many && (
+              <button
+                type="button"
+                onClick={() => go(-1)}
+                aria-label="Show previous photo or video"
+                className="focus-ring grid h-10 w-10 place-items-center rounded-full bg-cream/10 text-cream transition hover:bg-cream/20"
+              >
+                <ChevronIcon width={20} height={20} className="rotate-90" />
+              </button>
+            )}
+            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-cream/60">
+              Tap outside or press Esc to close
+            </span>
+            {many && (
+              <button
+                type="button"
+                onClick={() => go(1)}
+                aria-label="Show next photo or video"
+                className="focus-ring grid h-10 w-10 place-items-center rounded-full bg-cream/10 text-cream transition hover:bg-cream/20"
+              >
+                <ChevronIcon width={20} height={20} className="-rotate-90" />
+              </button>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

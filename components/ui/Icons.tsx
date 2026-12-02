@@ -40,6 +40,10 @@ export const MenuIcon = (p: P) => (
 export const CloseIcon = (p: P) => (
   <svg {...base} {...p}><path d="M6 6l12 12M18 6 6 18" /></svg>
 );
+/** Expand corners — opens the product photo in the full-screen viewer. */
+export const ExpandIcon = (p: P) => (
+  <svg {...base} width={18} height={18} {...p}><path d="M15 3h6v6" /><path d="M9 21H3v-6" /><path d="M21 3l-7 7" /><path d="M3 21l7-7" /></svg>
+);
 export const ArrowIcon = (p: P) => (
   <svg {...base} width={18} height={18} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 );
