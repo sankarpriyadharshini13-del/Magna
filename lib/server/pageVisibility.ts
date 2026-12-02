@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import "server-only";
 import type { ProductPage } from "@/types";
@@ -16,22 +17,28 @@ const visibilityFrom = (settings: unknown) =>
  * every page shows — the safe default. Cached per request, so a page that renders several sections
  * only reads the setting once.
  */
-export const getPageVisibility = cache(async (): Promise<Record<ProductPage, boolean>> => {
-  if (!supabaseConfigured) return ALL_VISIBLE;
-  try {
-    const { data, error } = await anonClient().rpc("public_page_visibility");
-    if (!error && data && typeof data === "object") return visibilityFrom({ pages: data });
-  } catch {
-    // Fall through to the service-role read.
-  }
-  if (serviceConfigured) {
+const fetchPageVisibility = unstable_cache(
+  async (): Promise<Record<ProductPage, boolean>> => {
+    if (!supabaseConfigured) return ALL_VISIBLE;
     try {
-      const { data } = await serviceClient().from("app_settings").select("data").eq("id", 1).maybeSingle();
-      return visibilityFrom(data?.data);
+      const { data, error } = await anonClient().rpc("public_page_visibility");
+      if (!error && data && typeof data === "object") return visibilityFrom({ pages: data });
     } catch {
-      // Ignore — the storefront simply shows everything.
+      // Fall through to the service-role read.
     }
-  }
-  return ALL_VISIBLE;
-});
+    if (serviceConfigured) {
+      try {
+        const { data } = await serviceClient().from("app_settings").select("data").eq("id", 1).maybeSingle();
+        return visibilityFrom(data?.data);
+      } catch {
+        // Ignore — the storefront simply shows everything.
+      }
+    }
+    return ALL_VISIBLE;
+  },
+  ["public-page-visibility"],
+  { revalidate: 60, tags: ["public-settings"] },
+);
+
+export const getPageVisibility = cache(fetchPageVisibility);
 

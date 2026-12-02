@@ -1,4 +1,6 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
+import { cache } from "react";
 import { cleanPackSizes } from "@/lib/pack";
 import type { Product, ProductChannel, ProductMedia, ProductPack } from "@/types";
 import { channelsOf } from "./model";
@@ -146,39 +148,51 @@ function toProduct(r: any): Product {
  * place a product (and its details) is created — so an unconfigured or unreachable database simply
  * yields an empty catalogue instead of stale hardcoded products.
  */
-export async function getPublicProducts(): Promise<Product[]> {
-  if (!supabaseConfigured) {
-    console.warn("[products] Supabase is not configured — add products in Admin → Products & Stock.");
-    return [];
-  }
-  try {
-    const data = (await selectRows((cols) =>
-      anonClient().from("products").select(cols).eq("visible", true).order("created_at", { ascending: true }).order("name", { ascending: true }),
-    )) as any[] | null;
-    const rows = data ?? [];
-    // Products the admin has positioned (sort_order ≥ 1) lead the catalogue; the rest keep their
-    // created/name order behind them until the admin moves them in Admin → Products & Stock.
-    const positioned = rows.filter((r) => (r.sort_order ?? 0) > 0).sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
-    const unpositioned = rows.filter((r) => (r.sort_order ?? 0) <= 0);
-    return [...positioned, ...unpositioned].map(toProduct);
-  } catch (e) {
-    console.error("[products] catalogue unavailable:", (e as { message?: string })?.message);
-    return [];
-  }
-}
+const fetchPublicProducts = unstable_cache(
+  async (): Promise<Product[]> => {
+    if (!supabaseConfigured) {
+      console.warn("[products] Supabase is not configured — add products in Admin → Products & Stock.");
+      return [];
+    }
+    try {
+      const data = (await selectRows((cols) =>
+        anonClient().from("products").select(cols).eq("visible", true).order("created_at", { ascending: true }).order("name", { ascending: true }),
+      )) as any[] | null;
+      const rows = data ?? [];
+      // Products the admin has positioned (sort_order ≥ 1) lead the catalogue; the rest keep their
+      // created/name order behind them until the admin moves them in Admin → Products & Stock.
+      const positioned = rows.filter((r) => (r.sort_order ?? 0) > 0).sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+      const unpositioned = rows.filter((r) => (r.sort_order ?? 0) <= 0);
+      return [...positioned, ...unpositioned].map(toProduct);
+    } catch (e) {
+      console.error("[products] catalogue unavailable:", (e as { message?: string })?.message);
+      return [];
+    }
+  },
+  ["public-products"],
+  { revalidate: 60, tags: ["public-products"] },
+);
 
-export async function getPublicProduct(slug: string): Promise<Product | null> {
-  if (!supabaseConfigured) {
-    console.warn("[products] Supabase is not configured — add products in Admin → Products & Stock.");
-    return null;
-  }
-  try {
-    const data = (await selectRows((cols) =>
-      anonClient().from("products").select(cols).eq("id", slug).eq("visible", true).maybeSingle(),
-    )) as any | null;
-    return data ? toProduct(data) : null;
-  } catch (e) {
-    console.error("[products] product unavailable:", (e as { message?: string })?.message);
-    return null;
-  }
-}
+export const getPublicProducts = cache(fetchPublicProducts);
+
+const fetchPublicProduct = unstable_cache(
+  async (slug: string): Promise<Product | null> => {
+    if (!supabaseConfigured) {
+      console.warn("[products] Supabase is not configured — add products in Admin → Products & Stock.");
+      return null;
+    }
+    try {
+      const data = (await selectRows((cols) =>
+        anonClient().from("products").select(cols).eq("id", slug).eq("visible", true).maybeSingle(),
+      )) as any | null;
+      return data ? toProduct(data) : null;
+    } catch (e) {
+      console.error("[products] product unavailable:", (e as { message?: string })?.message);
+      return null;
+    }
+  },
+  ["public-product"],
+  { revalidate: 60, tags: ["public-products"] },
+);
+
+export const getPublicProduct = cache(fetchPublicProduct);

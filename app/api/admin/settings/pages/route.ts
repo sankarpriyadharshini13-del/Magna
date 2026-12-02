@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { HttpError, dbError, handle, json, readJson } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/guard";
 import { mergeSettings } from "@/lib/server/model";
@@ -25,5 +26,6 @@ export const POST = handle(async (req) => {
 
   const { error: saveErr } = await client.from("app_settings").upsert({ id: 1, data: settings });
   if (saveErr) throw dbError(saveErr);
+  revalidateTag("public-settings");
   return json({ settings });
 });

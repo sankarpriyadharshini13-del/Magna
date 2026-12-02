@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { HttpError, dbError, handle, json, readJson } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/guard";
 
@@ -41,5 +42,6 @@ export const POST = handle(async (req) => {
       throw dbError(res.error);
     }
   }
+  revalidateTag("public-products");
   return json({ ok: true });
 });

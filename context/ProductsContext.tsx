@@ -22,6 +22,7 @@ const POLL_MS = 30_000;
 export function ProductsProvider({ initial, children }: { initial: Product[]; children: React.ReactNode }) {
   const [products, setProducts] = useState<Product[]>(initial);
   const inFlight = useRef(false);
+  const firstMount = useRef(true);
   const pathname = usePathname();
 
   const refresh = useCallback(async () => {
@@ -39,8 +40,12 @@ export function ProductsProvider({ initial, children }: { initial: Product[]; ch
     }
   }, []);
 
-  // Re-read on every client-side navigation (e.g. returning from the admin panel).
+  // Re-read on client-side navigation (skipping initial mount since RootLayout already provided initialProducts).
   useEffect(() => {
+    if (firstMount.current) {
+      firstMount.current = false;
+      return;
+    }
     refresh();
   }, [pathname, refresh]);
 

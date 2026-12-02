@@ -1,9 +1,11 @@
+import dynamic from "next/dynamic";
 import Header from "./Header";
 import Footer from "./Footer";
-import CartDrawer from "@/components/cart/CartDrawer";
-import SearchDialog from "@/components/search/SearchDialog";
-import AuthDialog from "@/components/auth/AuthDialog";
-import CheckoutDialog from "@/components/checkout/CheckoutDialog";
+
+const CartDrawer = dynamic(() => import("@/components/cart/CartDrawer"), { ssr: false });
+const SearchDialog = dynamic(() => import("@/components/search/SearchDialog"), { ssr: false });
+const AuthDialog = dynamic(() => import("@/components/auth/AuthDialog"), { ssr: false });
+const CheckoutDialog = dynamic(() => import("@/components/checkout/CheckoutDialog"), { ssr: false });
 
 export default function SiteShell({ children }: { children: React.ReactNode }) {
   return (

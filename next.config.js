@@ -12,6 +12,7 @@ const nextConfig = {
   // Lets a verification build run alongside `next dev` without sharing .next (NEXT_DIST_DIR=.next-verify).
   distDir: process.env.NEXT_DIST_DIR || ".next",
   images: {
+    formats: ["image/avif", "image/webp"],
     // Product photos uploaded from the admin panel are served from Supabase Storage.
     remotePatterns: supabaseHost
       ? [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/**" }]

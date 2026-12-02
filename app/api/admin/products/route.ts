@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { HttpError, dbError, handle, json, readJson } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/guard";
 import { mapProduct, parseProduct, skuFor, slugify } from "@/lib/server/model";
@@ -150,5 +151,6 @@ export const POST = handle(async (req) => {
       product_id: saved.id,
     });
   }
+  revalidateTag("public-products");
   return json({ product: mapProduct(saved) }, existing ? 200 : 201);
 });

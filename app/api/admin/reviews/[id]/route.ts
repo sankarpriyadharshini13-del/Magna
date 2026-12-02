@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { HttpError, dbError, handle, json, readJson } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/guard";
 
@@ -19,6 +20,7 @@ export const PUT = handle<{ params: { id: string } }>(async (req, { params }) =>
     throw dbError(error);
   }
   if (!data?.length) throw new HttpError(404, "That review no longer exists.");
+  revalidateTag("public-reviews");
   return json({ ok: true, published: data[0].published });
 });
 
@@ -28,5 +30,6 @@ export const DELETE = handle<{ params: { id: string } }>(async (req, { params })
   const { data, error } = await client.from("reviews").delete().eq("id", params.id).select("id");
   if (error) throw dbError(error);
   if (!data?.length) throw new HttpError(404, "That review no longer exists.");
+  revalidateTag("public-reviews");
   return json({ ok: true });
 });

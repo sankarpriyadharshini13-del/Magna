@@ -73,11 +73,11 @@ export default async function Hero() {
 
       <div className="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-4 pb-16 pt-6 sm:px-6 lg:grid-cols-[1fr_575px] lg:items-stretch lg:gap-11 lg:px-8 lg:py-10">
         <div className="lg:pr-4">
-          <p className="animate-hero-fade-up inline-flex items-center gap-2 rounded-full border border-clay/30 bg-white/30 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-clay sm:px-4 sm:py-2 sm:text-[11px] [animation-delay:100ms]">
+          <p className="inline-flex items-center gap-2 rounded-full border border-clay/30 bg-white/30 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-clay sm:px-4 sm:py-2 sm:text-[11px]">
             <span className="h-2 w-2 rounded-full bg-clay" aria-hidden="true" />
             Goodness in every ingredient
           </p>
-          <h1 id="hero-title" className="animate-hero-fade-up mt-6 font-display text-[2.25rem] font-medium leading-[1.1] tracking-[-0.015em] text-forest sm:mt-8 sm:text-[3rem] lg:text-[4.1rem] xl:text-[4.7rem] [animation-delay:250ms]">
+          <h1 id="hero-title" className="mt-6 font-display text-[2.25rem] font-medium leading-[1.1] tracking-[-0.015em] text-forest sm:mt-8 sm:text-[3rem] lg:text-[4.1rem] xl:text-[4.7rem]">
             Natural food, the way your{" "}
             <span className="relative inline-block pb-1 italic text-clay">
               grandmother
@@ -86,11 +86,11 @@ export default async function Hero() {
             made it.
           </h1>
 
-          <p className="animate-hero-fade-up mt-6 max-w-[31rem] text-[0.95rem] leading-[1.7] text-ink/60 sm:mt-8 sm:text-[1.06rem] sm:leading-[1.75] [animation-delay:400ms]">
+          <p className="mt-6 max-w-[31rem] text-[0.95rem] leading-[1.7] text-ink/60 sm:mt-8 sm:text-[1.06rem] sm:leading-[1.75]">
             Magna Eco Bites brings you traditional podis, cold-pressed oils and kitchen staples — made from naturally sourced ingredients, with no shortcuts.
           </p>
 
-          <div className="animate-hero-fade-up mt-7 sm:mt-9 [animation-delay:550ms]">
+          <div className="mt-7 sm:mt-9">
             <div className="flex -space-x-2.5" aria-hidden="true">
               <span className="grid h-10 w-10 place-items-center rounded-full bg-clay font-display text-base text-white/90 ring-2 ring-cream sm:h-11 sm:w-11 sm:text-lg">M</span>
               <span className="grid h-10 w-10 place-items-center rounded-full bg-forest font-display text-base text-white ring-2 ring-cream sm:h-11 sm:w-11 sm:text-lg">S</span>
