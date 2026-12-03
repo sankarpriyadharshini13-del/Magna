@@ -68,7 +68,7 @@ export default function BrandStatement() {
           {pillars.map(({ title, body }, i) => (
             <Reveal key={title} delay={100 + i * 90} className="h-full">
               <article
-                className="group flex h-full min-h-24 flex-col justify-center rounded-[1.5rem] border border-forest/[0.07] bg-white p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-clay/45 hover:bg-clay/[0.08] hover:shadow-lift active:border-clay/60 active:bg-clay/15"
+                className="group flex h-full min-h-24 flex-col justify-center rounded-[1.5rem] border border-forest/[0.07] bg-white p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-clay hover:shadow-lift active:border-clay"
               >
                 <h3 className="font-display text-lg font-semibold leading-snug text-forest transition-colors duration-300 group-hover:text-clay group-active:text-clay sm:text-xl">{title}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-ink/65 sm:text-[15px]">{body}</p>

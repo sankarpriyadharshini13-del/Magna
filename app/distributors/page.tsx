@@ -348,7 +348,8 @@ export default async function DistributorsPage() {
                     src={sample.src}
                     alt={sample.alt}
                     fill
-                    loading="eager"
+                    priority
+                    unoptimized
                     sizes="(min-width: 640px) 440px, 92vw"
                     className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   />
