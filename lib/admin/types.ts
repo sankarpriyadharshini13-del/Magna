@@ -232,7 +232,7 @@ export interface Review {
   rating: number;
   message: string;
   createdAt: string;
-  /** "Idli Podi ×2, Country Sugar ×1" */
+  /** The product name as it was when the review was written; frozen, so a later rename or delete doesn't change it. */
   products: string;
   /** "Live on website": shown in the home page Reviews section. */
   published: boolean;

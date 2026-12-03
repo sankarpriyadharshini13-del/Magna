@@ -248,9 +248,14 @@ new-order email on/off. Without email keys, orders still work and the emails are
 - As soon as a customer rates, the product drops off both lists and the review appears in **Admin → Reviews**
   (customer, stars, message, order, product) with rating filters, search, CSV export and Remove. New reviews
   start hidden from the website — switch **Live on website** on for the ones that should be public.
+- Each review keeps the product name it was written about: the database copies it onto the review
+  (`reviews.product_name`), so renaming a product or deleting it later still shows the original name in
+  Admin → Reviews and on the reviews wall — never "Unknown product".
 - Setup: run `supabase/migrations/20261028000000_reviews.sql` after the checkout migration, then
   `supabase/migrations/20261108000000_product_level_reviews.sql` (one review per product per order,
-  delivered orders only, `product_id` required).
+  delivered orders only, `product_id` required), then
+  `supabase/migrations/20261203000000_review_product_name.sql` (freezes the reviewed product's name and
+  backfills existing reviews).
 - **Live on website:** each review in Admin → Reviews has a switch (off by default). While at least one is on,
   the home page shows a **Customer reviews** section with those reviews only; with none on, the section isn't
   shown. The website shows first name + last initial ("Asha K."), stars, message, products and month — never

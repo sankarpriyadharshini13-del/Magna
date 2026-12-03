@@ -11,6 +11,7 @@ import {
   mergeSettings,
 } from "@/lib/server/model";
 import type { AdminData } from "@/lib/admin/types";
+import { reviewProductName } from "@/lib/server/reviewName";
 
 export const dynamic = "force-dynamic";
 
@@ -112,7 +113,8 @@ export const GET = handle(async (req) => {
       message: r.message ?? "",
       createdAt: r.created_at,
       published: Boolean(r.published),
-      products: r.products?.name || "Unknown product",
+      // Frozen on the review itself, so it survives a product rename or delete.
+      products: reviewProductName(r),
     }));
   if (needs("members")) data.members = (members.data ?? []).map(mapMember);
   if (needs("invites")) data.invites = (invites.data ?? []).map((r) => mapInvite(r));
