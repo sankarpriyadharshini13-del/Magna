@@ -2,24 +2,31 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useProducts } from "@/context/ProductsContext";
+import { sellsOnline } from "@/lib/channels";
 import type { Product } from "@/types";
 
-/** Slides the hero rotates through, and how long each stays up. */
-const MAX_SLIDES = 5;
+/** How long each slide stays up, and crossfade duration. */
 const SLIDE_MS = 5000;
 /** Matches the opacity transition, so the outgoing photo is only unmounted once it's invisible. */
 const FADE_MS = 750;
 
 /** Animated product image carousel */
 export default function ProductCarousel({ products }: { products: Product[] }) {
+  const { products: liveProducts } = useProducts();
+  const activeProducts = useMemo(() => {
+    const filtered = liveProducts.filter((p) => sellsOnline(p) && (Boolean(p.image) || (p.images && p.images.length > 0)));
+    return filtered.length > 0 ? filtered : products;
+  }, [liveProducts, products]);
+
   const slides = useMemo(
     () =>
-      products.slice(0, MAX_SLIDES).map((p) => ({
-        src: p.image || p.images?.[0] || "/images/placeholder-product.jpg",
+      activeProducts.map((p) => ({
+        src: p.image || p.images?.[0] || "/images/hero-moringa-card.jpg",
         alt: p.imageAlt || p.name,
         name: p.name,
       })),
-    [products],
+    [activeProducts],
   );
   const count = slides.length;
   const [index, setIndex] = useState(0);
@@ -84,10 +91,10 @@ export default function ProductCarousel({ products }: { products: Product[] }) {
             style={{ zIndex: i === index ? 2 : i === prevIndex ? 1 : 0 }}
           />
         ))}
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[28%] bg-gradient-to-t from-forest-deep/70 to-transparent" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-[28%] bg-gradient-to-t from-forest-deep/75 to-transparent" />
       </div>
 
-      <figcaption className="absolute bottom-[4.5%] left-[6.5%] right-4 text-cream">
+      <figcaption className="pointer-events-none absolute bottom-[4.5%] left-[6.5%] right-4 z-10 text-cream">
         <p className="font-display text-[1.4rem] leading-tight sm:text-[1.65rem] lg:text-[1.9rem]">Made with care <span aria-hidden="true">•</span> Packed with love</p>
         <p className="mt-1 text-[0.85rem] text-cream/70 sm:mt-1.5 sm:text-[0.95rem]">{current?.name || "Our Products"}</p>
       </figcaption>

@@ -99,7 +99,7 @@ export default async function Hero() {
           </div>
         </div>
 
-        <div className="h-full animate-hero-scale-in [animation-delay:350ms]">
+        <div className="h-full">
           {products.length > 0 ? (
             <ProductCarousel products={products} />
           ) : (

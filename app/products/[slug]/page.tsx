@@ -1,22 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import nextDynamic from "next/dynamic";
 import SiteShell from "@/components/layout/SiteShell";
+import AddToCartPanel from "@/components/home/AddToCartPanel";
 import ProductCard from "@/components/product/ProductCard";
+import ProductGallery from "@/components/product/ProductGallery";
 import { ArrowIcon, CheckIcon, CloseIcon, PinIcon, StoneIcon } from "@/components/ui/Icons";
 import { packPoints } from "@/lib/pack";
 import { productPages } from "@/lib/channels";
 import { recommend } from "@/lib/recommend";
 import { stockState } from "@/lib/stock";
 import { getPublicProduct, getPublicProducts } from "@/lib/server/publicProducts";
-
-const ProductGallery = nextDynamic(() => import("@/components/product/ProductGallery"), {
-  loading: () => <div className="aspect-[4/5] animate-pulse rounded-[2rem] bg-sand" />,
-});
-const AddToCartPanel = nextDynamic(() => import("@/components/home/AddToCartPanel"), {
-  loading: () => <div className="h-24 animate-pulse rounded-2xl bg-sand" />,
-});
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const p = await getPublicProduct(params.slug);

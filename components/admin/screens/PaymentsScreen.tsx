@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { addWorkingDays, downloadCsv, fmtCsvDate, fmtCsvDateTime, fmtDate, fmtDay, maskPaymentId, startOfDay } from "@/lib/admin/format";
+import { downloadXlsx } from "@/lib/admin/excel";
+import { addWorkingDays, fmtCsvDate, fmtCsvDateTime, fmtDate, fmtDay, maskPaymentId, startOfDay } from "@/lib/admin/format";
 import { paymentView, refundable, type PaymentView } from "@/lib/admin/logic";
 import { useAdminData } from "@/lib/admin/store";
 import type { Order } from "@/lib/admin/types";
@@ -100,8 +101,8 @@ export default function PaymentsScreen() {
   const canRefund = !!sel && sel.payment.status !== "pending" && max > 0;
   const hint = sel?.status === "Cancelled" ? " · order cancelled" : "";
 
-  const exportCsv = () =>
-    downloadCsv("payments.csv", [
+  const exportExcel = () =>
+    downloadXlsx("payments", "Payments & Refunds", [
       ["Payment ID", "Order", "Placed", "Business", "Customer", "Email", "Method", "Amount (INR)", "Fee (INR)", "Net (INR)", "Refunded (INR)", "Status", "Payout"],
       ...rows.map(({ o, v }) => {
         const c = customers.get(o.customerId);
@@ -129,7 +130,7 @@ export default function PaymentsScreen() {
     <>
       <Topbar title="Payments & Refunds" subtitle="Money in, fees, payouts and refunds — powered by Razorpay">
         <input className="adm-search" placeholder="Search payment ID or order..." aria-label="Search payments" value={query} onChange={(e) => setQuery(e.target.value)} />
-        <button type="button" className="adm-btn lg" onClick={exportCsv} disabled={!rows.length}>Export CSV</button>
+        <button type="button" className="adm-btn lg" onClick={exportExcel} disabled={!rows.length}>Export Excel</button>
       </Topbar>
 
       <div className="adm-kpis y-kpis">

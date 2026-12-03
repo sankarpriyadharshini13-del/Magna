@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { downloadCsv, fmtCsvDate, fmtDate, fmtDateTime, fmtMonthYear, initials, maskEmail, maskPhone } from "@/lib/admin/format";
+import { downloadXlsx } from "@/lib/admin/excel";
+import { fmtCsvDate, fmtDate, fmtDateTime, fmtMonthYear, initials, maskEmail, maskPhone } from "@/lib/admin/format";
 import { customerCity, customerStats, orderTone, orderTotal } from "@/lib/admin/logic";
 import { useAdminData } from "@/lib/admin/store";
 import type { OrderChannel } from "@/lib/admin/types";
@@ -102,39 +103,44 @@ export default function CustomersScreen() {
   for (const c of scoped) if (c.city) cityCount.set(c.city, (cityCount.get(c.city) ?? 0) + 1);
   const topCity = [...cityCount.entries()].sort((a, b) => b[1] - a[1])[0];
 
-  const exportCsv = () => {
+  const exportExcel = () => {
     const channelsOf = (id: string) =>
       CHANNELS.filter((c) => channelsByCustomer.get(id)?.has(c.id))
         .map((c) => c.label)
         .join(" · ");
-    downloadCsv("customers.csv", [
-      ["Name", "Phone", "Email", "Area", "City", "State", "Orders", "Total spent (INR)", "Last order", "Customer since", "Tag", "Channels", "Notes"],
-      ...list.map((c) => {
-        const s = stats.get(c.id)!;
-        return [
-          c.name,
-          c.phone,
-          c.email,
-          c.area ?? "",
-          c.city,
-          c.state,
-          s.orders,
-          s.spent,
-          s.last ? fmtCsvDate(s.last) : "",
-          fmtCsvDate(c.since),
-          s.tag,
-          channelsOf(c.id),
-          c.notes.map((n) => n.text).join(" · "),
-        ];
-      }),
-    ]);
+    downloadXlsx(
+      "customers",
+      "Customers",
+      [
+        ["Name", "Phone", "Email", "Area", "City", "State", "Orders", "Total spent (INR)", "Last order", "Customer since", "Tag", "Channels", "Notes"],
+        ...list.map((c) => {
+          const s = stats.get(c.id)!;
+          return [
+            c.name,
+            c.phone,
+            c.email,
+            c.area ?? "",
+            c.city,
+            c.state,
+            s.orders,
+            s.spent,
+            s.last ? fmtCsvDate(s.last) : "",
+            fmtCsvDate(c.since),
+            s.tag,
+            channelsOf(c.id),
+            c.notes.map((n) => n.text.replace(/\\?\r?\n+/g, " ").trim()).join(" · "),
+          ];
+        }),
+      ],
+      { wrapCols: [12] },
+    );
   };
 
   return (
     <>
       <Topbar title="Customers" subtitle="Who is buying, how often, and from where">
         <input className="adm-search" placeholder="Search name, phone, city..." aria-label="Search customers" value={query} onChange={(e) => setQuery(e.target.value)} />
-        <button type="button" className="adm-btn lg" onClick={exportCsv} disabled={!list.length}>Export CSV</button>
+        <button type="button" className="adm-btn lg" onClick={exportExcel} disabled={!list.length}>Export Excel</button>
       </Topbar>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, marginBottom: 14 }}>

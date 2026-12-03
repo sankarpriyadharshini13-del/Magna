@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { downloadCsv, fmtCsvDateTime, fmtDate, initials } from "@/lib/admin/format";
+import { downloadXlsx } from "@/lib/admin/excel";
+import { fmtCsvDateTime, fmtDate, initials } from "@/lib/admin/format";
 import { useAdminData } from "@/lib/admin/store";
 import type { Review } from "@/lib/admin/types";
 import { ConfirmModal, Toggle, Topbar } from "../ui";
@@ -69,17 +70,30 @@ export default function ReviewsScreen() {
     setBusyId(null);
   };
 
-  const exportCsv = () =>
-    downloadCsv("reviews.csv", [
-      ["Date", "Customer", "Rating", "Review", "Order", "Products", "Live on website"],
-      ...list.map((r) => [fmtCsvDateTime(r.createdAt), r.customerName, r.rating, r.message, label(r.orderNumber), r.products, r.published ? "Yes" : "No"]),
-    ]);
+  const exportExcel = () =>
+    downloadXlsx(
+      "reviews",
+      "Reviews",
+      [
+        ["Date", "Customer", "Rating", "Review", "Order", "Products", "Live on website"],
+        ...list.map((r) => [
+          fmtCsvDateTime(r.createdAt),
+          r.customerName,
+          r.rating,
+          (r.message || "").replace(/\\?\r?\n+/g, " ").replace(/\s{2,}/g, " ").trim(),
+          label(r.orderNumber),
+          r.products,
+          r.published ? "Yes" : "No",
+        ]),
+      ],
+      { wrapCols: [3, 5] },
+    );
 
   return (
     <>
       <Topbar title="Reviews" subtitle="Ratings customers leave on the products they received">
         <input className="adm-search" placeholder="Search customer, review, product..." aria-label="Search reviews" value={query} onChange={(e) => setQuery(e.target.value)} />
-        <button type="button" className="adm-btn lg" onClick={exportCsv} disabled={!list.length}>Export CSV</button>
+        <button type="button" className="adm-btn lg" onClick={exportExcel} disabled={!list.length}>Export Excel</button>
       </Topbar>
 
       <div className="adm-kpis p-kpis">

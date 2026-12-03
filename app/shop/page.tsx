@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
-import nextDynamic from "next/dynamic";
 import SiteShell from "@/components/layout/SiteShell";
+import ProductCard from "@/components/product/ProductCard";
 import { sellsOnline } from "@/lib/channels";
 import { getPageVisibility } from "@/lib/server/pageVisibility";
 import { getPublicProducts } from "@/lib/server/publicProducts";
-
-const ProductCard = nextDynamic(() => import("@/components/product/ProductCard"), {
-  loading: () => <div className="aspect-[4/5] rounded-[2rem] bg-sand animate-pulse" />
-});
 
 export const metadata: Metadata = { title: "Shop | Magna Eco Bites", description: "Browse the full Magna Eco Bites range — traditional podis, cold-pressed oils and kitchen staples, packed in Chennai." };
 

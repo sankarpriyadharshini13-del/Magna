@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import nextDynamic from "next/dynamic";
 import type { SVGProps } from "react";
 import SiteShell from "@/components/layout/SiteShell";
+import ProductCard from "@/components/product/ProductCard";
 import EnquiryForm from "@/components/enquiry/EnquiryForm";
 import Reveal from "@/components/home/Reveal";
 import SectionHeading from "@/components/home/SectionHeading";
@@ -9,10 +9,6 @@ import { ArrowIcon, CheckIcon, GlobeIcon, MailIcon, PinIcon } from "@/components
 import { productPages } from "@/lib/channels";
 import { getPageVisibility } from "@/lib/server/pageVisibility";
 import { getPublicProducts } from "@/lib/server/publicProducts";
-
-const ProductCard = nextDynamic(() => import("@/components/product/ProductCard"), {
-  loading: () => <div className="aspect-[4/5] rounded-[2rem] bg-sand animate-pulse" />,
-});
 
 export const metadata: Metadata = {
   title: "Distribution Partners | Magna Eco Bites",
