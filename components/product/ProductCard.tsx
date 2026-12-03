@@ -7,7 +7,7 @@ import ProductImage from "./ProductImage";
 import AddToCartButton from "./AddToCartButton";
 import Price, { percentOff } from "@/components/ui/Price";
 import { ArrowIcon } from "@/components/ui/Icons";
-import { productPages } from "@/lib/channels";
+import { productHref, productPages } from "@/lib/channels";
 import { defaultPackSize, packSizesOf, priceForPack } from "@/lib/pack";
 import { stockState } from "@/lib/stock";
 
@@ -28,12 +28,7 @@ export default function ProductCard({
   const activePage = page ?? (pages.includes("ecommerce") ? "ecommerce" : pages[0] ?? "ecommerce");
   const isExport = activePage === "export";
   const isEnquiryOnly = enquiryOnly || activePage !== "ecommerce";
-  const href =
-    activePage === "distributors"
-      ? `/products/${product.slug}?channel=distributors`
-      : isExport
-        ? `/products/${product.slug}?channel=export`
-        : `/products/${product.slug}`;
+  const href = productHref(product.slug, activePage);
   const enquiryHref = isExport ? "/export#enquire" : "/distributors#enquire";
   const sizes = packSizesOf(product).filter(Boolean);
   const [selectedSize, setSelectedSize] = useState(() => defaultPackSize(product));

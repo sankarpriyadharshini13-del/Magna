@@ -32,6 +32,28 @@ export function plainText(text: string): string {
     .trim();
 }
 
+/**
+ * Example searches for the box's placeholder, taken from the products the page actually lists, so the
+ * hint is always a search that returns something: ["moringa", "makana", "malt"].
+ * The longest word of a name is used ("Moringa Powder" → "moringa", not "raw" from "Raw Moringa
+ * Powder"), because it is the word that actually tells the products apart.
+ */
+export function searchHints(products: readonly SearchableProduct[], limit = 3): string[] {
+  const hints: string[] = [];
+  for (const product of products) {
+    // A plain word from the name always matches its own product; a leading number ("5grain") reads
+    // badly in a placeholder, so it is only used when the name has nothing else.
+    const words = plainText(product.name).split(" ").filter(Boolean);
+    const long = words.filter((w) => w.length >= 3);
+    const plain = long.filter((w) => !/^\d/.test(w));
+    const pool = plain.length ? plain : long.length ? long : words;
+    const hint = pool.reduce((best, w) => (w.length > best.length ? w : best), "");
+    if (hint && !hints.includes(hint)) hints.push(hint);
+    if (hints.length === limit) break;
+  }
+  return hints;
+}
+
 /** How good a hit is. Lower sorts first. */
 const RANK_NAME_EXACT = 0;
 const RANK_NAME_START = 1;

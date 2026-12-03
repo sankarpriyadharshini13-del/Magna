@@ -1,29 +1,45 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Dialog from "@/components/ui/Dialog";
 import { SearchIcon } from "@/components/ui/Icons";
 import { useUI } from "@/context/UIContext";
 import { useProductSearch } from "@/hooks/useProductSearch";
+import { productHref, searchScopeForPath, type SearchScope } from "@/lib/channels";
+import { searchHints } from "@/lib/searchProducts";
 
 /** Ids let the arrow keys walk the results without leaving the search box. */
 const resultId = (index: number) => `search-result-${index}`;
 
+/** The page whose catalogue is being searched, said the way the page itself says it. */
+const SCOPE_COPY: Record<SearchScope, { title: string; place: string }> = {
+  ecommerce: { title: "Search the shop", place: "in the shop" },
+  distributors: { title: "Search distributor products", place: "on the distributor page" },
+  export: { title: "Search export products", place: "on the export page" },
+  all: { title: "Search products", place: "in the catalogue" },
+};
+
 export default function SearchDialog() {
   const { panel, close } = useUI();
   const router = useRouter();
+  const pathname = usePathname();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
-  const results = useProductSearch(query);
+  // The search follows the page: /export offers export products, /distributors offers distributor ones.
+  const scope = useMemo(() => searchScopeForPath(pathname), [pathname]);
+  const { catalogue, results } = useProductSearch(query, scope);
   const open = panel === "search";
 
-  // A new set of results starts unhighlighted, so Enter never opens something not on screen.
+  // A new page or a new query starts unhighlighted, so Enter never opens something not on screen.
+  useEffect(() => {
+    setQuery("");
+  }, [scope]);
   useEffect(() => {
     setActive(-1);
-  }, [query]);
+  }, [query, scope]);
 
   const handleClose = () => {
     setQuery("");
@@ -34,7 +50,7 @@ export default function SearchDialog() {
     const product = results[index];
     if (!product) return;
     handleClose();
-    router.push(`/products/${product.slug}`);
+    router.push(productHref(product.slug, scope === "all" ? undefined : scope));
   };
 
   /** ↑ ↓ highlight a product while the caret stays in the box; Enter opens the highlighted one. */
@@ -51,21 +67,30 @@ export default function SearchDialog() {
     }
   };
 
+  const { title, place } = SCOPE_COPY[scope];
   const typed = query.trim();
   const total = results.length;
   const status =
     total === 0
       ? typed
-        ? `No product matches “${typed}”.`
-        : "No products are listed in the shop yet."
+        ? `No product ${place} matches “${typed}”.`
+        : `No products are listed ${place} yet.`
       : typed
-        ? `${total} ${total === 1 ? "product" : "products"} found`
-        : `All ${total} ${total === 1 ? "product" : "products"} — type to narrow the list`;
+        ? `${total} ${total === 1 ? "product" : "products"} found ${place}`
+        : `All ${total} ${total === 1 ? "product" : "products"} ${place} — type to narrow the list`;
+  // Examples come from this page's own products, so a hint always returns something.
+  const hints = useMemo(() => searchHints(catalogue), [catalogue]);
+  const placeholder =
+    hints.length > 1
+      ? `Try ${hints.slice(0, -1).map((h) => `“${h}”`).join(", ")} or “${hints[hints.length - 1]}”`
+      : hints.length === 1
+        ? `Try “${hints[0]}”`
+        : "Type a product name";
 
   return (
-    <Dialog open={open} onClose={handleClose} variant="top" title="Search products" initialFocus={() => inputRef.current}>
+    <Dialog open={open} onClose={handleClose} variant="top" title={title} initialFocus={() => inputRef.current}>
       <form role="search" onSubmit={(e) => e.preventDefault()}>
-        <label htmlFor="site-search" className="sr-only">Search Magna Eco Bites products</label>
+        <label htmlFor="site-search" className="sr-only">Search the products on this page</label>
         <div className="relative">
           <SearchIcon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-forest/60" />
           <input
@@ -80,7 +105,7 @@ export default function SearchDialog() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onInputKeyDown}
-            placeholder="Try “moringa”, “malt” or “oil”"
+            placeholder={placeholder}
             aria-describedby="search-status"
             aria-controls="search-results"
             className="w-full rounded-full border border-leaf/20 bg-white/70 py-3.5 pl-12 pr-4 text-base text-ink outline-none placeholder:text-ink/40 focus:border-forest focus:ring-4 focus:ring-leaf/15"
@@ -99,7 +124,7 @@ export default function SearchDialog() {
               id={resultId(i)}
               role="option"
               aria-selected={i === active}
-              href={`/products/${p.slug}`}
+              href={productHref(p.slug, scope === "all" ? undefined : scope)}
               onClick={handleClose}
               onMouseEnter={() => setActive(i)}
               className={`focus-ring block rounded-lg px-2 py-3 font-display text-lg leading-snug text-forest transition-colors ${
