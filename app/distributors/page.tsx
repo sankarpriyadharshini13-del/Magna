@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import type { SVGProps } from "react";
 import SiteShell from "@/components/layout/SiteShell";
 import ProductCard from "@/components/product/ProductCard";
@@ -59,30 +60,6 @@ const DeliveryIcon = (props: SVGProps<SVGSVGElement>) => (
     <circle cx="13" cy="32" r="4" fill="#3B5A3A" stroke="white" strokeWidth="2" />
     <circle cx="34" cy="32" r="4" fill="#3B5A3A" stroke="white" strokeWidth="2" />
     <path d="M10 17h8M10 22h10" stroke="white" strokeWidth="2" strokeLinecap="round" />
-  </svg>
-);
-
-const BrandTagIcon = (props: SVGProps<SVGSVGElement>) => (
-  <svg {...featureIconBase} {...props}>
-    <path d="m9 17 15-7 15 7-15 7L9 17Z" fill="currentColor" />
-    <path d="M9 17v15l15 7 15-7V17M24 24v15" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" />
-    <path d="M26 7h13v11H26z" fill="#F2C66D" />
-    <path d="M29 10h7M29 13h5" stroke="#3B5A3A" strokeWidth="1.5" strokeLinecap="round" />
-  </svg>
-);
-
-const BatchIcon = (props: SVGProps<SVGSVGElement>) => (
-  <svg {...featureIconBase} {...props}>
-    <path d="M24 9 34 15l-10 6-10-6L24 9Z" fill="currentColor" />
-    <path d="M14 21v6l10 6 10-6v-6l-10 6-10-6Z" fill="#F2C66D" />
-    <path d="M14 27v6l10 6 10-6v-6l-10 6-10-6Z" fill="currentColor" opacity=".55" />
-  </svg>
-);
-
-const PackFormatIcon = (props: SVGProps<SVGSVGElement>) => (
-  <svg {...featureIconBase} {...props}>
-    <path d="M8 20h32v22H8z" fill="currentColor" />
-    <path d="M8 20 24 10l16 10M8 20l16 10 16-10M24 30v12" stroke="#F2C66D" strokeWidth="2.4" strokeLinejoin="round" />
   </svg>
 );
 
@@ -166,24 +143,6 @@ const solutions = [
     title: "Corporate Gifting & Event Supply",
     body: "Looking for wholesome, culturally rich corporate gift hampers or festive wedding packages? We curate custom natural food gift boxes featuring our best-selling podis, country sugar, and superfood mixes.",
     bullets: [],
-  },
-];
-
-const privateLabel = [
-  {
-    Icon: BrandTagIcon,
-    title: "Your Brand, Our Recipes",
-    body: "Sell authentic stone-ground podis, cold-pressed oils and pantry staples under your own label — we produce, pack and finish everything to your brand guidelines.",
-  },
-  {
-    Icon: BatchIcon,
-    title: "Low MOQs & Trial Runs",
-    body: "Validate demand with a small private-label batch first, then scale production as your brand grows across your region.",
-  },
-  {
-    Icon: PackFormatIcon,
-    title: "Shelf-Ready Formats",
-    body: "Retail pouches, glass or PET jars, and bulk food-service packs — labelled and finished for your channel.",
   },
 ];
 
@@ -358,28 +317,43 @@ export default async function DistributorsPage() {
       <section id="private-label" className="bg-sand/40 py-16 sm:py-20 md:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
-            <SectionHeading
-              align="center"
-              eyebrow="Private Labeling"
-              title={<>Your brand, <span className="italic text-clay">our authentic recipes</span></>}
-              lead="Launch a private-label range without setting up production. We make our traditional, small-batch recipes under your brand and pack them in formats ready for your market."
-            />
+            <div className="mx-auto max-w-3xl text-center">
+              <p className="inline-flex items-center gap-2.5 rounded-full border border-clay/30 bg-white/80 px-5 py-2 text-sm font-bold uppercase tracking-[0.2em] text-clay shadow-sm sm:text-base">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-clay" />
+                Private Labeling
+              </p>
+              <h2 className="mt-5 font-display text-[2rem] leading-[1.1] tracking-tight text-forest sm:text-4xl md:text-5xl">
+                Your brand, <span className="italic text-clay">our authentic recipes</span>
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-ink/65 sm:text-lg">
+                Launch a private-label range without setting up production. We make our traditional, small-batch recipes under your brand and pack them in formats ready for your market.
+              </p>
+            </div>
           </Reveal>
 
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {privateLabel.map((item, i) => (
-              <Reveal key={item.title} delay={i * 90} className="h-full">
-                <article className="group flex h-full flex-col rounded-[2rem] border border-forest/10 bg-white p-7 shadow-soft transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lift sm:p-8">
-                  <div className="flex items-center">
-                    <span className="grid h-14 w-14 place-items-center rounded-2xl bg-forest text-cream shadow-sm transition-transform duration-300 group-hover:scale-105">
-                      <item.Icon width={24} height={24} />
-                    </span>
-                  </div>
-
-                  <h3 className="mt-5 font-display text-xl font-bold text-forest sm:text-2xl">{item.title}</h3>
-                  <p className="mt-3 text-sm leading-relaxed text-ink/70 sm:text-[15px]">{item.body}</p>
-                </article>
-              </Reveal>
+          <div className="mx-auto mt-10 grid max-w-4xl gap-6 sm:grid-cols-2">
+            {[
+              {
+                src: "/images/private-label-pouch.jpg",
+                alt: "Kraft stand-up pouch packaging mockup with Private Label branding",
+              },
+              {
+                src: "/images/private-label-bottle.jpg",
+                alt: "Clear glass bottle packaging mockup with Private Label branding",
+              },
+            ].map((sample) => (
+              <div key={sample.src} className="group overflow-hidden rounded-[2rem] border border-forest/10 bg-white shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
+                <div className="relative aspect-square w-full overflow-hidden bg-[#F5F0E6]">
+                  <Image
+                    src={sample.src}
+                    alt={sample.alt}
+                    fill
+                    loading="eager"
+                    sizes="(min-width: 640px) 440px, 92vw"
+                    className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+                </div>
+              </div>
             ))}
           </div>
         </div>
