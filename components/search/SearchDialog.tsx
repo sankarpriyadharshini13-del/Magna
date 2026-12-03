@@ -33,7 +33,7 @@ export default function SearchDialog() {
             autoComplete="off"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Try “idli”, “sugar” or “moringa”"
+            placeholder="Try “moringa”, “malt” or “oil”"
             className="w-full rounded-full border border-leaf/20 bg-white/70 py-3.5 pl-12 pr-4 text-base text-ink outline-none placeholder:text-ink/40 focus:border-forest focus:ring-4 focus:ring-leaf/15"
           />
         </div>

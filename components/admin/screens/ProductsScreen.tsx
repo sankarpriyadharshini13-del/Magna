@@ -583,7 +583,15 @@ export default function ProductsScreen() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <button type="button" className="adm-btn lg" onClick={exportExcel} disabled={!filtered.length}>Export Excel</button>
+        <button
+          type="button"
+          className="adm-btn lg"
+          onClick={exportExcel}
+          disabled={!filtered.length}
+          title="Download this catalogue as an Excel workbook (.xlsx)"
+        >
+          Export Excel
+        </button>
         <button type="button" className="adm-btn pri lg" onClick={() => startNew()}>+ Add new product</button>
       </Topbar>
 
@@ -603,7 +611,7 @@ export default function ProductsScreen() {
           <section className="adm-card" aria-label="Product catalogues">
             <div className="adm-card-h">
               <h2>Catalogues</h2>
-              <span>choose a product list</span>
+              <span>Choose a product list</span>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
               {PAGES.map((c) => {

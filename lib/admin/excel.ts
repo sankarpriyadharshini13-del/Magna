@@ -113,8 +113,9 @@ function buildZip(entries: { name: string; content: string }[]): Blob {
 }
 
 /**
- * Downloads rows as a formatted .xlsx workbook with auto-sized columns, a frozen bold header,
- * top-aligned rows, and optional wrapped text columns so Excel opens cleanly without clipped headers.
+ * Downloads rows as a real Excel workbook (.xlsx): one sheet, a frozen bold header row, auto-fitted
+ * columns, an auto-filter so the file can be sorted inside Excel, top-aligned rows, and optional
+ * wrapped text columns so long descriptions open cleanly instead of being clipped.
  */
 export function downloadXlsx(
   filename: string,
@@ -166,7 +167,10 @@ export function downloadXlsx(
     })
     .join("");
 
-  const safeSheet = xmlEscape(sheetName.slice(0, 31) || "Sheet1");
+  // Excel rejects : \ / ? * [ ] in a tab name and caps sheet names at 31 characters.
+  const safeSheet = xmlEscape(
+    sheetName.replace(/[\\/?*[\]:]/g, " ").replace(/\s{2,}/g, " ").trim().slice(0, 31) || "Sheet1",
+  );
 
   const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -220,17 +224,28 @@ export function downloadXlsx(
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="right" vertical="top"/></xf>
   </cellXfs>
+  <cellStyles count="1">
+    <cellStyle name="Normal" xfId="0" builtinId="0"/>
+  </cellStyles>
+  <dxfs count="0"/>
 </styleSheet>`;
+
+  const lastCol = colLetter(Math.max(colCount - 1, 0));
+  const dimension = `<dimension ref="A1:${lastCol}${Math.max(rows.length, 1)}"/>`;
+  // Dropdown filters on the header row let an admin sort / narrow the sheet inside Excel too.
+  const autoFilter = rows.length ? `<autoFilter ref="A1:${lastCol}1"/>` : "";
 
   const worksheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  ${dimension}
   <sheetViews>
-    <sheetView workbookViewId="0">
+    <sheetView tabSelected="1" workbookViewId="0">
       <pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>
     </sheetView>
   </sheetViews>
   <cols>${colsXml}</cols>
   <sheetData>${sheetRowsXml}</sheetData>
+  ${autoFilter}
 </worksheet>`;
 
   const blob = buildZip([
