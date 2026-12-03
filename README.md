@@ -240,12 +240,17 @@ new-order email on/off. Without email keys, orders still work and the emails are
 ### Reviews and My orders
 
 - Customers see their own orders at **/orders** (account menu → My orders; hidden for admin accounts).
-- Right after an order is placed, the customer is asked for a **1–5 star review** with an optional message:
-  **Submit review**, **Leave later** (reminder on My orders) or **Skip**. Any order can be rated later from
-  My orders. One review per order; the reviewer's name and account are set by the database.
-- **Admin → Reviews** lists every review (customer, stars, message, order, products) with rating filters,
-  search, CSV export and Remove.
-- Setup: run `supabase/migrations/20261028000000_reviews.sql` after the checkout migration.
+- After an order is **delivered**, every product in it that has no rating yet shows a **Rate your product**
+  button on My orders (1–5 stars each, optional message). The home page shows the same list to the signed-in
+  customer only, as a **Rate the products you bought** section; **Not now** hides that band for the session.
+  A product bought in two orders can be rated once in each; the reviewer's name and account come from the
+  database, so they can't be faked. A product joins the list once the admin marks the order **Delivered**.
+- As soon as a customer rates, the product drops off both lists and the review appears in **Admin → Reviews**
+  (customer, stars, message, order, product) with rating filters, search, CSV export and Remove. New reviews
+  start hidden from the website — switch **Live on website** on for the ones that should be public.
+- Setup: run `supabase/migrations/20261028000000_reviews.sql` after the checkout migration, then
+  `supabase/migrations/20261108000000_product_level_reviews.sql` (one review per product per order,
+  delivered orders only, `product_id` required).
 - **Live on website:** each review in Admin → Reviews has a switch (off by default). While at least one is on,
   the home page shows a **Customer reviews** section with those reviews only; with none on, the section isn't
   shown. The website shows first name + last initial ("Asha K."), stars, message, products and month — never

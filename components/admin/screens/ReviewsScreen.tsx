@@ -77,7 +77,7 @@ export default function ReviewsScreen() {
 
   return (
     <>
-      <Topbar title="Reviews" subtitle="What customers say after they order">
+      <Topbar title="Reviews" subtitle="Ratings customers leave on the products they received">
         <input className="adm-search" placeholder="Search customer, review, product..." aria-label="Search reviews" value={query} onChange={(e) => setQuery(e.target.value)} />
         <button type="button" className="adm-btn lg" onClick={exportCsv} disabled={!list.length}>Export CSV</button>
       </Topbar>
@@ -135,7 +135,7 @@ export default function ReviewsScreen() {
           </div>
           {list.length === 0 ? (
             <div className="adm-empty">
-              {stats.total ? "No reviews match these filters." : "No reviews yet. Customers are asked for a review right after they place an order."}
+              {stats.total ? "No reviews match these filters." : "No reviews yet. A customer can rate each product in a delivered order — from My orders or the home page — and every new review lands here straight away. Switch one on to show it on the website."}
             </div>
           ) : (
             <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>

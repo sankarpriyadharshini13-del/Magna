@@ -9,7 +9,7 @@ import { useProducts } from "@/context/ProductsContext";
 import { useUI } from "@/context/UIContext";
 import { formatInr } from "@/lib/format";
 import { getSupabase } from "@/lib/supabase";
-import ReviewForm, { reviewLaterList, Stars, type SavedReview } from "@/components/reviews/ReviewForm";
+import ReviewForm, { Stars, type SavedReview } from "@/components/reviews/ReviewForm";
 
 interface MyOrder {
   number: number;
@@ -104,7 +104,7 @@ function Progress({ status, reason }: { status: MyOrder["status"]; reason?: stri
   );
 }
 
-function OrderCard({ o, defaultOpen, remind, onReviewed }: { o: MyOrder; defaultOpen: boolean; remind: boolean; onReviewed: (productId: string, review: SavedReview) => void }) {
+function OrderCard({ o, defaultOpen, onReviewed }: { o: MyOrder; defaultOpen: boolean; onReviewed: (productId: string, review: SavedReview) => void }) {
   const { getById } = useProducts();
   const [open, setOpen] = useState(defaultOpen);
   const [reviewingItem, setReviewingItem] = useState<{ productId: string; idx: number } | null>(null);
@@ -184,10 +184,11 @@ function OrderCard({ o, defaultOpen, remind, onReviewed }: { o: MyOrder; default
                     ) : canReview && i.productId ? (
                       <button
                         type="button"
-                        className="mt-2 text-xs font-semibold text-ink/55 underline-offset-4 hover:text-clay hover:underline"
+                        className="focus-ring mt-2 inline-flex items-center gap-1.5 rounded-full bg-honey/25 px-3 py-1.5 text-xs font-bold text-forest-deep ring-1 ring-honey/60 transition-colors hover:bg-honey/45"
                         onClick={() => setReviewingItem({ productId: i.productId!, idx })}
                       >
-                        Rate this product
+                        <span aria-hidden="true" className="text-sm leading-none text-honey">★</span>
+                        Rate your product
                       </button>
                     ) : null
                   )}
@@ -197,12 +198,6 @@ function OrderCard({ o, defaultOpen, remind, onReviewed }: { o: MyOrder; default
             );
           })}
         </ul>
-
-        {remind && canReview && (
-          <p role="status" className="rounded-2xl bg-honey/20 p-4 text-sm text-forest-deep ring-1 ring-honey/50">
-            ⭐ Your order has been delivered. Rate each product above to share your feedback.
-          </p>
-        )}
 
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="focus-ring inline-flex items-center gap-1.5 rounded text-sm font-semibold text-forest underline-offset-4 hover:text-clay hover:underline">
           {open ? "Hide details" : isEnquiry ? "View enquiry details" : "View delivery & payment details"} <ArrowIcon width={14} height={14} className={`transition-transform ${open ? "-rotate-90" : "rotate-90"}`} />
@@ -282,9 +277,6 @@ export default function MyOrders() {
   const { open } = useUI();
   const [orders, setOrders] = useState<MyOrder[] | null>(null);
   const [error, setError] = useState("");
-  const [later, setLater] = useState<number[]>([]);
-
-  useEffect(() => setLater(reviewLaterList()), [orders]);
 
   const load = useCallback(async () => {
     const token = (await getSupabase()?.auth.getSession())?.data.session?.access_token;
@@ -339,12 +331,18 @@ export default function MyOrders() {
         <Link href="/shop" className="btn-primary mt-6">Shop our products</Link>
       </div>
     );
-  const waiting = orders.filter((o) => o.status === "Delivered" && o.items.some((i) => i.productId && !i.review) && later.includes(o.number));
+  // Every delivered product without a rating is offered a "Rate your product" button below.
+  const pending = orders.reduce(
+    (n, o) => n + (o.status === "Delivered" ? o.items.filter((i) => i.productId && !i.review).length : 0),
+    0,
+  );
   return (
     <div className="space-y-5">
-      {waiting.length > 0 && (
-        <p role="status" className="rounded-2xl bg-honey/20 p-4 text-sm text-forest-deep ring-1 ring-honey/50">
-          ⭐ You have {waiting.length} delivered order{waiting.length === 1 ? "" : "s"} with products waiting for your review — use "Rate this product" below.
+      {pending > 0 && (
+        <p role="status" className="rounded-2xl bg-honey/20 p-4 text-sm leading-relaxed text-forest-deep ring-1 ring-honey/50">
+          ⭐ {pending} delivered product{pending === 1 ? "" : "s"} still waiting for your rating — tap{" "}
+          <b className="font-semibold">Rate your product</b> under {pending === 1 ? "it" : "each one"}. Your review goes
+          to the shop and can appear on our reviews wall.
         </p>
       )}
       {orders.map((o, i) => (
@@ -352,7 +350,6 @@ export default function MyOrders() {
           key={o.number}
           o={o}
           defaultOpen={i === 0}
-          remind={later.includes(o.number)}
           onReviewed={(productId, review) => setOrders((list) => (list ?? []).map((x) => (x.number === o.number ? { ...x, items: x.items.map((item) => item.productId === productId ? { ...item, review } : item) } : x)))}
         />
       ))}

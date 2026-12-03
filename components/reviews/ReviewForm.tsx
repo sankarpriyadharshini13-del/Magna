@@ -123,9 +123,9 @@ export default function ReviewForm({
         <span className="ml-2 text-sm font-semibold text-forest">{shown ? LABELS[shown] : ""}</span>
       </div>
 
-      <label htmlFor={`review-${orderNumber}`} className="mt-4 block text-sm font-semibold text-forest">Your review <span className="font-normal text-ink/45">(optional)</span></label>
+      <label htmlFor={`review-${orderNumber}-${productId}`} className="mt-4 block text-sm font-semibold text-forest">Your review <span className="font-normal text-ink/45">(optional)</span></label>
       <textarea
-        id={`review-${orderNumber}`}
+        id={`review-${orderNumber}-${productId}`}
         rows={3}
         maxLength={MAX}
         value={message}

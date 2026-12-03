@@ -3,6 +3,7 @@ import SiteShell from "@/components/layout/SiteShell";
 import Hero from "@/components/home/Hero";
 import BrandStatement from "@/components/home/BrandStatement";
 import Reviews from "@/components/home/Reviews";
+import RateProducts from "@/components/home/RateProducts";
 import { getPageVisibility } from "@/lib/server/pageVisibility";
 import { getReviewStats, getReviewsPage } from "@/lib/server/publicReviews";
 
@@ -20,6 +21,8 @@ export default async function Home() {
       <BrandStatement />
       <NaturalSourcing />
       {visibility.ecommerce !== false && <FeaturedProducts />}
+      {/* Only for the signed-in customer, and only while a delivered product still needs a rating. */}
+      <RateProducts />
       <Reviews reviews={reviews} stats={reviewStats} />
       <FAQ />
       <Contact />
