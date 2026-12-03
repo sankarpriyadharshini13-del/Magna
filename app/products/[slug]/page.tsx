@@ -18,8 +18,6 @@ const AddToCartPanel = nextDynamic(() => import("@/components/home/AddToCartPane
   loading: () => <div className="h-24 animate-pulse rounded-2xl bg-sand" />,
 });
 
-export const dynamic = "force-dynamic";
-
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const p = await getPublicProduct(params.slug);
   return p ? { title: `${p.name} | Magna Eco Bites`, description: p.description } : {};

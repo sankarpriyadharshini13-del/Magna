@@ -7,8 +7,6 @@ import { ReviewStars } from "@/components/reviews/ReviewCard";
 import { ArrowIcon } from "@/components/ui/Icons";
 import { getReviewStats, getReviewsPage } from "@/lib/server/publicReviews";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: "Customer reviews | Magna Eco Bites",
   description: "Reviews shared by Magna Eco Bites customers after ordering from our shop.",

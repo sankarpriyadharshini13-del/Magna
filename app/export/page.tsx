@@ -21,8 +21,6 @@ const ProductCard = nextDynamic(() => import("@/components/product/ProductCard")
   loading: () => <div className="aspect-[4/5] rounded-[2rem] bg-sand animate-pulse" />,
 });
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: "Global Exports | Magna Eco Bites",
   description: "Certified exporter of GI-tagged spices, cold-pressed oils, superfoods and wholesome grains from Chennai, India.",

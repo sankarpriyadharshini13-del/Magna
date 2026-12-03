@@ -14,8 +14,6 @@ const ProductCard = nextDynamic(() => import("@/components/product/ProductCard")
   loading: () => <div className="aspect-[4/5] rounded-[2rem] bg-sand animate-pulse" />,
 });
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: "Distribution Partners | Magna Eco Bites",
   description: "Become a pan-India distribution partner for Magna Eco Bites' stone-ground podis, cold-pressed oils and natural pantry staples.",

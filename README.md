@@ -32,6 +32,18 @@ npm run dev      # http://localhost:3000
 npm run build && npm start
 ```
 
+## Performance & caching
+
+The storefront is built to stay fast on a phone on a slow connection:
+
+- **Static pages, refreshed in the background.** Public pages are prerendered as HTML and revalidated every 60 seconds (`app/layout.tsx` → `export const revalidate = 60`). Products, reviews and page visibility are cached with tags, and the admin panel calls `revalidateTag(...)` on save, so an edit shows up on the next visit instead of waiting for the timer.
+- **Small first load.** `@supabase/supabase-js` (`lib/supabase.ts`), the cart/search/checkout dialogs (`components/layout/SiteOverlays.tsx`) and the review form load on demand instead of on every page.
+- **One catalogue read per minute.** The browser copy of the catalogue (`context/ProductsContext.tsx`) is refreshed at most once a minute, and it only re-renders when the catalogue actually changed.
+- **Stable frames.** The sticky header checks its scrolled state once per animation frame, the hero carousel crossfades instead of blanking while the next photo loads, and scroll-reveal effects release their compositor layers once they have played.
+- **Cached catalogue API.** `GET /api/products` is prerendered and served with `s-maxage=60`, so the storefront can poll it cheaply.
+
+> Data changed outside the admin panel (e.g. in the Supabase SQL editor) appears on the public pages after the next 60-second revalidation, or immediately after a redeploy.
+
 ## Project Structure
 ```
 ├── app/                      # Next.js App Router

@@ -3,7 +3,7 @@ import { cache } from "react";
 import "server-only";
 import type { ProductPage } from "@/types";
 import { mergeSettings } from "./model";
-import { anonClient, serviceClient, serviceConfigured, supabaseConfigured } from "./supabase";
+import { anonClient, serviceConfigured, serviceReadClient, supabaseConfigured } from "./supabase";
 
 const ALL_VISIBLE: Record<ProductPage, boolean> = { ecommerce: true, distributors: true, export: true };
 
@@ -28,7 +28,7 @@ const fetchPageVisibility = unstable_cache(
     }
     if (serviceConfigured) {
       try {
-        const { data } = await serviceClient().from("app_settings").select("data").eq("id", 1).maybeSingle();
+        const { data } = await serviceReadClient().from("app_settings").select("data").eq("id", 1).maybeSingle();
         return visibilityFrom(data?.data);
       } catch {
         // Ignore — the storefront simply shows everything.

@@ -142,6 +142,9 @@ html, body { overflow-x: clip; }
 .reveal.is-visible {
   opacity: 1;
   transform: translateY(0);
+  /* Release the compositor layer once the animation has played — dozens of permanent
+     will-change layers are a real cost on long pages. */
+  will-change: auto;
 }
 
 /* Fade-only reveal — safe inside horizontal scrollers, where translateY would
@@ -154,6 +157,7 @@ html, body { overflow-x: clip; }
 
 .reveal-fade.is-visible {
   opacity: 1;
+  will-change: auto;
 }
 
 /* Staggered hero entrance animations */
@@ -199,6 +203,12 @@ html, body { overflow-x: clip; }
   .reveal-fade {
     opacity: 1;
     transition: none;
+  }
+
+  .animate-hero-fade-up,
+  .animate-hero-scale-in {
+    animation: none;
+    opacity: 1;
   }
 }
 

@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import * as auth from "@/services/auth";
 import { checkAdmin } from "@/services/adminAccess";
-import { isSupabaseConfigured } from "@/lib/supabase";
+import { isSupabaseConfigured } from "@/lib/supabaseConfig";
 import type { UserProfile } from "@/types";
 
 interface AuthValue {
@@ -36,23 +36,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // The initial session read and the first auth event race each other: if the event lands first,
     // ignore the older getSession() result so it can never overwrite a fresh sign-in with null.
     let authEventSeen = false;
+    let unsubscribe: (() => void) | undefined;
     auth.getSession().then((u) => {
       if (alive && !authEventSeen) {
         setUser(u);
         setReady(true);
       }
+    }).catch(() => {
+      // The auth runtime couldn't be fetched (offline / blocked): carry on signed out rather than
+      // leaving the account screen stuck on its loading state.
+      if (alive) setReady(true);
     });
-    const off = auth.onAuthChange((event, profile) => {
-      if (!alive) return;
-      authEventSeen = true;
-      setUser(profile);
-      setReady(true);
-      if (event === "PASSWORD_RECOVERY") setRecovering(true);
-      if (event === "SIGNED_OUT") setRecovering(false);
-    });
+    // The Supabase runtime loads on demand, so subscribing resolves a tick later; the session read
+    // above waits on the same module, so the subscription is in place before it can report anything.
+    auth
+      .onAuthChange((event, profile) => {
+        if (!alive) return;
+        authEventSeen = true;
+        setUser(profile);
+        setReady(true);
+        if (event === "PASSWORD_RECOVERY") setRecovering(true);
+        if (event === "SIGNED_OUT") setRecovering(false);
+      })
+      .then((off) => {
+        if (alive) unsubscribe = off;
+        else off();
+      })
+      .catch(() => {
+        if (alive) setReady(true);
+      });
     return () => {
       alive = false;
-      off();
+      unsubscribe?.();
     };
   }, []);
 

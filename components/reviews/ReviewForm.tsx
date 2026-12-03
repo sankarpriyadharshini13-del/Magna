@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { getSupabase } from "@/lib/supabase";
+import { getAccessToken } from "@/services/auth";
 
 export interface SavedReview {
   rating: number;
@@ -84,7 +84,7 @@ export default function ReviewForm({
     setBusy(true);
     setError("");
     try {
-      const token = (await getSupabase()?.auth.getSession())?.data.session?.access_token;
+      const token = await getAccessToken();
       const res = await fetch("/api/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },

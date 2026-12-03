@@ -29,13 +29,23 @@ export default function Header() {
   };
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    let frame = 0;
+    // Scroll events fire many times per frame; doing the state check once per animation frame keeps
+    // the sticky header from adding work while the page is scrolling.
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        setScrolled(window.scrollY > 8);
+      });
+    };
     const onHash = () => setHash(window.location.hash);
     onScroll();
     onHash();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("hashchange", onHash);
     return () => {
+      if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("hashchange", onHash);
     };
@@ -89,7 +99,7 @@ export default function Header() {
   const menuItemClass = "focus-ring flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-forest transition-colors hover:bg-sand";
 
   return (
-    <header className={`sticky top-0 z-50 border-b transition-all duration-300 ${scrolled || menuOpen ? "border-leaf/10 bg-cream shadow-soft backdrop-blur-xl" : "border-transparent bg-cream/70 backdrop-blur"}`}>
+    <header className={`sticky top-0 z-50 border-b transition-[background-color,border-color,box-shadow] duration-300 ${scrolled || menuOpen ? "border-leaf/10 bg-cream shadow-soft backdrop-blur-md" : "border-transparent bg-cream/70 backdrop-blur-sm"}`}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-[70] focus:rounded-full focus:bg-forest focus:px-4 focus:py-2 focus:text-cream">
         Skip to content
       </a>

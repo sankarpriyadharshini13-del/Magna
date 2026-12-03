@@ -1,6 +1,5 @@
 import type { AuthChangeEvent, Session, User } from "@supabase/supabase-js";
 import { normalizePhone } from "@/lib/phone";
-import { getSupabase } from "@/lib/supabase";
 import type { UserProfile } from "@/types";
 
 /**
@@ -8,6 +7,12 @@ import type { UserProfile } from "@/types";
  * Schema + RLS live in supabase/migrations/. All functions return
  * `{ error }` with a human-readable message instead of throwing.
  */
+
+/** @supabase/supabase-js is large and most visitors never sign in, so it is imported on first use. */
+async function supabase() {
+  const { getSupabase } = await import("@/lib/supabase");
+  return getSupabase();
+}
 
 /** Set by the /invite page so a new account returns there after confirming its email. */
 export const PENDING_INVITE_KEY = "magna-pending-invite";
@@ -53,7 +58,7 @@ export function toProfile(user: User, row?: { full_name?: string | null; phone?:
 }
 
 async function loadProfile(user: User): Promise<UserProfile> {
-  const sb = getSupabase();
+  const sb = await supabase();
   if (!sb) return toProfile(user);
   const { data } = await sb.from("profiles").select("full_name, phone").eq("id", user.id).maybeSingle();
   const meta = (user.user_metadata ?? {}) as { full_name?: string; phone?: string };
@@ -69,14 +74,26 @@ async function loadProfile(user: User): Promise<UserProfile> {
 }
 
 export async function getSession(): Promise<UserProfile | null> {
-  const sb = getSupabase();
+  const sb = await supabase();
   if (!sb) return null;
   const { data } = await sb.auth.getSession();
   return data.session?.user ? loadProfile(data.session.user) : null;
 }
 
-export function onAuthChange(cb: (event: AuthChangeEvent, profile: UserProfile | null) => void) {
-  const sb = getSupabase();
+/**
+ * Access token of the signed-in customer, for the API routes that read with their own session.
+ * Loads the Supabase runtime on demand, so screens that only ever need a token don't bundle it.
+ */
+export async function getAccessToken(): Promise<string | null> {
+  const sb = await supabase();
+  if (!sb) return null;
+  const { data } = await sb.auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
+/** Subscribes to sign-in/out. Resolves to an unsubscribe function (the client loads on first use). */
+export async function onAuthChange(cb: (event: AuthChangeEvent, profile: UserProfile | null) => void) {
+  const sb = await supabase();
   if (!sb) return () => {};
   const { data } = sb.auth.onAuthStateChange((event: AuthChangeEvent, session: Session | null) => {
     // Defer: calling Supabase inside this callback can deadlock the auth lock.
@@ -86,7 +103,7 @@ export function onAuthChange(cb: (event: AuthChangeEvent, profile: UserProfile |
 }
 
 export async function signUp(name: string, email: string, phone: string, password: string): Promise<Result> {
-  const sb = getSupabase();
+  const sb = await supabase();
   if (!sb) return { error: NOT_CONFIGURED };
   const normalizedPhone = normalizePhone(phone);
   const { data, error } = await sb.auth.signUp({
@@ -107,14 +124,14 @@ export async function signUp(name: string, email: string, phone: string, passwor
 }
 
 export async function signIn(email: string, password: string): Promise<Result> {
-  const sb = getSupabase();
+  const sb = await supabase();
   if (!sb) return { error: NOT_CONFIGURED };
   const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
   return error ? { error: friendly(error.message) } : {};
 }
 
 export async function signInWithPhone(phone: string, password: string): Promise<Result> {
-  const sb = getSupabase();
+  const sb = await supabase();
   if (!sb) return { error: NOT_CONFIGURED };
   try {
     const res = await fetch("/api/auth/phone-signin", {
@@ -141,25 +158,26 @@ export async function signInWithPhone(phone: string, password: string): Promise<
 }
 
 export async function signOut(): Promise<void> {
-  await getSupabase()?.auth.signOut();
+  const sb = await supabase();
+  await sb?.auth.signOut();
 }
 
 export async function sendPasswordReset(email: string): Promise<Result> {
-  const sb = getSupabase();
+  const sb = await supabase();
   if (!sb) return { error: NOT_CONFIGURED };
   const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/auth/reset` });
   return error ? { error: friendly(error.message) } : {};
 }
 
 export async function updatePassword(password: string): Promise<Result> {
-  const sb = getSupabase();
+  const sb = await supabase();
   if (!sb) return { error: NOT_CONFIGURED };
   const { error } = await sb.auth.updateUser({ password });
   return error ? { error: friendly(error.message) } : {};
 }
 
 export async function updateProfile(id: string, fields: { name: string; phone: string }): Promise<Result> {
-  const sb = getSupabase();
+  const sb = await supabase();
   if (!sb) return { error: NOT_CONFIGURED };
   const normalizedPhone = normalizePhone(fields.phone) || null;
   const { error } = await sb.from("profiles").upsert({ id, full_name: fields.name.trim(), phone: normalizedPhone });

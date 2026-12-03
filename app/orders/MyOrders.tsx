@@ -8,7 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useProducts } from "@/context/ProductsContext";
 import { useUI } from "@/context/UIContext";
 import { formatInr } from "@/lib/format";
-import { getSupabase } from "@/lib/supabase";
+import { getAccessToken } from "@/services/auth";
 import ReviewForm, { Stars, type SavedReview } from "@/components/reviews/ReviewForm";
 
 interface MyOrder {
@@ -279,7 +279,7 @@ export default function MyOrders() {
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
-    const token = (await getSupabase()?.auth.getSession())?.data.session?.access_token;
+    const token = await getAccessToken();
     if (!token) return;
     try {
       const res = await fetch("/api/orders/mine", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });

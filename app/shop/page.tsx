@@ -9,8 +9,6 @@ const ProductCard = nextDynamic(() => import("@/components/product/ProductCard")
   loading: () => <div className="aspect-[4/5] rounded-[2rem] bg-sand animate-pulse" />
 });
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = { title: "Shop | Magna Eco Bites", description: "Browse the full Magna Eco Bites range — traditional podis, cold-pressed oils and kitchen staples, packed in Chennai." };
 
 export default async function ShopPage() {

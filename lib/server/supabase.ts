@@ -6,7 +6,14 @@ const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 export const supabaseConfigured = Boolean(url && anonKey);
 
-/** Route handlers and server components must never serve cached database reads. */
+/**
+ * Reads are cached for a second so they can run inside a statically rendered page (Next refuses a
+ * no-store fetch while a page is being generated). The data itself is cached and tagged by
+ * unstable_cache in lib/server/*, so this only ever removes duplicate calls within one render.
+ */
+const cacheable: typeof fetch = (input, init) => fetch(input, { ...init, next: { revalidate: 1 } });
+
+/** Writes and per-user reads must never be served from a cache. */
 const noStore: typeof fetch = (input, init) => fetch(input, { ...init, cache: "no-store" });
 
 const authOptions = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } as const;
@@ -14,7 +21,7 @@ const authOptions = { persistSession: false, autoRefreshToken: false, detectSess
 /** Anonymous client: can only do what the `anon` role is allowed to (visible products, invite pre-check). */
 export function anonClient(): SupabaseClient {
   if (!url || !anonKey) throw new Error("Supabase is not configured");
-  return createClient(url, anonKey, { auth: authOptions, global: { fetch: noStore } });
+  return createClient(url, anonKey, { auth: authOptions, global: { fetch: cacheable } });
 }
 
 /**
@@ -41,4 +48,13 @@ export const serviceConfigured = Boolean(url && serviceKey);
 export function serviceClient(): SupabaseClient {
   if (!url || !serviceKey) throw new Error("SUPABASE_SERVICE_ROLE_KEY is not configured");
   return createClient(url, serviceKey, { auth: authOptions, global: { fetch: noStore } });
+}
+
+/**
+ * Read-only service client for pages that may be generated statically (the public settings fallback).
+ * Never use it for checkout or anything that decides on data it just wrote.
+ */
+export function serviceReadClient(): SupabaseClient {
+  if (!url || !serviceKey) throw new Error("SUPABASE_SERVICE_ROLE_KEY is not configured");
+  return createClient(url, serviceKey, { auth: authOptions, global: { fetch: cacheable } });
 }

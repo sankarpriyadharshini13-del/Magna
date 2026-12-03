@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowIcon, ChevronIcon, CloseIcon, PlusIcon } from "@/components/ui/Icons";
 import { useAuth } from "@/context/AuthContext";
-import { getSupabase } from "@/lib/supabase";
+import { getAccessToken } from "@/services/auth";
 import { packSizesOf } from "@/lib/pack";
 import type { Product } from "@/types";
 import CountrySelect, { DEFAULT_COUNTRY_CODE, type Country } from "./CountrySelect";
@@ -289,7 +289,7 @@ export default function EnquiryForm({ type, products = [] }: { type: EnquiryType
     setStatus("sending");
     try {
       // When the visitor is signed in, link the enquiry to their account and My orders.
-      const token = (await getSupabase()?.auth.getSession())?.data.session?.access_token;
+      const token = await getAccessToken();
       const res = await fetch("/api/enquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },

@@ -2,14 +2,20 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
-import ReviewForm from "@/components/reviews/ReviewForm";
 import { ArrowIcon, CheckIcon, LeafIcon } from "@/components/ui/Icons";
 import { useAuth } from "@/context/AuthContext";
 import { useProducts } from "@/context/ProductsContext";
-import { getSupabase } from "@/lib/supabase";
+import { getAccessToken } from "@/services/auth";
 import Reveal from "./Reveal";
 import SectionHeading from "./SectionHeading";
+
+/** The review form is only needed once a customer starts rating, so it loads on demand. */
+const ReviewForm = dynamic(() => import("@/components/reviews/ReviewForm"), {
+  ssr: false,
+  loading: () => <p className="text-sm text-ink/55">Loading the rating form…</p>,
+});
 
 /** One delivered product of this customer's that still has no rating. */
 interface PendingItem {
@@ -53,7 +59,7 @@ export default function RateProducts() {
   }, []);
 
   const load = useCallback(async () => {
-    const token = (await getSupabase()?.auth.getSession())?.data.session?.access_token;
+    const token = await getAccessToken();
     if (!token) return;
     try {
       const res = await fetch("/api/reviews/pending", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });

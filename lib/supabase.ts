@@ -1,18 +1,21 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "./supabaseConfig";
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-/** True once NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are set. */
-export const isSupabaseConfigured = Boolean(url && key);
+export { isSupabaseConfigured };
 
 let client: SupabaseClient | null = null;
 
-/** Browser Supabase client (singleton). Returns null when env vars are missing. */
+/**
+ * Browser Supabase client (singleton). Returns null when env vars are missing.
+ *
+ * services/auth and services/adminAccess load this module with a dynamic import(), so the
+ * @supabase/supabase-js runtime is fetched after the page is interactive instead of blocking it — and
+ * only for visitors who actually sign in or open the account menu.
+ */
 export function getSupabase(): SupabaseClient | null {
   if (!isSupabaseConfigured) return null;
   if (!client) {
-    client = createClient(url!, key!, {
+    client = createClient(supabaseUrl!, supabaseAnonKey!, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
     });
   }

@@ -16,8 +16,11 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#1b3d2a", width: "device-width", initialScale: 1 };
 
-// The catalogue comes from the database on every request, so the layout cannot be prerendered.
-export const dynamic = "force-dynamic";
+// Storefront pages are served as static HTML and refreshed in the background instead of being
+// re-rendered (and re-read from the database) on every request. The catalogue, reviews and settings
+// already live in the Data Cache (see lib/server/*), and Admin → Products & Stock revalidates their
+// tags, so a change still shows up right away.
+export const revalidate = 60;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const products = await getPublicProducts();

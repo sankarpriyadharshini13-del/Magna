@@ -1,5 +1,8 @@
 import { handle, HttpError, json } from "@/lib/server/http";
 
+// The PIN number arrives in the query string, so the route itself is per-request; the outside lookup
+// it makes is cached below for a day.
+export const dynamic = "force-dynamic";
 export const revalidate = 86_400;
 
 /** How long the outside lookup may take before the form gives up and asks for the details by hand. */
