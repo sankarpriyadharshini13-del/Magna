@@ -32,10 +32,15 @@ export const POST = handle(async (req) => {
   const phoneDigits = String(body.phone ?? "").replace(/\D/g, "").slice(-10);
   if (phoneDigits.length !== 10) throw new HttpError(400, "Enter a valid 10-digit mobile number.");
   const address = str(body.address, "Address", 200, { required: true });
+  const country = str(body.country, "Country", 80) || "India";
   const city = str(body.city, "City", 60, { required: true });
   const state = str(body.state, "State", 60, { required: true });
   const pincode = String(body.pincode ?? "").trim();
-  if (!/^[1-9]\d{5}$/.test(pincode)) throw new HttpError(400, "Enter a valid 6-digit PIN code.");
+  if (country.toLowerCase() === "india") {
+    if (!/^[1-9]\d{5}$/.test(pincode)) throw new HttpError(400, "Enter a valid 6-digit PIN code.");
+  } else if (!/^[A-Za-z0-9][A-Za-z0-9 -]{1,11}$/.test(pincode)) {
+    throw new HttpError(400, "Enter a valid postal code.");
+  }
 
   const raw = Array.isArray(body.items) ? body.items : [];
   if (!raw.length) throw new HttpError(400, "Your cart is empty.");

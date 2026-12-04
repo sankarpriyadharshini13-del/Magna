@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useRef, useState, type FormEvent } from "react";
 import { ArrowIcon, ChevronIcon, CloseIcon, PlusIcon } from "@/components/ui/Icons";
 import { useAuth } from "@/context/AuthContext";
 import { getAccessToken } from "@/services/auth";
@@ -9,7 +9,7 @@ import { packSizesOf } from "@/lib/pack";
 import type { Product } from "@/types";
 import CountrySelect, { DEFAULT_COUNTRY_CODE, type Country } from "./CountrySelect";
 import Combobox from "./Combobox";
-import { INDIA_STATES } from "@/data/india-states";
+import { useLocationLookup } from "@/hooks/useLocationLookup";
 
 export type EnquiryType = "business" | "distributor" | "export";
 
@@ -79,16 +79,12 @@ export default function EnquiryForm({ type, products = [] }: { type: EnquiryType
   const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState("");
   const [errors, setErrors] = useState<Errors>({});
-  const [country, setCountry] = useState<Country>(INITIAL_COUNTRY);
+  const [country, setCountry] = useState<Country>(() =>
+    type === "export" ? { code: "", name: "" } : INITIAL_COUNTRY,
+  );
   const [stateName, setStateName] = useState("");
   const [city, setCity] = useState("");
   const [pincode, setPincode] = useState("");
-  const [lookup, setLookup] = useState<"" | "loading" | "found" | "missing">("");
-  /** Suggestions for the State / City type-ahead fields (nothing here locks free text). */
-  const [stateOptions, setStateOptions] = useState<string[]>(INDIA_STATES);
-  const [cityOptions, setCityOptions] = useState<string[]>([]);
-  const [statesLoading, setStatesLoading] = useState(false);
-  const [citiesLoading, setCitiesLoading] = useState(false);
   const [rows, setRows] = useState<ProductRow[]>(() => [blankRow(0)]);
   const nextRowKey = useRef(1);
 
@@ -98,13 +94,51 @@ export default function EnquiryForm({ type, products = [] }: { type: EnquiryType
   const full = rows.length >= MAX_PRODUCT_ROWS;
   const fieldClass = (key: string) => `${field} ${errors[key] ? invalidField : ""}`;
 
-  const clearError = (key: string) =>
-    setErrors((current) => {
-      if (!(key in current)) return current;
-      const next = { ...current };
-      delete next[key];
-      return next;
-    });
+  const clearError = useCallback(
+    (key: string) =>
+      setErrors((current) => {
+        if (!(key in current)) return current;
+        const next = { ...current };
+        delete next[key];
+        return next;
+      }),
+    [],
+  );
+
+  const onCountryFound = useCallback((foundCountry: Country) => {
+    setCountry(foundCountry);
+    clearError("country");
+  }, [clearError]);
+
+  const onCityFound = useCallback((foundCity: string) => {
+    setCity(foundCity);
+    clearError("city");
+  }, [clearError]);
+
+  const onStateFound = useCallback((foundState: string) => {
+    setStateName(foundState);
+    clearError("state");
+  }, [clearError]);
+
+  const {
+    stateOptions,
+    setStateOptions,
+    cityOptions,
+    setCityOptions,
+    statesLoading,
+    citiesLoading,
+    lookupStatus: lookup,
+    setLookupStatus: setLookup,
+    lookupPincode: findCity,
+  } = useLocationLookup({
+    enabled: needsLocation,
+    country,
+    stateName,
+    pincode,
+    onCountryFound: exporting ? onCountryFound : undefined,
+    onCityFound,
+    onStateFound,
+  });
 
   const addRow = () => {
     if (full) return;
@@ -125,96 +159,6 @@ export default function EnquiryForm({ type, products = [] }: { type: EnquiryType
 
   const updateRow = (key: number, patch: Partial<ProductRow>) =>
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
-
-  // States for the chosen country. India is instant (bundled list); other countries ask our API,
-  // which is debounced so typing “Canada” doesn’t fire a request per key.
-  useEffect(() => {
-    if (!needsLocation) return;
-    const countryName = country.name.trim();
-    if (!countryName) {
-      setStateOptions(INDIA_STATES);
-      return;
-    }
-    const timer = setTimeout(async () => {
-      setStatesLoading(true);
-      try {
-        const params = new URLSearchParams({ country: countryName });
-        if (country.code) params.set("code", country.code);
-        const res = await fetch(`/api/locations/states?${params.toString()}`);
-        const data = (await res.json().catch(() => null)) as { states?: string[] } | null;
-        setStateOptions(res.ok && Array.isArray(data?.states) ? data.states : []);
-      } catch {
-        setStateOptions([]);
-      } finally {
-        setStatesLoading(false);
-      }
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [country.name, needsLocation]);
-
-  // Cities for the chosen country + state, debounced the same way.
-  useEffect(() => {
-    if (!needsLocation) return;
-    const countryName = country.name.trim();
-    const state = stateName.trim();
-    if (!countryName || state.length < 2) {
-      setCityOptions([]);
-      return;
-    }
-    const timer = setTimeout(async () => {
-      setCitiesLoading(true);
-      try {
-        const params = new URLSearchParams({ country: countryName, state });
-        if (country.code) params.set("code", country.code);
-        const res = await fetch(`/api/locations/cities?${params.toString()}`);
-        const data = (await res.json().catch(() => null)) as { cities?: string[] } | null;
-        setCityOptions(res.ok && Array.isArray(data?.cities) ? data.cities : []);
-      } catch {
-        setCityOptions([]);
-      } finally {
-        setCitiesLoading(false);
-      }
-    }, 450);
-    return () => clearTimeout(timer);
-  }, [country.name, stateName, needsLocation]);
-
-  /** Fills City and State from the PIN / postal code (India Post or zippopotam.us via our API). */
-  const findCity = async () => {
-    const pin = pincode.trim();
-    if (!pin || !country.code || !postalOk(pin, country.code)) return;
-    setLookup("loading");
-    try {
-      const params = new URLSearchParams({ country: country.code, pin });
-      const res = await fetch(`/api/locations/pincode?${params.toString()}`);
-      const data = (await res.json().catch(() => null)) as
-        | { ok?: boolean; city?: string; state?: string }
-        | null;
-      if (!res.ok || !data?.ok) {
-        setLookup("missing");
-        return;
-      }
-      if (data.city) {
-        setCity(data.city);
-        setCityOptions((current) => (data.city && !current.includes(data.city) ? [data.city, ...current] : current));
-      }
-      if (data.state) {
-        setStateName(data.state);
-        setStateOptions((current) => (data.state && !current.includes(data.state) ? [data.state, ...current] : current));
-      }
-      setLookup("found");
-    } catch {
-      setLookup("missing");
-    }
-  };
-
-  // A complete Indian PIN is looked up automatically, so the city and state fill in as you type.
-  useEffect(() => {
-    if (!needsLocation || country.code !== "IN" || !/^\d{6}$/.test(pincode.trim())) return;
-    const timer = setTimeout(findCity, 400);
-    return () => clearTimeout(timer);
-    // findCity reads the current pincode/country — those are the fields listed here.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pincode, country.code, needsLocation]);
 
   const validate = (data: FormData): Errors => {
     const next: Errors = {};
@@ -443,25 +387,41 @@ export default function EnquiryForm({ type, products = [] }: { type: EnquiryType
             <div className="mt-2 grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="enq-country" className={label}>Country</label>
-                <CountrySelect
-                  id="enq-country"
-                  value={country}
-                  invalid={Boolean(errors.country)}
-                  onChange={(picked) => {
-                    setCountry(picked);
-                    setLookup("");
-                    setStateName("");
-                    setCity("");
-                    setCityOptions([]);
-                    setStateOptions(picked.name.trim().toLowerCase() === "india" ? INDIA_STATES : []);
-                    clearError("country");
-                    clearError("state");
-                    clearError("city");
-                    clearError("pincode");
-                  }}
-                />
-                <FieldError message={errors.country} />
-                <p className={hint}>Type to search the full country list, then pick a suggestion.</p>
+                {exporting ? (
+                  <>
+                    <CountrySelect
+                      id="enq-country"
+                      value={country}
+                      invalid={Boolean(errors.country)}
+                      onChange={(picked) => {
+                        setCountry(picked);
+                        setLookup("");
+                        setStateName("");
+                        setCity("");
+                        setCityOptions([]);
+                        setStateOptions([]);
+                        clearError("country");
+                        clearError("state");
+                        clearError("city");
+                        clearError("pincode");
+                      }}
+                    />
+                    <FieldError message={errors.country} />
+                    <p className={hint}>Type to search or scroll the full worldwide country list.</p>
+                  </>
+                ) : (
+                  <>
+                    <input
+                      id="enq-country"
+                      name="country"
+                      type="text"
+                      readOnly
+                      value="India"
+                      className={`${field} cursor-not-allowed bg-sand/40 text-ink/80`}
+                    />
+                    <p className={hint}>Pan-India distributor programme.</p>
+                  </>
+                )}
               </div>
               <div>
                 <label htmlFor="enq-state" className={label}>

@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
 import { ChevronIcon } from "@/components/ui/Icons";
 
-const MAX_SUGGESTIONS = 8;
+const MAX_SUGGESTIONS = 300;
 
 const field =
   "w-full rounded-xl border border-forest/10 bg-cream/60 px-4 py-3 pr-10 text-ink outline-none transition-all placeholder:text-ink/35 focus:border-leaf focus:bg-white focus:ring-4 focus:ring-leaf/15";
@@ -27,6 +27,7 @@ export default function Combobox({
   loading = false,
   inputMode,
   maxLength,
+  inputClassName,
 }: {
   id: string;
   value: string;
@@ -40,6 +41,7 @@ export default function Combobox({
   loading?: boolean;
   inputMode?: "text" | "numeric";
   maxLength?: number;
+  inputClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -47,7 +49,8 @@ export default function Combobox({
 
   const matches = useMemo(() => {
     const query = value.trim().toLowerCase();
-    const pool = query ? options.filter((option) => option.toLowerCase().includes(query)) : options;
+    const isExactSelection = query !== "" && options.some((option) => option.toLowerCase() === query);
+    const pool = query && !isExactSelection ? options.filter((option) => option.toLowerCase().includes(query)) : options;
     return pool.slice(0, MAX_SUGGESTIONS);
   }, [options, value]);
 
@@ -105,7 +108,7 @@ export default function Combobox({
           onBlur?.();
         }}
         onKeyDown={onKeyDown}
-        className={`${field} ${invalid ? invalidField : ""}`}
+        className={inputClassName ? `${inputClassName} pr-9` : `${field} ${invalid ? invalidField : ""}`}
       />
 
       <ChevronIcon width={16} height={16} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-ink/45" />

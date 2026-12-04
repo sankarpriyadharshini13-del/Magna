@@ -17,7 +17,7 @@ export const GET = handle(async (req) => {
   const stateName = (params.get("state") ?? "").trim();
   const stateCode = (params.get("stateCode") ?? "").trim().toUpperCase();
   if ((!name && !code) || name.length > 80) throw new HttpError(400, "Choose a country first.");
-  if ((!stateName && !stateCode) || stateName.length > 80) throw new HttpError(400, "Enter a state first.");
+  if (stateName.length > 80) throw new HttpError(400, "Enter a valid state.");
 
   const country = code
     ? Country.getCountryByCode(code)
@@ -28,14 +28,20 @@ export const GET = handle(async (req) => {
   const state = stateCode
     ? states.find((entry) => entry.isoCode === stateCode)
     : states.find((entry) => normal(entry.name) === normal(stateName));
-  if (!state) return json({ cities: [] });
+
+  // City-states or countries without subdivisions fall back to country-level cities.
+  const rawCities = state
+    ? City.getCitiesOfState(country.isoCode, state.isoCode)
+    : states.length === 0
+      ? City.getCitiesOfCountry(country.isoCode) ?? []
+      : [];
 
   const cities = Array.from(
     new Set(
-      City.getCitiesOfState(country.isoCode, state.isoCode)
+      rawCities
         .map((city) => city.name.trim())
         .filter(Boolean),
     ),
   ).sort((a, b) => a.localeCompare(b));
-  return json({ cities, state: state.name });
+  return json({ cities, state: state?.name ?? "" });
 });

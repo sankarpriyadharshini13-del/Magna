@@ -29,10 +29,10 @@ async function lookupIndia(pin: string): Promise<Place | null> {
   const office = Array.isArray(data) ? data[0]?.PostOffice?.[0] : null;
   if (!office) return null;
   const district = office.District?.trim() ?? "";
-  // "Chennai Region" → "Chennai": the post office's region is the closest thing to a city name.
-  const region = (office.Region ?? "").replace(/\s+region$/i, "").trim();
+  // "Chennai Region" / "Bengaluru HQ Region" → "Chennai" / "Bengaluru"
+  const region = (office.Region ?? "").replace(/(\s+hq)?\s+region$/i, "").trim();
   return {
-    city: region || district || office.Block?.trim() || office.Name?.trim() || "",
+    city: district || region || office.Block?.trim() || office.Name?.trim() || "",
     state: office.State?.trim() ?? "",
     district,
   };
@@ -40,7 +40,7 @@ async function lookupIndia(pin: string): Promise<Place | null> {
 
 /** Rest-of-world postal codes: https://api.zippopotam.us/us/90210 */
 async function lookupWorld(country: string, pin: string): Promise<Place | null> {
-  const res = await fetch(`https://api.zippopotam.us/${country}/${encodeURIComponent(pin)}`, {
+  const res = await fetch(`https://api.zippopotam.us/${country.toLowerCase()}/${encodeURIComponent(pin)}`, {
     next: { revalidate: 86_400 },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
@@ -62,11 +62,21 @@ async function lookupWorld(country: string, pin: string): Promise<Place | null> 
 export const GET = handle(async (req) => {
   const params = new URL(req.url).searchParams;
   const pin = (params.get("pin") ?? "").trim();
-  const country = (params.get("country") ?? "IN").trim().toUpperCase();
+  const country = (params.get("country") ?? "").trim().toUpperCase();
   if (!/^[A-Za-z0-9][A-Za-z0-9 -]{1,11}$/.test(pin)) throw new HttpError(400, "Enter a valid postal / PIN code.");
-  if (!/^[A-Z]{2}$/.test(country)) throw new HttpError(400, "Choose a country first.");
+  if (country && !/^[A-Z]{2}$/.test(country)) throw new HttpError(400, "Choose a country first.");
 
   try {
+    if (!country) {
+      if (/^[1-9]\d{5}$/.test(pin)) {
+        const place = await lookupIndia(pin);
+        if (place?.city) return json({ ok: true, country: "India", countryCode: "IN", ...place });
+      } else if (/^\d{5}$/.test(pin)) {
+        const place = await lookupWorld("us", pin);
+        if (place?.city) return json({ ok: true, country: "United States", countryCode: "US", ...place });
+      }
+      return json({ ok: false });
+    }
     const place = country === "IN" && /^\d{6}$/.test(pin) ? await lookupIndia(pin) : await lookupWorld(country, pin);
     return json(place && place.city ? { ok: true, ...place } : { ok: false });
   } catch {

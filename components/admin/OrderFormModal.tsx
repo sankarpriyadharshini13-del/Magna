@@ -1,19 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import Combobox from "@/components/enquiry/Combobox";
+import CountrySelect from "@/components/enquiry/CountrySelect";
+import { DEFAULT_INDIA, useLocationLookup, type CountryOption } from "@/hooks/useLocationLookup";
 import { useAdminData } from "@/lib/admin/store";
 import { TRACKING_STATUSES, type AdminProduct, type Customer, type Order, type PaymentMode } from "@/lib/admin/types";
 import { formatInr } from "@/lib/format";
 import { availablePackStock, availableStock } from "@/lib/stock";
 import { Modal } from "./ui";
 
-const STATES = [
-  "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh",
-  "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir",
-  "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
-  "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
-  "Uttar Pradesh", "Uttarakhand", "West Bengal",
-];
 const METHODS = [
   { v: "UPI", l: "UPI" },
   { v: "Cash", l: "Cash" },
@@ -79,9 +75,24 @@ export default function OrderFormModal({
   const [phone, setPhone] = useState(order ? order.shipPhone || customer?.phone || "" : "");
   const [email, setEmail] = useState(order ? order.email || customer?.email || "" : "");
   const [address, setAddress] = useState(order ? streetLine(order) : "");
+  const [country, setCountry] = useState<CountryOption>(() =>
+    order?.location.country ? { code: order.location.country.toLowerCase() === "india" ? "IN" : "", name: order.location.country } : DEFAULT_INDIA,
+  );
   const [city, setCity] = useState(order ? order.location.city || customer?.city || "" : "");
   const [state, setState] = useState(order ? order.location.state || customer?.state || "Tamil Nadu" : "Tamil Nadu");
   const [pincode, setPincode] = useState(order?.location.pincode ?? "");
+
+  const onCityFound = useCallback((foundCity: string) => setCity(foundCity), []);
+  const onStateFound = useCallback((foundState: string) => setState(foundState), []);
+
+  const { stateOptions, cityOptions, statesLoading, citiesLoading, setLookupStatus, lookupPincode } = useLocationLookup({
+    enabled: true,
+    country,
+    stateName: state,
+    pincode,
+    onCityFound,
+    onStateFound,
+  });
   const [note, setNote] = useState(order?.note ?? "");
   const [lines, setLines] = useState<Line[]>(() => {
     if (!order) return [blankLine()];
@@ -263,6 +274,7 @@ export default function OrderFormModal({
       phone: phone.trim(),
       email: email.trim(),
       address: address.trim(),
+      country: country.name.trim() || "India",
       city: city.trim(),
       state: state.trim(),
       pincode: pincode.trim(),
@@ -309,7 +321,7 @@ export default function OrderFormModal({
       {err && <p className="adm-err">{err}</p>}
     </div>
   );
-  const input = (id: string, value: string, set: (v: string) => void, opts: { err?: string; placeholder?: string; inputMode?: "numeric" | "tel" | "email"; maxLength?: number; type?: string } = {}) => (
+  const input = (id: string, value: string, set: (v: string) => void, opts: { err?: string; placeholder?: string; inputMode?: "numeric" | "tel" | "email"; maxLength?: number; type?: string; onBlur?: () => void } = {}) => (
     <input
       id={id}
       className={`mo-in${opts.err ? " err" : ""}`}
@@ -319,6 +331,7 @@ export default function OrderFormModal({
       maxLength={opts.maxLength}
       placeholder={opts.placeholder}
       onChange={(e) => { set(e.target.value); clearErr(id.replace("mo-", "")); }}
+      onBlur={opts.onBlur}
     />
   );
   const productOptions = (key: number) =>
@@ -407,10 +420,44 @@ export default function OrderFormModal({
               </div>
               <div className="mo-row">
                 {field("mo-gst", "GST number (optional)", input("mo-gst", gst, (v) => setGst(v.toUpperCase()), { err: errors.gst, maxLength: 15 }), errors.gst)}
-                {field("mo-city", "City", input("mo-city", city, setCity))}
-                {field("mo-pincode", "Pincode", input("mo-pincode", pincode, (v) => setPincode(digits(v)), { err: errors.pincode, inputMode: "numeric", maxLength: 6 }), errors.pincode)}
+                {field("mo-country", "Country", (
+                  <CountrySelect
+                    id="mo-country"
+                    value={country}
+                    inputClassName="mo-in"
+                    onChange={(picked) => {
+                      setCountry(picked);
+                      setLookupStatus("");
+                      setState("");
+                      setCity("");
+                    }}
+                  />
+                ))}
+                {field("mo-pincode", "Pincode", input("mo-pincode", pincode, (v) => { setLookupStatus(""); setPincode(country.code === "IN" ? digits(v) : v); }, { err: errors.pincode, inputMode: country.code === "IN" ? "numeric" : undefined, maxLength: country.code === "IN" ? 6 : 12, onBlur: () => void lookupPincode() }), errors.pincode)}
               </div>
-              <div className="mo-row one">
+              <div className="mo-row">
+                {field("mo-state", "State", (
+                  <Combobox
+                    id="mo-state"
+                    value={state}
+                    options={stateOptions}
+                    loading={statesLoading}
+                    placeholder="Select or type state"
+                    inputClassName="mo-in"
+                    onChange={setState}
+                  />
+                ))}
+                {field("mo-city", "City", (
+                  <Combobox
+                    id="mo-city"
+                    value={city}
+                    options={cityOptions}
+                    loading={citiesLoading}
+                    placeholder="Select or type city"
+                    inputClassName="mo-in"
+                    onChange={setCity}
+                  />
+                ))}
                 {field("mo-address", "Delivery address", input("mo-address", address, setAddress, { placeholder: "Door no., street, area" }))}
               </div>
             </>
@@ -423,19 +470,46 @@ export default function OrderFormModal({
                 {field("mo-email", "Email (optional)", input("mo-email", email, setEmail, { err: errors.email, type: "email" }), errors.email)}
               </div>
               <h3 className="mo-sec">Delivery address</h3>
-              <div className="mo-row one">
+              <div className="mo-row">
                 {field("mo-address", "Address", input("mo-address", address, setAddress, { placeholder: "Door no., street, area" }))}
+                {field("mo-country", "Country", (
+                  <CountrySelect
+                    id="mo-country"
+                    value={country}
+                    inputClassName="mo-in"
+                    onChange={(picked) => {
+                      setCountry(picked);
+                      setLookupStatus("");
+                      setState("");
+                      setCity("");
+                    }}
+                  />
+                ))}
+                {field("mo-pincode", "Pincode", input("mo-pincode", pincode, (v) => { setLookupStatus(""); setPincode(country.code === "IN" ? digits(v) : v); }, { err: errors.pincode, inputMode: country.code === "IN" ? "numeric" : undefined, maxLength: country.code === "IN" ? 6 : 12, onBlur: () => void lookupPincode() }), errors.pincode)}
               </div>
               <div className="mo-row">
-                {field("mo-city", "City", input("mo-city", city, setCity))}
                 {field("mo-state", "State", (
-                  <select id="mo-state" className="mo-in mo-sel" value={state} onChange={(e) => setState(e.target.value)}>
-                    {!STATES.includes(state) && state && <option value={state}>{state}</option>}
-                    <option value="">—</option>
-                    {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
-                  </select>
+                  <Combobox
+                    id="mo-state"
+                    value={state}
+                    options={stateOptions}
+                    loading={statesLoading}
+                    placeholder="Select or type state"
+                    inputClassName="mo-in"
+                    onChange={setState}
+                  />
                 ))}
-                {field("mo-pincode", "Pincode", input("mo-pincode", pincode, (v) => setPincode(digits(v)), { err: errors.pincode, inputMode: "numeric", maxLength: 6 }), errors.pincode)}
+                {field("mo-city", "City", (
+                  <Combobox
+                    id="mo-city"
+                    value={city}
+                    options={cityOptions}
+                    loading={citiesLoading}
+                    placeholder="Select or type city"
+                    inputClassName="mo-in"
+                    onChange={setCity}
+                  />
+                ))}
               </div>
             </>
           )}

@@ -1,25 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Combobox from "@/components/enquiry/Combobox";
+import CountrySelect from "@/components/enquiry/CountrySelect";
 import Dialog from "@/components/ui/Dialog";
 import { CheckIcon } from "@/components/ui/Icons";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { useProducts } from "@/context/ProductsContext";
 import { useUI } from "@/context/UIContext";
+import { DEFAULT_INDIA, useLocationLookup, type CountryOption } from "@/hooks/useLocationLookup";
 import { formatInr } from "@/lib/format";
 import { getSupabase } from "@/lib/supabase";
 import { startCheckout } from "@/services/checkout";
-
-
-const STATES = [
-  "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh",
-  "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha",
-  "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
-  "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir", "Ladakh",
-  "Lakshadweep", "Puducherry",
-];
 
 const RESUME_KEY = "magna-resume-checkout";
 const addressKey = (userId: string) => `magna-delivery-${userId}`;
@@ -86,6 +80,7 @@ export default function CheckoutDialog() {
   const isOpen = panel === "checkout";
 
   const [d, setD] = useState<Delivery>({ name: "", phone: "", address: "", city: "", state: "Tamil Nadu", pincode: "" });
+  const [country, setCountry] = useState<CountryOption>(DEFAULT_INDIA);
   const [errors, setErrors] = useState<Partial<Record<keyof Delivery, string>>>({});
   const [stage, setStage] = useState<Stage>("form");
   const [error, setError] = useState("");
@@ -95,6 +90,25 @@ export default function CheckoutDialog() {
   const [dummyMethod, setDummyMethod] = useState<DummyMethod>("UPI");
   const [placed, setPlaced] = useState<{ number: number; label: string; email: string } | null>(null);
   const firstField = useRef<HTMLInputElement>(null);
+
+  const onCityFound = useCallback((city: string) => {
+    setD((cur) => ({ ...cur, city }));
+    setErrors((er) => ({ ...er, city: undefined }));
+  }, []);
+
+  const onStateFound = useCallback((state: string) => {
+    setD((cur) => ({ ...cur, state }));
+    setErrors((er) => ({ ...er, state: undefined }));
+  }, []);
+
+  const { stateOptions, cityOptions, statesLoading, citiesLoading, lookupStatus, setLookupStatus, lookupPincode } = useLocationLookup({
+    enabled: isOpen && !!user,
+    country,
+    stateName: d.state,
+    pincode: d.pincode,
+    onCityFound,
+    onStateFound,
+  });
 
   // Prefill from the account and the last delivery address used on this device.
   useEffect(() => {
@@ -155,8 +169,13 @@ export default function CheckoutDialog() {
     if (d.phone.replace(/\D/g, "").slice(-10).length !== 10) e.phone = "Enter a 10-digit mobile number.";
     if (d.address.trim().length < 5) e.address = "Enter your house / street address.";
     if (!d.city.trim()) e.city = "Enter your city.";
-    if (!d.state) e.state = "Choose your state.";
-    if (!/^[1-9]\d{5}$/.test(d.pincode.trim())) e.pincode = "Enter a 6-digit PIN code.";
+    if (!d.state.trim()) e.state = "Choose your state.";
+    const pin = d.pincode.trim();
+    if (country.code === "IN") {
+      if (!/^[1-9]\d{5}$/.test(pin)) e.pincode = "Enter a 6-digit PIN code.";
+    } else if (!/^[A-Za-z0-9][A-Za-z0-9 -]{1,11}$/.test(pin)) {
+      e.pincode = "Enter a valid postal code.";
+    }
     setErrors(e);
     return !Object.keys(e).length;
   };
@@ -170,7 +189,7 @@ export default function CheckoutDialog() {
     } catch {
       /* ignore */
     }
-    const created = await authed("/api/checkout/order", { ...d, items: lines.map((l) => ({ productId: l.product.id, quantity: l.quantity, packSize: l.packSize })) });
+    const created = await authed("/api/checkout/order", { ...d, country: country.name.trim() || "India", items: lines.map((l) => ({ productId: l.product.id, quantity: l.quantity, packSize: l.packSize })) });
     if (!created.ok) {
       setStage("form");
       if (created.json?.code === "payments_not_configured") setUnavailable(true);
@@ -389,21 +408,73 @@ export default function CheckoutDialog() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="co-city" className="mb-1 block text-xs font-semibold text-ink/60">City</label>
-                <input id="co-city" className={field("city")} autoComplete="address-level2" value={d.city} onChange={(e) => set("city", e.target.value)} />
-                {errors.city && <p className="mt-1 text-xs text-clay">{errors.city}</p>}
+                <label htmlFor="co-country" className="mb-1 block text-xs font-semibold text-ink/60">Country</label>
+                <CountrySelect
+                  id="co-country"
+                  value={country}
+                  inputClassName="field"
+                  onChange={(picked) => {
+                    setCountry(picked);
+                    setLookupStatus("");
+                    setD((cur) => ({ ...cur, state: "", city: "" }));
+                  }}
+                />
               </div>
               <div>
                 <label htmlFor="co-pin" className="mb-1 block text-xs font-semibold text-ink/60">PIN code</label>
-                <input id="co-pin" className={field("pincode")} inputMode="numeric" autoComplete="postal-code" maxLength={6} value={d.pincode} onChange={(e) => set("pincode", e.target.value.replace(/\D/g, ""))} />
-                {errors.pincode && <p className="mt-1 text-xs text-clay">{errors.pincode}</p>}
+                <input
+                  id="co-pin"
+                  className={field("pincode")}
+                  inputMode={country.code === "IN" ? "numeric" : "text"}
+                  autoComplete="postal-code"
+                  maxLength={country.code === "IN" ? 6 : 12}
+                  placeholder={country.code === "IN" ? "6-digit PIN" : "Postal code"}
+                  value={d.pincode}
+                  onChange={(e) => {
+                    const v = country.code === "IN" ? e.target.value.replace(/\D/g, "") : e.target.value;
+                    setLookupStatus("");
+                    set("pincode", v);
+                  }}
+                  onBlur={() => void lookupPincode()}
+                />
+                {errors.pincode ? (
+                  <p className="mt-1 text-xs text-clay">{errors.pincode}</p>
+                ) : lookupStatus === "loading" ? (
+                  <p className="mt-1 text-xs text-ink/50">Looking up city &amp; state…</p>
+                ) : null}
               </div>
             </div>
-            <div>
-              <label htmlFor="co-state" className="mb-1 block text-xs font-semibold text-ink/60">State</label>
-              <select id="co-state" className={field("state")} autoComplete="address-level1" value={d.state} onChange={(e) => set("state", e.target.value)}>
-                {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="co-state" className="mb-1 block text-xs font-semibold text-ink/60">State</label>
+                <Combobox
+                  id="co-state"
+                  value={d.state}
+                  options={stateOptions}
+                  loading={statesLoading}
+                  placeholder="Select or type state"
+                  autoComplete="address-level1"
+                  invalid={Boolean(errors.state)}
+                  inputClassName={field("state")}
+                  onChange={(val) => set("state", val)}
+                />
+                {errors.state && <p className="mt-1 text-xs text-clay">{errors.state}</p>}
+              </div>
+              <div>
+                <label htmlFor="co-city" className="mb-1 block text-xs font-semibold text-ink/60">City</label>
+                <Combobox
+                  id="co-city"
+                  value={d.city}
+                  options={cityOptions}
+                  loading={citiesLoading}
+                  placeholder="Select or type city"
+                  autoComplete="address-level2"
+                  invalid={Boolean(errors.city)}
+                  inputClassName={field("city")}
+                  onChange={(val) => set("city", val)}
+                />
+                {errors.city && <p className="mt-1 text-xs text-clay">{errors.city}</p>}
+              </div>
             </div>
           </fieldset>
           <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
