@@ -67,7 +67,7 @@ export default function ProductCard({
         <p className="mt-2 line-clamp-2 flex-1 text-sm leading-relaxed text-ink/60">{product.description}</p>
 
         {/* Circular pack size selector */}
-        {sizes.length > 1 && (
+        {sizes.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-2">
             {sizes.map((size) => (
               <button

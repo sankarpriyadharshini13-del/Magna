@@ -299,7 +299,7 @@ export default function DashboardScreen() {
           {!stats.top.length && <p className="adm-muted" style={{ margin: "10px 0" }}>No sales in this period yet.</p>}
           <div style={{ borderTop: "1px solid var(--line)", margin: "14px 0 10px" }} />
           <div style={{ fontSize: 12, fontWeight: 700, color: "var(--ink)", marginBottom: 8 }}>Stock left</div>
-          <div style={{ marginBottom: 12 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
             {live.slice(0, 3).map((p) => (
             <span key={p.id} className="d-pill" style={(availableStock(p) ?? 0) <= LOW_STOCK ? { background: "#fbe0d2", color: "#b5532a" } : { background: "#ebe9d4", color: "#4a5238" }}>
               {p.name} · {availableStock(p) ?? 0}
@@ -307,7 +307,10 @@ export default function DashboardScreen() {
             ))}
             {!live.length && <span className="adm-muted">No live products.</span>}
           </div>
-          <div className="adm-muted">Repeat customers: <b style={{ color: "var(--ink)" }}>{stats.repeatPct}%</b> · Top city: <b style={{ color: "var(--ink)" }}>{stats.topCity ?? "—"}</b></div>
+          <div className="adm-muted" style={{ display: "flex", flexWrap: "wrap", gap: "4px 10px" }}>
+            <span>Repeat customers: <b style={{ color: "var(--ink)" }}>{stats.repeatPct}%</b></span>
+            <span>Top city: <b style={{ color: "var(--ink)" }}>{stats.topCity ?? "—"}</b></span>
+          </div>
         </section>
 
         <section className="adm-card">

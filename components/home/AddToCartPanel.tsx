@@ -31,7 +31,7 @@ export default function AddToCartPanel({ product, disabled = false, enquiryOnly 
         {off && <span className="rounded-full bg-leaf/15 px-3 py-1 text-xs font-bold text-leaf">{off}% off · You save ₹{(selectedPrice.originalPrice! - selectedPrice.price!).toLocaleString("en-IN")}</span>}
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        {sizes.length > 1 && (
+        {sizes.length > 1 ? (
           <div className="w-full sm:w-44">
             <span id="product-pack-size-label" className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.16em] text-ink/60">
               Pack size
@@ -44,7 +44,16 @@ export default function AddToCartPanel({ product, disabled = false, enquiryOnly 
               onChange={setPackSize}
             />
           </div>
-        )}
+        ) : sizes.length === 1 ? (
+          <div>
+            <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.16em] text-ink/60">
+              Pack size
+            </span>
+            <span className="inline-flex h-11 items-center rounded-xl border border-forest/15 bg-sand/50 px-4 text-sm font-semibold text-forest">
+              {sizes[0]}
+            </span>
+          </div>
+        ) : null}
         {!enquiryOnly && <AddToCartButton productId={product.id} name={product.name} packSize={packSize} disabled={disabled || selectedPrice.price == null || (selectedStock != null && selectedStock <= 0)} className="sm:min-w-56" />}
       </div>
       {inCart && (

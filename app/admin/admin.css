@@ -382,7 +382,7 @@
 .d-top-row .bar { flex: 1; min-width: 30px; height: 8px; border-radius: 9px; background: #efe8d6; overflow: hidden; }
 .d-top-row .bar i { display: block; height: 100%; border-radius: 9px; }
 .d-top-row .a { width: 58px; text-align: right; font-weight: 700; font-size: 12.5px; color: var(--ink); }
-.d-pill { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 600; margin-right: 6px; }
+.d-pill { display: inline-block; max-width: 100%; padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 600; line-height: 1.35; }
 .d-legend { list-style: none; margin: 0; padding: 0; font-size: 12px; }
 .d-legend li { display: flex; align-items: center; gap: 7px; margin: 5px 0; color: var(--ink); }
 .d-legend i { width: 8px; height: 8px; border-radius: 50%; }
@@ -728,6 +728,12 @@
   .adm-top-r { flex-wrap: wrap; width: 100%; }
   .d-kpis, .p-kpis, .y-kpis { grid-template-columns: 1fr 1fr; }
   .d-row2, .s-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .o-bulk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 8px; padding: 10px 12px; }
+  .o-bulk b { grid-column: 1 / -1; margin-right: 0 !important; font-size: 12.5px; }
+  .o-bulk .sp { margin-left: 0; }
+  .o-bulk .adm-btn { width: 100%; justify-content: center; text-align: center; }
 }
 @media print {
   .adm-sb, .adm-top, .adm-toasts { display: none !important; }
