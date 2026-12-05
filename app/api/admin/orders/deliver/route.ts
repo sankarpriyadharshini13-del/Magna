@@ -1,6 +1,6 @@
 import { HttpError, dbError, handle, json, readJson } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/guard";
-import { EMAIL_ORDER_COLUMNS, notifyDelivered } from "@/lib/server/orders";
+import { notifyDelivered } from "@/lib/server/orders";
 
 export const dynamic = "force-dynamic";
 
@@ -16,15 +16,15 @@ export const POST = handle(async (req) => {
     .update({ status: "Delivered", delivered_at: new Date().toISOString() })
     .in("number", numbers as number[])
     .eq("status", "Dispatched")
-    .select(EMAIL_ORDER_COLUMNS);
+    .select("number");
   if (error) throw dbError(error);
-  const rows = data ?? [];
-  if (rows.length) {
+  const delivered = (data ?? []).map((r) => r.number as number);
+  if (delivered.length) {
     const { error: evErr } = await client
       .from("order_events")
-      .insert(rows.map((r) => ({ order_number: r.number, label: "Delivered", note: "Delivery confirmation emailed" })));
+      .insert(delivered.map((n) => ({ order_number: n, label: "Delivered", note: "Delivery confirmation emailed" })));
     if (evErr) throw dbError(evErr);
-    await notifyDelivered(client, rows);
+    await notifyDelivered(client, delivered);
   }
-  return json({ delivered: rows.length, skipped: numbers.length - rows.length });
+  return json({ delivered: delivered.length, skipped: numbers.length - delivered.length });
 });

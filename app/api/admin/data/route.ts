@@ -9,6 +9,7 @@ import {
   mapRefund,
   mapStockLog,
   mergeSettings,
+  redactSettings,
 } from "@/lib/server/model";
 import type { AdminData } from "@/lib/admin/types";
 import { reviewProductName } from "@/lib/server/reviewName";
@@ -103,7 +104,7 @@ export const GET = handle(async (req) => {
   );
   const data: Partial<AdminData> = {
     me: { userId: a.userId, email: a.email, name: a.name, role: a.role },
-    settings: mergeSettings(settings.data?.data),
+    settings: redactSettings(mergeSettings(settings.data?.data)),
   };
   if (needs("reviews")) data.reviews = (reviewsMissing ? [] : reviews.data ?? []).map((r) => ({
       id: r.id,

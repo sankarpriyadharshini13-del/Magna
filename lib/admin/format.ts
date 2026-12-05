@@ -66,7 +66,8 @@ export function orderLabel(num: number, format: string) {
 
 export const isTestPayment = (id: string) => id.startsWith("dummy_");
 
-export const maskPaymentId = (id: string) => (isTestPayment(id) ? "Test payment" : `pay_${id.slice(4, 8)}•••${id.slice(-2)}`);
+export const maskPaymentId = (id: string) =>
+  !id ? "—" : isTestPayment(id) ? "Test payment" : `pay_${id.slice(4, 8)}•••${id.slice(-2)}`;
 
 export const groupBarcode = (code: string) => code.replace(/(\d{4})(?=\d)/g, "$1 ").trim();
 

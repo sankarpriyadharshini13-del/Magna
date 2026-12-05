@@ -1,6 +1,9 @@
 import { HttpError, dbError, handle, json, readJson } from "@/lib/server/http";
 import { bearer } from "@/lib/server/guard";
 import { str } from "@/lib/server/model";
+import { orderLabel } from "@/lib/admin/format";
+import { enquiryVars, sendTemplate, sendTemplateToMany } from "@/lib/server/email";
+import { loadSettings, storeRecipients } from "@/lib/server/orders";
 import { anonClient, supabaseConfigured, serviceClient, serviceConfigured } from "@/lib/server/supabase";
 
 export const dynamic = "force-dynamic";
@@ -207,6 +210,43 @@ export const POST = handle(async (req) => {
   if (iErr) throw dbError(iErr);
   const { error: eErr } = await sb.from("order_events").insert({ order_number: number, label: "Enquiry received", note: "Website enquiry — no payment or stock involved" });
   if (eErr) throw dbError(eErr);
+
+  // Thank the customer and alert the store. Fail-soft: the enquiry is already saved, and a broken
+  // inbox must never show the sender an error.
+  try {
+    const settings = await loadSettings(sb);
+    if (settings.email.enabled) {
+      const label = orderLabel(number, settings.invoice.numberFormat);
+      const details = {
+        number: label,
+        name,
+        email,
+        phone,
+        products:
+          enquiryItems.map((i) => `${i.name}${i.pack_size ? ` (${i.pack_size})` : ""} × ${i.qty}`).join(", ") ||
+          "—",
+      };
+      // The customer sees their requirements; the store also sees the enquiry type and company name.
+      const customerVars = enquiryVars({ ...details, message: lines.join("\n") });
+      const storeVars = enquiryVars({ ...details, message: note });
+      const jobs: Promise<unknown>[] = [
+        sendTemplate(settings, { key: "enquiryReceived", to: email, name, vars: customerVars, ref: `${number}:enquiryReceived` }),
+      ];
+      if (settings.notifications.newOrder) {
+        const store = await storeRecipients(sb, settings);
+        jobs.push(
+          sendTemplateToMany(
+            settings,
+            { key: "adminEnquiry", to: "", name: settings.store.name, vars: storeVars, ref: `${number}:adminEnquiry` },
+            store,
+          ),
+        );
+      }
+      await Promise.all(jobs);
+    }
+  } catch (e) {
+    console.warn("[enquiry] emails failed", (e as Error).message);
+  }
 
   return json({ ok: true, number }, 201);
 });

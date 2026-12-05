@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { downloadXlsx } from "@/lib/admin/excel";
-import { addWorkingDays, fmtCsvDate, fmtCsvDateTime, fmtDate, fmtDay, maskPaymentId, startOfDay } from "@/lib/admin/format";
+import { addWorkingDays, fmtCsvDate, fmtCsvDateTime, fmtDate, fmtDay, isTestPayment, maskPaymentId, startOfDay } from "@/lib/admin/format";
 import { paymentView, refundable, type PaymentView } from "@/lib/admin/logic";
 import { useAdminData } from "@/lib/admin/store";
 import type { Order } from "@/lib/admin/types";
@@ -77,7 +77,7 @@ export default function PaymentsScreen() {
     groups.set(k, g);
   }
   const payoutRows = [...groups.entries()].sort((a, b) => a[0] - b[0]).slice(0, 3);
-  const pendingNet = payments.filter((p) => p.o.payment.status === "pending").reduce((s, p) => s + p.v.amount - p.v.fee, 0);
+  const pendingNet = payments.filter((p) => p.o.payment.status === "pending" && p.o.paymentMode !== "cod").reduce((s, p) => s + p.v.amount - p.v.fee, 0);
 
   const recentRefunds = data.refunds.filter((r) => inWindow(r.at, 0, 30));
   const refundedTotal = recentRefunds.reduce((s, r) => s + r.amount, 0);
@@ -100,6 +100,9 @@ export default function PaymentsScreen() {
   const amount = type === "full" ? max : Number(partial);
   const canRefund = !!sel && sel.payment.status !== "pending" && max > 0;
   const hint = sel?.status === "Cancelled" ? " · order cancelled" : "";
+  // Money that never reached Razorpay (cash on delivery, admin-added orders, test payments) can only be
+  // recorded here — the owner has to hand it back themselves.
+  const throughGateway = !!sel && sel.paymentMode === "online" && !!sel.payment.id && !isTestPayment(sel.payment.id);
 
   const exportExcel = () =>
     downloadXlsx("payments", "Payments & Refunds", [
@@ -225,7 +228,11 @@ export default function PaymentsScreen() {
                 <textarea id="rf-note" className="adm-ta" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
               </div>
               <div className="adm-note" style={{ marginBottom: 14 }}>
-                Refund goes back to the original {destination(sel.method)} in about 5–7 working days.{" "}
+                {throughGateway ? (
+                  <>Razorpay sends the money back to the original {destination(sel.method)} in about 5–7 working days.</>
+                ) : (
+                  <>Recorded only — nothing is sent to Razorpay. Hand the {formatInr(amount > 0 ? amount : 0)} back to the customer yourself (cash or bank transfer).</>
+                )}{" "}
                 {data.settings.notifications.orderEmail ? "Customer gets an email automatically." : "Customer emails are switched off in Settings."}
               </div>
               {sel.payment.status === "pending" && <p className="adm-err" style={{ marginBottom: 10 }}>This payment is still pending — there is nothing to refund yet.</p>}
@@ -266,10 +273,16 @@ export default function PaymentsScreen() {
       {confirm && sel && (
         <ConfirmModal
           title={`Refund ${formatInr(amount)}?`}
-          body={`${formatInr(amount)} will be refunded to ${selCustomer?.name}'s ${destination(sel.method)} for order #${label(sel.number)}. This can't be undone.`}
+          body={
+            throughGateway
+              ? `${formatInr(amount)} will be sent back to ${selCustomer?.name}'s ${destination(sel.method)} for order #${label(sel.number)} through Razorpay. This can't be undone.`
+              : `${formatInr(amount)} will be recorded as refunded on order #${label(sel.number)}. Nothing is sent to Razorpay — return the money to ${selCustomer?.name} yourself. This can't be undone.`
+          }
           confirmLabel={`Refund ${formatInr(amount)}`}
           onConfirm={async () => {
-            const res = await mutate("/api/admin/refunds", "POST", { orderNumber: sel.number, amount, reason, note }, `Refund of ${formatInr(amount)} recorded for ${label(sel.number)}.`);
+            const res = await mutate("/api/admin/refunds", "POST", { orderNumber: sel.number, amount, reason, note }, throughGateway
+              ? `Refund of ${formatInr(amount)} sent to Razorpay for ${label(sel.number)}.`
+              : `Refund of ${formatInr(amount)} recorded for ${label(sel.number)}.`);
             if (res.ok) {
               setType("full");
               setPartial("");

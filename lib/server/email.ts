@@ -1,47 +1,28 @@
 import "server-only";
-import { orderLabel } from "@/lib/admin/format";
-import type { Settings } from "@/lib/admin/types";
+import { fmtDateYear, isTestPayment, orderLabel } from "@/lib/admin/format";
+import type { EmailTemplateKey, Settings } from "@/lib/admin/types";
+import { buildEmail, escapeHtml } from "@/lib/admin/emailTemplates";
+import { invoiceNumber } from "@/lib/admin/print";
+import { invoiceLink, siteUrl } from "./invoiceToken";
+import { sendEmail, sendLoggedEmail, type SendResult } from "./notify";
 
 /**
- * Transactional email through Resend's HTTP API (no extra dependency).
- * Needs RESEND_API_KEY and EMAIL_FROM (an address on a domain verified in Resend).
- * Without them, emails are skipped and logged — orders still go through.
+ * WHAT GOES IN THE EMAILS.
+ *
+ * This module turns database rows into the `{{variables}}` that `settings.email.templates` expects,
+ * then hands the rendered email to the EmailJS transport in `notify.ts`. The copy itself lives in
+ * Admin → Settings, so nothing here hard-codes a subject line or a paragraph.
+ *
+ * Every send is fail-soft: it returns `{ ok: false }` instead of throwing, because a broken inbox must
+ * never cost the shop an order.
  */
-const apiKey = process.env.RESEND_API_KEY ?? "";
-const from = process.env.EMAIL_FROM ?? "";
 
-export const emailConfigured = Boolean(apiKey && from);
-
-export async function sendEmail(msg: { to: string | string[]; subject: string; html: string; text: string; replyTo?: string }) {
-  const to = (Array.isArray(msg.to) ? msg.to : [msg.to]).filter(Boolean);
-  if (!to.length) return { ok: false, skipped: "no recipient" };
-  if (!emailConfigured) {
-    console.warn(`[email] not configured — skipped "${msg.subject}" to ${to.join(", ")}`);
-    return { ok: false, skipped: "not configured" };
-  }
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to, subject: msg.subject, html: msg.html, text: msg.text, reply_to: msg.replyTo }),
-      cache: "no-store",
-    });
-    if (!res.ok) {
-      console.error("[email] send failed", res.status, await res.text().catch(() => ""));
-      return { ok: false };
-    }
-    return { ok: true };
-  } catch (e) {
-    console.error("[email] send failed", (e as Error).message);
-    return { ok: false };
-  }
+export interface EmailLine {
+  name: string;
+  packSize: string;
+  qty: number;
+  price: number;
 }
-
-/* -------------------------------------------------------------- templates */
-
-const esc = (v: string | number) =>
-  String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-const inr = (n: number) => `₹${new Intl.NumberFormat("en-IN").format(n)}`;
 
 export interface EmailOrder {
   number: number;
@@ -50,100 +31,298 @@ export interface EmailOrder {
   shipName: string;
   shipPhone: string;
   address: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  country?: string;
   method: string;
   paymentId: string;
+  /** online | paid | cod | pending | advance — how the money is being collected. */
+  paymentMode?: string;
+  /** pending | captured | refunded | partial_refund. */
+  paymentStatus?: string;
+  /** Money already refunded on this order. */
+  refunded?: number;
+  /** Advance received on an admin order. */
+  amountPaid?: number;
   shipping: number;
-  items: { name: string; packSize: string; qty: number; price: number }[];
+  /** Taken off the total: total = items + shipping + delivery charge − discount. */
+  discount?: number;
+  /** Distributor / export delivery charge (also counted in the total). */
+  deliveryCharge?: number;
+  /** Distributor / export: print the delivery charge as its own line. */
+  showDeliveryCharge?: boolean;
+  /** ecommerce | distributors | export. */
+  channel?: string;
+  businessName?: string;
+  gstNumber?: string;
+  items: EmailLine[];
+  /** Optional extras, filled in when the caller has them (order notes, dispatch details, …). */
+  note?: string;
+  status?: string;
+  /** online (website) | admin | enquiry. */
+  source?: string;
+  transporter?: string;
+  trackingNumber?: string;
+  trackingUrl?: string;
+  cancelReason?: string;
 }
 
-const paymentLine = (o: EmailOrder) =>
-  o.paymentId.startsWith("dummy_") ? `${o.method} · test payment (no money was charged)` : `${o.method} · ${o.paymentId}`;
+export const money = (n: number) => `₹${new Intl.NumberFormat("en-IN").format(Math.round(n || 0))}`;
+/** Templates use `{{{raw}}}` for HTML snippets, so callers must pre-escape user text. */
+export const esc = escapeHtml;
+export const orderNumberOf = (order: EmailOrder, settings: Settings) => orderLabel(order.number, settings.invoice.numberFormat);
 
-const total = (o: EmailOrder) => o.items.reduce((s, i) => s + i.price * i.qty, 0) + o.shipping;
-
-function layout(s: Settings, title: string, body: string) {
-  return `<!doctype html><html><body style="margin:0;background:#f6f2e9;font-family:Arial,Helvetica,sans-serif;color:#25302a">
-<div style="max-width:560px;margin:0 auto;padding:24px 16px">
-<div style="background:#1b3d2a;color:#fbf7ef;border-radius:16px 16px 0 0;padding:20px 24px">
-<div style="font-family:Georgia,serif;font-size:20px;font-weight:bold">${esc(s.store.name)}</div>
-<div style="font-size:13px;opacity:.8;margin-top:2px">${esc(title)}</div></div>
-<div style="background:#ffffff;border-radius:0 0 16px 16px;padding:24px">${body}
-<p style="margin:24px 0 0;font-size:12px;color:#6f7469">${esc(s.invoice.footer || s.store.email)}</p></div></div></body></html>`;
+/**
+ * The subtotal, the delivery fee and the payable total — the same arithmetic the Admin Panel invoice
+ * uses (`orderTotal` in lib/admin/logic.ts), so an emailed invoice always matches the printed one.
+ */
+export function orderTotals(order: EmailOrder) {
+  const subtotal = order.items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const shipping = order.shipping || 0;
+  const deliveryCharge = order.deliveryCharge || 0;
+  const discount = order.discount || 0;
+  const isEnquiryChannel = order.channel === "distributors" || order.channel === "export";
+  // Website invoices fold any delivery charge into the subtotal; distributor/export ones print it as
+  // its own line only when the admin asked for that.
+  const shownDelivery = isEnquiryChannel && deliveryCharge > 0 && order.showDeliveryCharge ? deliveryCharge : 0;
+  const total = Math.max(0, subtotal + shipping + deliveryCharge - discount);
+  return { subtotal, shipping, deliveryCharge, shownDelivery, discount, total, isEnquiryChannel };
 }
 
-function itemsTable(o: EmailOrder) {
-  const rows = o.items
-    .map((i) => `<tr><td style="padding:8px 0;border-bottom:1px solid #efe9da">${esc(i.name)} ${esc(i.packSize)} × ${i.qty}</td><td style="padding:8px 0;border-bottom:1px solid #efe9da;text-align:right">${inr(i.price * i.qty)}</td></tr>`)
+/** Money actually received so far — mirrors `orderPaid` in lib/admin/logic.ts. */
+export function paidAmount(order: EmailOrder) {
+  const total = orderTotals(order).total;
+  switch (order.paymentMode) {
+    case "advance":
+      return Math.min(order.amountPaid ?? 0, total);
+    case "cod":
+    case "pending":
+      return 0;
+    case "paid":
+      return total;
+    default:
+      return order.paymentStatus === "pending" ? 0 : total;
+  }
+}
+
+/** Itemised invoice table (raw HTML, inserted with `{{{items_table}}}`). */
+export function itemsTable(order: EmailOrder) {
+  const t = orderTotals(order);
+  const rows = order.items
+    .map(
+      (i) =>
+        `<tr><td>${esc(i.name)}${i.packSize ? `<br><span class="meb-muted">${esc(i.packSize)} × ${i.qty}</span>` : ` <span class="meb-muted">× ${i.qty}</span>`}</td><td class="num">${money(i.price * i.qty)}</td></tr>`,
+    )
     .join("");
-  return `<table style="width:100%;border-collapse:collapse;font-size:14px">${rows}
-<tr><td style="padding:8px 0;color:#6f7469">Delivery</td><td style="padding:8px 0;text-align:right;color:#6f7469">${o.shipping ? inr(o.shipping) : "Free"}</td></tr>
-<tr><td style="padding:8px 0;font-weight:bold">Total paid</td><td style="padding:8px 0;text-align:right;font-weight:bold">${inr(total(o))}</td></tr></table>`;
+  const charged = t.isEnquiryChannel ? t.subtotal + t.shipping : t.subtotal + t.shipping + t.deliveryCharge;
+  return `<table class="meb-table" role="presentation" cellpadding="0" cellspacing="0"><thead><tr><th>Item</th><th class="num">Amount</th></tr></thead><tbody>${rows}
+<tr><td>Subtotal</td><td class="num">${money(charged)}</td></tr>
+${t.shownDelivery ? `<tr><td>Delivery charge</td><td class="num">${money(t.shownDelivery)}</td></tr>` : ""}
+${t.discount ? `<tr><td>Discount</td><td class="num">−${money(t.discount)}</td></tr>` : ""}
+<tr class="meb-totalrow"><td>Total</td><td class="num">${money(t.total)}</td></tr></tbody></table>`;
 }
 
-const itemsText = (o: EmailOrder) =>
-  o.items.map((i) => `- ${i.name} ${i.packSize} x ${i.qty}: ${inr(i.price * i.qty)}`).join("\n") + `\nTotal paid: ${inr(total(o))}`;
+/** The same items as plain lines, for one-paragraph emails and previews. */
+export const itemsPlain = (order: EmailOrder) =>
+  order.items.map((i) => `${i.name}${i.packSize ? ` (${i.packSize})` : ""} × ${i.qty} — ${money(i.price * i.qty)}`).join("\n");
 
-export function orderConfirmationEmail(o: EmailOrder, s: Settings) {
-  const label = orderLabel(o.number, s.invoice.numberFormat);
-  const html = layout(
-    s,
-    `Order #${label} confirmed`,
-    `<p style="margin:0 0 12px;font-size:16px">Hi ${esc(o.shipName)},</p>
-<p style="margin:0 0 16px;line-height:1.6">Thank you for your order! We've received your payment and will start packing your order soon.</p>
-${itemsTable(o)}
-<p style="margin:20px 0 4px;font-weight:bold">Delivering to</p>
-<p style="margin:0;line-height:1.6">${esc(o.shipName)} · ${esc(o.shipPhone)}<br>${esc(o.address)}</p>
-<p style="margin:16px 0 0;font-size:13px;color:#6f7469">Payment: ${esc(paymentLine(o))}</p>`,
-  );
-  const text = `Hi ${o.shipName},\n\nThank you for your order #${label}! We've received your payment and will start packing soon.\n\n${itemsText(o)}\n\nDelivering to: ${o.shipName}, ${o.shipPhone}, ${o.address}\nPayment: ${paymentLine(o)}\n\n${s.store.name}`;
-  return { subject: `Order #${label} confirmed — ${s.store.name}`, html, text };
+const paymentLine = (order: EmailOrder) => {
+  const method = order.method || "Payment";
+  switch (order.paymentMode) {
+    case "pending":
+      return "Payment pending";
+    case "cod":
+      return "Cash on delivery";
+    case "paid":
+      return `Paid via ${method}`;
+    case "advance":
+      return `Advance ${money(order.amountPaid ?? 0)} received via ${method}`;
+    default:
+      break;
+  }
+  if (!order.paymentId || isTestPayment(order.paymentId)) return `${method} · test payment (no money was charged)`;
+  return `${method} · ${order.paymentId}`;
+};
+
+const deliveryAddress = (order: EmailOrder) =>
+  [esc(order.shipName), esc(order.shipPhone)].filter(Boolean).join(" · ") +
+  (order.address ? `<br>${esc(order.address).replace(/\r?\n/g, "<br>")}` : "");
+
+const trackingLine = (order: EmailOrder) => {
+  const parts = [order.transporter, order.trackingNumber].filter(Boolean).map((p) => esc(String(p)));
+  const label = parts.length ? parts.join(" · ") : "Our courier partner will share tracking details shortly.";
+  return order.trackingUrl ? `${label} — <a href="${esc(order.trackingUrl)}" style="color:#1b3d2a">track your parcel</a>` : label;
+};
+
+/** A quoted grey block for free text (order notes, quotes, enquiry messages). */
+const quoteBlock = (text: string) =>
+  text.trim()
+    ? `<p class="meb-p" style="background:#fbf9f3;border-left:3px solid #d9a441;padding:10px 14px">${esc(text.trim()).replace(/\r?\n/g, "<br>")}</p>`
+    : "";
+
+
+/* ------------------------------------------------------ database rows → variables */
+
+/** Every variable an order email can use. Callers add their own extras on top. */
+export function orderVars(order: EmailOrder, settings: Settings): Record<string, string> {
+  const t = orderTotals(order);
+  const paid = paidAmount(order);
+  const label = orderNumberOf(order, settings);
+  return {
+    customer_name: order.shipName || "there",
+    customer_email: order.email,
+    customer_phone: order.shipPhone,
+    customer_contact: [order.shipName, order.email, order.shipPhone].filter(Boolean).join(" · "),
+    business_name: order.businessName || "",
+    gst_number: order.gstNumber || "",
+    tax_line: settings.store.gstin ? `Prices include GST · GSTIN ${settings.store.gstin}` : "",
+    order_number: label,
+    invoice_number: invoiceNumber(label),
+    order_date: order.placedAt ? fmtDateYear(order.placedAt) : "",
+    order_status: order.status ?? "",
+    order_total: money(t.total),
+    order_subtotal: money(t.subtotal),
+    order_discount: t.discount ? money(t.discount) : "",
+    delivery_charge: t.deliveryCharge ? money(t.deliveryCharge) : "",
+    amount_paid: money(paid),
+    balance_due: money((order.refunded ?? 0) > 0 ? 0 : Math.max(0, t.total - paid)),
+    order_items_plain: itemsPlain(order),
+    items_table: itemsTable(order),
+    delivery_address: deliveryAddress(order),
+    payment_line: paymentLine(order),
+    tracking_line: trackingLine(order),
+    cancel_reason: order.cancelReason?.trim() || "",
+    cancel_reason_sentence: order.cancelReason?.trim() ? ` (${order.cancelReason.trim().toLowerCase()})` : "",
+    invoice_url: invoiceLink(order.number),
+    review_url: `${siteUrl()}/reviews`,
+    order_note: quoteBlock(order.note ?? ""),
+  };
 }
 
-export function adminNewOrderEmail(o: EmailOrder, s: Settings) {
-  const label = orderLabel(o.number, s.invoice.numberFormat);
-  const html = layout(
-    s,
-    `New order #${label}`,
-    `<p style="margin:0 0 16px;font-size:16px"><b>New paid order #${esc(label)}</b> — ${inr(total(o))}</p>
-${itemsTable(o)}
-<p style="margin:20px 0 4px;font-weight:bold">Customer</p>
-<p style="margin:0;line-height:1.6">${esc(o.shipName)} · ${esc(o.shipPhone)} · ${esc(o.email)}<br>${esc(o.address)}</p>
-<p style="margin:16px 0 0;font-size:13px;color:#6f7469">Payment: ${esc(paymentLine(o))}. Open Admin → Orders to pack it.</p>`,
-  );
-  const text = `New paid order #${label} — ${inr(total(o))}\n\n${itemsText(o)}\n\nCustomer: ${o.shipName}, ${o.shipPhone}, ${o.email}\n${o.address}\nPayment: ${paymentLine(o)}`;
-  return { subject: `New order #${label} · ${inr(total(o))}`, html, text };
+/** Extra variables for the refund email — the amount, the reason and the running total. */
+export function refundVars(order: EmailOrder, amount: number, reason: string, refundedTotal: number): Record<string, string> {
+  const t = orderTotals(order);
+  const paid = paidAmount(order);
+  return {
+    refund_amount: money(amount),
+    refund_reason: reason.trim(),
+    refund_reason_block: quoteBlock(reason),
+    refund_total: money(refundedTotal),
+    order_total: money(t.total),
+    amount_paid: money(paid),
+    balance_due: money(refundedTotal > 0 ? 0 : Math.max(0, t.total - paid)),
+  };
 }
 
-/** Sent to the admins after a purchase leaves products at or below the low-stock level. */
-export function lowStockEmail(products: { name: string; packSize: string; stock: number }[], orderNumber: number, s: Settings) {
-  const label = orderLabel(orderNumber, s.invoice.numberFormat);
-  const line = (p: { name: string; packSize: string; stock: number }) =>
-    `${p.name}${p.packSize ? ` ${p.packSize}` : ""}: ${p.stock <= 0 ? "out of stock" : `${p.stock} left`}`;
+/** The cart table used by the abandoned-cart reminder (raw HTML, `{{{cart_items_table}}}`). */
+export function cartTable(items: EmailLine[]): string {
+  const rows = items
+    .map(
+      (i) =>
+        `<tr><td>${esc(i.name)}${i.packSize ? `<br><span class="meb-muted">${esc(i.packSize)} × ${i.qty}</span>` : ` <span class="meb-muted">× ${i.qty}</span>`}</td><td class="num">${money(i.price * i.qty)}</td></tr>`,
+    )
+    .join("");
+  const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  return `<table class="meb-table" role="presentation" cellpadding="0" cellspacing="0"><thead><tr><th>In your cart</th><th class="num">Amount</th></tr></thead><tbody>${rows}<tr class="meb-totalrow"><td>Cart total</td><td class="num">${money(subtotal)}</td></tr></tbody></table>`;
+}
+
+/** Variables for the abandoned-cart reminder. */
+export function cartVars(items: EmailLine[], name: string): Record<string, string> {
+  const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  return {
+    customer_name: name || "there",
+    cart_items_table: cartTable(items),
+    cart_total: money(subtotal),
+    resume_cart_url: `${siteUrl()}/shop`,
+  };
+}
+
+/** Variables for the low-stock alert (store only). */
+export function lowStockVars(products: { name: string; packSize: string; stock: number }[], orderNumber: string) {
   const rows = products
-    .map((p) => `<tr><td style="padding:8px 0;border-bottom:1px solid #efe9da">${esc(p.name)} ${esc(p.packSize)}</td><td style="padding:8px 0;border-bottom:1px solid #efe9da;text-align:right;font-weight:bold;color:${p.stock <= 0 ? "#b8332b" : "#9a5a12"}">${p.stock <= 0 ? "Out of stock" : `${p.stock} left`}</td></tr>`)
+    .map(
+      (p) =>
+        `<tr><td>${esc(p.name)}${p.packSize ? `<br><span class="meb-muted">${esc(p.packSize)}</span>` : ""}</td><td class="num" style="color:${p.stock <= 0 ? "#b8332b" : "#9a5a12"};font-weight:600">${p.stock <= 0 ? "Out of stock" : `${p.stock} left`}</td></tr>`,
+    )
     .join("");
-  const html = layout(
-    s,
-    "Low stock",
-    `<p style="margin:0 0 16px;line-height:1.6">Order <b>#${esc(label)}</b> just reduced your stock. These products are running low:</p>
-<table style="width:100%;border-collapse:collapse;font-size:14px">${rows}</table>
-<p style="margin:16px 0 0;font-size:13px;color:#6f7469">Open Admin → Products &amp; Stock and use “Update stock” when the new batch is packed.</p>`,
-  );
-  const text = `Order #${label} just reduced your stock. Running low:\n\n${products.map((p) => `- ${line(p)}`).join("\n")}\n\nUpdate it in Admin → Products & Stock.`;
-  const out = products.some((p) => p.stock <= 0);
-  return { subject: `${out ? "Out of stock" : "Low stock"}: ${products.map((p) => p.name).join(", ")}`, html, text };
+  return {
+    order_number: orderNumber,
+    low_stock_table: `<table class="meb-table" role="presentation" cellpadding="0" cellspacing="0"><thead><tr><th>Product</th><th class="num">Left</th></tr></thead><tbody>${rows}</tbody></table>`,
+    low_stock_names: products.map((p) => `${p.name}${p.packSize ? ` (${p.packSize})` : ""} — ${p.stock <= 0 ? "out of stock" : `${p.stock} left`}`).join(", "),
+  };
 }
 
-export function deliveredEmail(o: EmailOrder, s: Settings) {
-  const label = orderLabel(o.number, s.invoice.numberFormat);
-  const html = layout(
-    s,
-    `Order #${label} delivered`,
-    `<p style="margin:0 0 12px;font-size:16px">Hi ${esc(o.shipName)},</p>
-<p style="margin:0 0 16px;line-height:1.6">Your order <b>#${esc(label)}</b> has been delivered. We hope you enjoy it!</p>
-${itemsTable(o)}
-<p style="margin:16px 0 0;line-height:1.6">If anything is damaged or incorrect, just reply to this email within 48 hours of delivery.</p>`,
-  );
-  const text = `Hi ${o.shipName},\n\nYour order #${label} has been delivered. We hope you enjoy it!\n\n${itemsText(o)}\n\nIf anything is damaged or incorrect, reply within 48 hours of delivery.\n\n${s.store.name}`;
-  return { subject: `Order #${label} delivered — ${s.store.name}`, html, text };
+/** Variables for the two enquiry emails. */
+export function enquiryVars(input: {
+  number: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  products: string;
+  message?: string;
+  reply?: string;
+}) {
+  return {
+    customer_name: input.name || "there",
+    customer_contact: [input.name, input.email, input.phone].filter(Boolean).join(" · "),
+    order_number: input.number,
+    enquiry_products: input.products,
+    enquiry_message_block: quoteBlock(input.message ?? ""),
+    quote_block: quoteBlock(input.reply ?? ""),
+  };
 }
+
+/* ---------------------------------------------------------------- sending */
+
+export interface TemplateSend {
+  key: EmailTemplateKey;
+  to: string;
+  name?: string;
+  vars: Record<string, string>;
+  /** Order / enquiry number. Turns the send into an at-most-once email (see `notify.ts`). */
+  ref?: string;
+  /** Admin-initiated sends ignore the template's on/off switch. */
+  force?: boolean;
+}
+
+/**
+ * Renders one saved template and sends it. Automated emails pass a `ref` so a retried webhook or a
+ * repeated cron run can't send the same email twice; button presses in the admin panel don't.
+ */
+export async function sendTemplate(settings: Settings, message: TemplateSend): Promise<SendResult> {
+  const template = settings.email.templates[message.key];
+  if (!message.force && template && !template.enabled) {
+    return { ok: false, skipped: true, error: "This email is switched off in Admin → Settings." };
+  }
+  const { subject, html } = buildEmail(settings, message.key, message.vars);
+  const base = { to: message.to, name: message.name, subject, html };
+  return message.ref ? sendLoggedEmail(settings, { ...base, kind: message.key, ref: message.ref }) : sendEmail(settings, base);
+}
+
+/** Same as `sendTemplate`, but for a list (the store plus the owner) — EmailJS takes one recipient. */
+export async function sendTemplateToMany(settings: Settings, message: TemplateSend, recipients: string[]) {
+  const list = Array.from(new Set(recipients.map((r) => r.trim().toLowerCase()).filter(Boolean)));
+  let last: SendResult = { ok: false, skipped: true, error: "No recipients." };
+  for (const to of list) last = await sendTemplate(settings, { ...message, to });
+  return last;
+}
+
+/** One order email, with the variables already filled in. */
+export function sendOrderEmail(
+  settings: Settings,
+  key: EmailTemplateKey,
+  order: EmailOrder,
+  opts: { to?: string; ref?: string; force?: boolean; vars?: Record<string, string> } = {},
+) {
+  return sendTemplate(settings, {
+    key,
+    to: opts.to || order.email,
+    name: order.shipName,
+    // Manual sends (opts.to set by an admin) skip de-duplication so a second copy really goes out.
+    ref: opts.ref ?? `${order.number}:${key}`,
+    force: opts.force,
+    vars: { ...orderVars(order, settings), ...opts.vars },
+  });
+}
+

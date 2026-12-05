@@ -5,6 +5,8 @@ import { signIn, updatePassword } from "@/services/auth";
 import { fmtDate } from "@/lib/admin/format";
 import { useAdminData } from "@/lib/admin/store";
 import type { Invite, Settings } from "@/lib/admin/types";
+import EmailSettingsCard from "../EmailSettingsCard";
+import EmailLogCard from "../EmailLogCard";
 import { Badge, MaskedInput, Modal, ToggleRow, Topbar } from "../ui";
 
 const clone = (s: Settings): Settings => JSON.parse(JSON.stringify(s));
@@ -16,17 +18,31 @@ export default function SettingsScreen() {
   const [invite, setInvite] = useState(false);
   const [link, setLink] = useState<{ email: string; url: string } | null>(null);
   const [pwd, setPwd] = useState(false);
+  /** Saved secrets the admin asked to wipe; sent as `clearSecrets` with the next save. */
+  const [cleared, setCleared] = useState<string[]>([]);
   const logoRef = useRef<HTMLInputElement>(null);
 
   const isOwner = data.me.role === "owner";
-  const dirty = JSON.stringify(draft) !== JSON.stringify(data.settings);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(data.settings) || cleared.length > 0;
 
   const upd = <K extends keyof Settings>(key: K, patch: Partial<Settings[K]>) =>
     setDraft((d) => ({ ...d, [key]: { ...(d[key] as object), ...patch } }));
 
+  const clearSecret = (key: string) => setCleared((c) => (c.includes(key) ? c : [...c, key]));
+
   const save = async () => {
     setSaving(true);
-    await mutate("/api/admin/settings", "PUT", draft, "Settings saved.");
+    const res = await mutate("/api/admin/settings", "PUT", { ...draft, clearSecrets: cleared }, "Settings saved.");
+    if (res.ok) {
+      setCleared([]);
+      // The server never echoes secrets back, so clear them from the draft too — otherwise the form would
+      // look dirty forever and the save button would stay lit.
+      setDraft((d) => ({
+        ...d,
+        razorpay: { ...d.razorpay, keySecret: "", webhookSecret: "" },
+        email: { ...d.email, emailjs: { ...d.email.emailjs, privateKey: "" } },
+      }));
+    }
     setSaving(false);
   };
 
@@ -79,9 +95,78 @@ export default function SettingsScreen() {
           <ToggleRow label="Cards" checked={rz.cards} onChange={(v) => upd("razorpay", { cards: v })} />
           <ToggleRow label="NetBanking" checked={rz.netbanking} onChange={(v) => upd("razorpay", { netbanking: v })} />
           <ToggleRow label="Cash on delivery" checked={rz.cod} onChange={(v) => upd("razorpay", { cod: v })} />
+          <p className="adm-muted" style={{ margin: "-4px 0 10px", fontSize: 12, lineHeight: 1.5 }}>
+            Adds a “Cash on delivery” choice at checkout. Those orders arrive unpaid (Payment pending) — mark
+            them Paid from Orders once you have the cash.
+          </p>
           <div style={{ borderTop: "1px solid var(--line-soft)", paddingTop: 10 }}>
             <label className="adm-fl" htmlFor="rz-acct">Payout account</label>
             <input id="rz-acct" className="adm-in" placeholder="e.g. HDFC •••• 4821" value={rz.payoutAccount} onChange={(e) => upd("razorpay", { payoutAccount: e.target.value })} />
+          </div>
+          <div style={{ borderTop: "1px solid var(--line-soft)", marginTop: 10, paddingTop: 10 }}>
+            <ToggleRow label="Take real payments with Razorpay" checked={rz.enabled} onChange={(v) => upd("razorpay", { enabled: v })} />
+            <p className="adm-muted" style={{ margin: "2px 0 10px", fontSize: 12, lineHeight: 1.5 }}>
+              Off = the website checkout is simulated for testing. On = customers pay through Razorpay
+              and the money lands in the account above.
+            </p>
+            <div className="adm-fg">
+              <label className="adm-fl" htmlFor="rz-key">Key ID</label>
+              <input id="rz-key" className="adm-in" placeholder="rzp_live_xxxxxxxxxxxx" value={rz.keyId} onChange={(e) => upd("razorpay", { keyId: e.target.value })} />
+            </div>
+            <div className="adm-fg">
+              <label className="adm-fl" htmlFor="rz-secret">Key secret {rz.hasKeySecret && <span className="adm-muted">· saved</span>}</label>
+              <input
+                id="rz-secret"
+                className="adm-in"
+                type="password"
+                autoComplete="off"
+                placeholder={rz.hasKeySecret ? "Saved — type a new secret to replace it" : "Key secret (kept on the server)"}
+                value={rz.keySecret}
+                onChange={(e) => upd("razorpay", { keySecret: e.target.value, hasKeySecret: e.target.value ? true : rz.hasKeySecret })}
+              />
+              {rz.hasKeySecret && (
+                <button
+                  type="button"
+                  className="adm-btn sm"
+                  style={{ marginTop: 8 }}
+                  onClick={() => {
+                    upd("razorpay", { keySecret: "", hasKeySecret: false });
+                    clearSecret("razorpayKeySecret");
+                  }}
+                >
+                  Remove saved secret
+                </button>
+              )}
+            </div>
+            <div className="adm-fg" style={{ marginBottom: 0 }}>
+              <label className="adm-fl" htmlFor="rz-webhook">Webhook secret (optional) {rz.hasWebhookSecret && <span className="adm-muted">· saved</span>}</label>
+              <input
+                id="rz-webhook"
+                className="adm-in"
+                type="password"
+                autoComplete="off"
+                placeholder={rz.hasWebhookSecret ? "Saved — type a new secret to replace it" : "From Razorpay → Webhooks"}
+                value={rz.webhookSecret}
+                onChange={(e) => upd("razorpay", { webhookSecret: e.target.value, hasWebhookSecret: e.target.value ? true : rz.hasWebhookSecret })}
+              />
+              {rz.hasWebhookSecret && (
+                <button
+                  type="button"
+                  className="adm-btn sm"
+                  style={{ marginTop: 8 }}
+                  onClick={() => {
+                    upd("razorpay", { webhookSecret: "", hasWebhookSecret: false });
+                    clearSecret("razorpayWebhookSecret");
+                  }}
+                >
+                  Remove saved secret
+                </button>
+              )}
+            </div>
+            <div className="adm-note" style={{ marginTop: 10 }}>
+              Both keys come from Razorpay → Account &amp; Settings → API keys. The secret never leaves the
+              server: it signs each payment so a customer can&apos;t edit the amount.
+            </div>
           </div>
         </section>
 
@@ -90,8 +175,18 @@ export default function SettingsScreen() {
           <ToggleRow label="Email me on every new order" checked={n.newOrder} onChange={(v) => upd("notifications", { newOrder: v })} />
           <ToggleRow label="Low-stock alerts (≤ 10 units)" checked={n.lowStock} onChange={(v) => upd("notifications", { lowStock: v })} />
           <ToggleRow label="Order confirmation & delivery emails to customer" checked={n.orderEmail} onChange={(v) => upd("notifications", { orderEmail: v })} />
+          <ToggleRow label="Review reminder after delivery" checked={n.reviewReminder} onChange={(v) => upd("notifications", { reviewReminder: v })} />
+          <ToggleRow label="Abandoned cart reminder" checked={n.abandonedCart} onChange={(v) => upd("notifications", { abandonedCart: v })} />
           <ToggleRow label="WhatsApp updates to customer" checked={n.whatsapp} onChange={(v) => upd("notifications", { whatsapp: v })} />
+          <div className="adm-note">
+            These switches choose which emails go out; the EmailJS card below holds the keys and the
+            wording. Reminders also need their spot in the schedule — see README → Email automation.
+          </div>
         </section>
+
+        <EmailSettingsCard draft={draft} upd={upd} onClearSecret={clearSecret} />
+
+        <EmailLogCard />
 
         <section className="adm-card">
           <div className="adm-card-h"><h2>Invoice &amp; branding</h2></div>

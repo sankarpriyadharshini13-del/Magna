@@ -1,0 +1,98 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { cartVars, sendTemplate, type EmailLine } from "./email";
+import { loadSettings } from "./orders";
+
+/**
+ * ABANDONED CARTS.
+ *
+ * The cart itself lives in the browser (localStorage), so the only way to email about it is to keep a
+ * copy server-side. `CartContext` posts a snapshot whenever a signed-in customer's cart changes
+ * (`/api/cart/track`); a cron job then mails whoever left items behind and never checked out.
+ *
+ * One row per customer (`user_id` is the primary key), so the snapshot is small and the reminder can
+ * only fire once per abandoned cart (`reminded_at`).
+ */
+
+export interface CartSnapshot {
+  user_id: string;
+  email: string | null;
+  name: string | null;
+  items: EmailLine[];
+  subtotal: number;
+  updated_at: string;
+  reminded_at: string | null;
+}
+
+/** Stores (or clears) the signed-in customer's cart. Fail-soft: tracking must never break the shop. */
+export async function saveCartSnapshot(client: SupabaseClient, userId: string, email: string, name: string, items: EmailLine[]) {
+  try {
+    if (!items.length) {
+      await client.from("cart_snapshots").delete().eq("user_id", userId);
+      return;
+    }
+    const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+    await client
+      .from("cart_snapshots")
+      .upsert(
+        {
+          user_id: userId,
+          email: email.toLowerCase(),
+          name,
+          items,
+          subtotal,
+          updated_at: new Date().toISOString(),
+          // A changed cart is a fresh abandonment: allow a future reminder again.
+          reminded_at: null,
+        },
+        { onConflict: "user_id" },
+      );
+  } catch (e) {
+    console.warn("[cart] snapshot failed", (e as Error).message);
+  }
+}
+
+/**
+ * Emails every cart that has been sitting untouched for `settings.email.abandonedCartHours` hours.
+ * Returns how many reminders went out; already-reminded carts are skipped, and an order placed in the
+ * meantime simply removed the snapshot.
+ */
+export async function notifyAbandonedCarts(client: SupabaseClient, limit = 25) {
+  try {
+    const settings = await loadSettings(client);
+    if (!settings.notifications.abandonedCart) return { sent: 0, switchedOff: true };
+    const hours = Math.max(1, Math.min(72, settings.email.abandonedCartHours));
+    const cutoff = new Date(Date.now() - hours * 3_600_000).toISOString();
+    const { data, error } = await client
+      .from("cart_snapshots")
+      .select("user_id,email,name,items,subtotal,updated_at,reminded_at")
+      .is("reminded_at", null)
+      .lte("updated_at", cutoff)
+      .order("updated_at", { ascending: true })
+      .limit(limit);
+    // A missing migration just means nothing to do.
+    if (error) return { sent: 0, skipped: true, error: error.message };
+    const carts = (data ?? []) as CartSnapshot[];
+    let sent = 0;
+    for (const cart of carts) {
+      if (!cart.email) continue;
+      const items = Array.isArray(cart.items) ? cart.items : [];
+      if (!items.length) continue;
+      const result = await sendTemplate(settings, {
+        key: "abandonedCart",
+        to: cart.email,
+        name: cart.name ?? undefined,
+        vars: cartVars(items, cart.name ?? ""),
+        // One reminder per cart snapshot: the reference changes whenever the cart changes.
+        ref: `${cart.user_id}:${cart.updated_at}`,
+      });
+      if (!result.ok && !result.skipped) continue;
+      await client.from("cart_snapshots").update({ reminded_at: new Date().toISOString() }).eq("user_id", cart.user_id);
+      if (result.ok && !result.skipped) sent += 1;
+    }
+    return { sent, considered: carts.length };
+  } catch (e) {
+    console.error("[cart] abandoned-cart reminders failed", (e as Error).message);
+    return { sent: 0, error: (e as Error).message };
+  }
+}

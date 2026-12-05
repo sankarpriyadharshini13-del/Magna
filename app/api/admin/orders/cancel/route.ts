@@ -1,5 +1,6 @@
 import { HttpError, dbError, handle, json, readJson } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/guard";
+import { notifyOrderStatus } from "@/lib/server/orders";
 
 export const dynamic = "force-dynamic";
 
@@ -7,6 +8,7 @@ export const dynamic = "force-dynamic";
  * Cancels New or Packed orders. The stock they held goes back to the shop, the status becomes
  * "Cancelled" (shown on the customer's My orders page) and a "Cancelled" update is logged on the
  * timeline. The admin can optionally say why — the reason is shown to the customer too.
+ * The customer is emailed as well (Admin → Settings → Emails → Cancelled).
  * Delivered orders are skipped; refunds stay in Payments & Refunds.
  */
 export const POST = handle(async (req) => {
@@ -24,5 +26,6 @@ export const POST = handle(async (req) => {
   const { data, error } = await client.rpc("admin_cancel_orders", { p_numbers: unique, p_reason: reason });
   if (error) throw dbError(error);
   const cancelled = ((data ?? []) as (number | string)[]).map(Number);
+  if (cancelled.length) await notifyOrderStatus(client, cancelled, "cancelled");
   return json({ cancelled: cancelled.length, skipped: unique.length - cancelled.length });
 });

@@ -1,5 +1,6 @@
 import { HttpError, dbError, handle, json, readJson } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/guard";
+import { notifyOrderStatus } from "@/lib/server/orders";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ export const POST = handle(async (req) => {
       .from("order_events")
       .insert(dispatched.map((n) => ({ order_number: n, label: "Dispatched", note: "Handed to the courier" })));
     if (evErr) throw dbError(evErr);
+    await notifyOrderStatus(client, dispatched, "dispatched");
   }
   return json({ dispatched: dispatched.length, skipped: numbers.length - dispatched.length });
 });

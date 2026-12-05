@@ -1,5 +1,6 @@
 import { HttpError, handle, json, readJson } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/guard";
+import { loadEmailOrder, notifyOrderUpdated, orderFingerprint } from "@/lib/server/orders";
 
 export const dynamic = "force-dynamic";
 
@@ -7,12 +8,14 @@ export const dynamic = "force-dynamic";
  * Updates the delivery options for an order:
  *  - delivery_charge: 0 = free delivery, otherwise the amount kept in the order total.
  *  - show_delivery_charge: whether Distributor / Export invoices print the charge as its own line.
- * Used by the Orders page (inline charge box and the invoice delivery card).
+ * Used by the Orders page (inline charge box and the invoice delivery card). The customer is emailed
+ * the amended invoice ("Order updated") when the charge actually changes.
  */
 export const PUT = handle<{ params: { number: string } }>(async (req, { params }) => {
   const { client } = await requireAdmin(req);
   const number = Number(params.number);
   if (!Number.isInteger(number) || number <= 0) throw new HttpError(400, "Invalid order number.");
+  const before = orderFingerprint(await loadEmailOrder(client, number));
 
   const body = await readJson(req, 1000);
   const deliveryCharge = Number(body.delivery_charge);
@@ -41,6 +44,7 @@ export const PUT = handle<{ params: { number: string } }>(async (req, { params }
   if (!result.data) throw new HttpError(404, "Order not found.");
 
   const row = result.data as { number: number; delivery_charge: number; show_delivery_charge?: boolean };
+  await notifyOrderUpdated(client, number, before);
   return json({
     number: Number(row.number),
     delivery_charge: Number(row.delivery_charge),

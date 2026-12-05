@@ -195,6 +195,72 @@ export interface NotificationPrefs {
   lowStock: boolean;
   orderEmail: boolean;
   whatsapp: boolean;
+  /** Ask customers to rate their products a few days after delivery. */
+  reviewReminder: boolean;
+  /** Remind signed-in customers whose cart has been sitting untouched. */
+  abandonedCart: boolean;
+}
+
+/**
+ * Every email the shop can send. The subject + message of each one is editable in Admin → Settings.
+ * Adding a key here and a matching row in `EMAIL_TEMPLATE_DEFS` is all it takes for a new email to
+ * appear in the Settings editor and be saved/rendered — nothing else is hard-coded.
+ */
+export type EmailTemplateKey =
+  | "welcome"
+  | "orderPlaced"
+  | "invoice"
+  | "orderUpdated"
+  | "adminNewOrder"
+  | "packed"
+  | "dispatched"
+  | "delivered"
+  | "cancelled"
+  | "refunded"
+  | "enquiryReceived"
+  | "adminEnquiry"
+  | "enquiryApproved"
+  | "reviewReminder"
+  | "lowStock"
+  | "abandonedCart";
+
+export interface EmailTemplate {
+  enabled: boolean;
+  subject: string;
+  /**
+   * The message as the admin typed it — plain text, no HTML. A blank line starts a new paragraph and
+   * single line breaks are kept. `{{variables}}` are filled in when the email is sent.
+   */
+  text: string;
+  /**
+   * Legacy: bodies saved by an older version of the panel were HTML. Read only — it is converted to
+   * `text` when the settings are loaded, and never written back.
+   */
+  html?: string;
+}
+
+export interface EmailJsSettings {
+  serviceId: string;
+  templateId: string;
+  /** EmailJS "public key" (user_id). Safe to show. */
+  publicKey: string;
+  /** EmailJS "private key" (accessToken). Never sent to the browser. */
+  privateKey: string;
+  /** True when a private key is saved — drives the "saved" placeholder. */
+  hasPrivateKey: boolean;
+  /** Name the recipient sees as the sender (set in the EmailJS template as {{from_name}}). */
+  fromName: string;
+}
+
+export interface EmailSettings {
+  /** Master switch: off = no automated email at all. */
+  enabled: boolean;
+  emailjs: EmailJsSettings;
+  /** Days after delivery before the review reminder goes out. */
+  reviewReminderDays: number;
+  /** Hours of inactivity before an abandoned-cart reminder goes out. */
+  abandonedCartHours: number;
+  templates: Record<EmailTemplateKey, EmailTemplate>;
 }
 
 export interface Settings {
@@ -216,6 +282,17 @@ export interface Settings {
     netbanking: boolean;
     cod: boolean;
     payoutAccount: string;
+    /** Take real payments on the website. Off = the simulated test checkout. */
+    enabled: boolean;
+    /** Public key id handed to the browser checkout. */
+    keyId: string;
+    /** Secret key. Never sent to the browser. */
+    keySecret: string;
+    /** Webhook signing secret. Never sent to the browser. */
+    webhookSecret: string;
+    /** True when a secret is saved — drives the "saved" placeholder. */
+    hasKeySecret: boolean;
+    hasWebhookSecret: boolean;
   };
   notifications: NotificationPrefs;
   invoice: {
@@ -223,6 +300,7 @@ export interface Settings {
     numberFormat: string;
     logo: string | null;
   };
+  email: EmailSettings;
 }
 
 export interface Review {

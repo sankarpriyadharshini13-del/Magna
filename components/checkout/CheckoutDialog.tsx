@@ -85,10 +85,12 @@ export default function CheckoutDialog() {
   const [stage, setStage] = useState<Stage>("form");
   const [error, setError] = useState("");
   const [unavailable, setUnavailable] = useState(false);
+  const [codEnabled, setCodEnabled] = useState(false);
+  const [howToPay, setHowToPay] = useState<"online" | "cod">("online");
   const [provider, setProvider] = useState<"dummy" | "razorpay" | null>(null);
   const [dummyOrder, setDummyOrder] = useState<{ orderId: string; amount: number } | null>(null);
   const [dummyMethod, setDummyMethod] = useState<DummyMethod>("UPI");
-  const [placed, setPlaced] = useState<{ number: number; label: string; email: string } | null>(null);
+  const [placed, setPlaced] = useState<{ number: number; label: string; email: string; cod?: boolean; due?: number } | null>(null);
   const firstField = useRef<HTMLInputElement>(null);
 
   const onCityFound = useCallback((city: string) => {
@@ -147,12 +149,16 @@ export default function CheckoutDialog() {
     if (isOpen) {
       setError("");
       if (stage !== "done") setStage("form");
-      // Which payment step is active (test-mode simulation or Razorpay) and whether ordering is available.
+      // Which payment step is active (test-mode simulation or Razorpay), whether ordering is available
+      // and whether the shop also takes cash on delivery.
       fetch("/api/checkout/config", { cache: "no-store" })
         .then((r) => r.json())
         .then((c) => {
           setProvider(c.provider === "razorpay" ? "razorpay" : "dummy");
           setUnavailable(!c.ready);
+          setCodEnabled(!!c.cod);
+          // Nothing can be paid online: cash on delivery is the only way through.
+          if (!c.ready && c.cod) setHowToPay("cod");
         })
         .catch(() => setProvider("dummy"));
     }
@@ -189,12 +195,20 @@ export default function CheckoutDialog() {
     } catch {
       /* ignore */
     }
-    const created = await authed("/api/checkout/order", { ...d, country: country.name.trim() || "India", items: lines.map((l) => ({ productId: l.product.id, quantity: l.quantity, packSize: l.packSize })) });
+    const created = await authed("/api/checkout/order", { ...d, paymentMethod: howToPay, country: country.name.trim() || "India", items: lines.map((l) => ({ productId: l.product.id, quantity: l.quantity, packSize: l.packSize })) });
     if (!created.ok) {
       setStage("form");
       if (created.json?.code === "payments_not_configured") setUnavailable(true);
       setError(created.json?.error ?? "We couldn't start the payment. Please try again.");
       refresh();
+      return;
+    }
+    // Cash on delivery: the order is already placed, there is nothing to pay in the browser.
+    if (created.json.provider === "cod") {
+      clear();
+      refresh();
+      setPlaced({ number: created.json.orderNumber, label: created.json.label, email: user.email, cod: true, due: created.json.amount });
+      setStage("done");
       return;
     }
     if (created.json.provider === "dummy") {
@@ -285,17 +299,23 @@ export default function CheckoutDialog() {
               <button type="button" className="text-ink/55 underline underline-offset-2 hover:text-clay disabled:opacity-50" disabled={busy} onClick={() => { setStage("form"); setDummyOrder(null); }}>Back to details</button>
             </div>
           </>
-        ) : unavailable ? (
+        ) : unavailable && !codEnabled ? (
           <button type="button" className="btn-secondary mt-4 w-full" onClick={() => startCheckout(lines.map((l) => ({ productId: l.product.id, quantity: l.quantity, packSize: l.packSize })), user, getById)}>
             Order by email instead
           </button>
         ) : (
           <button type="button" className="btn-primary mt-4 w-full disabled:opacity-60" disabled={busy || hasUnpriced} onClick={pay}>
-            {stage === "verifying" ? "Confirming payment…" : stage === "paying" ? "Opening secure payment…" : `Pay ${formatInr(subtotal)} securely`}
+            {stage === "verifying"
+              ? howToPay === "cod" ? "Placing your order…" : "Confirming payment…"
+              : stage === "paying"
+                ? howToPay === "cod" ? "Placing your order…" : "Opening secure payment…"
+                : howToPay === "cod" ? `Place order · pay ${formatInr(subtotal)} on delivery` : `Pay ${formatInr(subtotal)} securely`}
           </button>
         )}
         <p className="mt-2 text-center text-xs text-ink/50">
-          {provider === "razorpay" ? "Payments are processed by Razorpay — UPI, cards and netbanking." : "Test mode — payments are simulated and no money is charged."}
+          {howToPay === "cod"
+            ? "Cash on delivery — pay the delivery partner when your order arrives."
+            : provider === "razorpay" ? "Payments are processed by Razorpay — UPI, cards and netbanking." : "Test mode — payments are simulated and no money is charged."}
         </p>
       </div>
     );
@@ -308,6 +328,9 @@ export default function CheckoutDialog() {
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-leaf/15 text-leaf"><CheckIcon width={26} height={26} /></span>
             <p className="mt-4 font-display text-2xl text-forest">Thank you!</p>
             <p className="mt-1 text-ink/70">Order <b>#{placed.label}</b> is confirmed.</p>
+            {placed.cod && (
+              <p className="mt-1 text-sm font-medium text-forest">Keep {formatInr(placed.due ?? 0)} ready in cash — you pay when it arrives.</p>
+            )}
             <p className="mt-1 text-sm text-ink/60">A confirmation email is on its way to {placed.email}.</p>
           </div>
 
@@ -477,6 +500,29 @@ export default function CheckoutDialog() {
               </div>
             </div>
           </fieldset>
+          {codEnabled && (
+            <fieldset aria-label="How would you like to pay?">
+              <legend className="mb-1.5 text-sm font-semibold text-forest">How would you like to pay?</legend>
+              <div className="space-y-2.5">
+                {!unavailable && (
+                  <label className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition-colors ${howToPay === "online" ? "border-forest bg-white shadow-soft" : "border-leaf/15 bg-white/60 hover:border-forest/40"}`}>
+                    <input type="radio" name="co-pay" value="online" checked={howToPay === "online"} onChange={() => setHowToPay("online")} className="h-4 w-4 accent-forest" />
+                    <span>
+                      <span className="block font-semibold text-forest">Pay now</span>
+                      <span className="block text-xs text-ink/55">{provider === "razorpay" ? "UPI, cards and netbanking — processed by Razorpay" : "Test mode — no money is charged"}</span>
+                    </span>
+                  </label>
+                )}
+                <label className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition-colors ${howToPay === "cod" ? "border-forest bg-white shadow-soft" : "border-leaf/15 bg-white/60 hover:border-forest/40"}`}>
+                  <input type="radio" name="co-pay" value="cod" checked={howToPay === "cod"} onChange={() => setHowToPay("cod")} className="h-4 w-4 accent-forest" />
+                  <span>
+                    <span className="block font-semibold text-forest">Cash on delivery</span>
+                    <span className="block text-xs text-ink/55">Pay {formatInr(subtotal)} when your order arrives</span>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+          )}
           <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
         </form>
         )

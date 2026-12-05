@@ -85,8 +85,9 @@ export function paymentLabel(o: Order): string {
 
 export function paymentView(o: Order, now: Date): PaymentView {
   const amount = orderTotal(o);
-  // Orders added by an admin are paid outside the gateway (cash / UPI to the shop): no fee, no payout wait.
-  const manual = o.source === "admin";
+  // Orders added by an admin and cash-on-delivery orders are paid outside the gateway (cash / UPI to
+  // the shop): no processing fee and no payout wait.
+  const manual = o.source === "admin" || o.paymentMode === "cod";
   const fee = manual ? 0 : Math.round(amount * FEE_RATE);
   const pending = o.payment.status === "pending";
   const payout = pending ? null : manual ? new Date(o.placedAt) : addWorkingDays(new Date(o.placedAt), 2);

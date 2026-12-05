@@ -1,5 +1,6 @@
 import "server-only";
 import { defaultSettings, PRODUCT_COLORS } from "@/lib/admin/defaults";
+import { EMAIL_TEMPLATE_KEYS, htmlToText } from "@/lib/admin/emailTemplates";
 import { titleCase } from "@/lib/format";
 import { TRACKING_STATUSES } from "@/lib/admin/types";
 import { cleanPackSizes, emptyPack } from "@/lib/pack";
@@ -7,6 +8,8 @@ import type { ProductChannel, ProductMedia, ProductPage, ProductPack } from "@/t
 import type {
   AdminProduct,
   Customer,
+  EmailTemplate,
+  EmailTemplateKey,
   Invite,
   Member,
   Order,
@@ -284,12 +287,67 @@ export function mapInvite(r: Row, now = Date.now()): Invite {
 export function mergeSettings(saved: Row | null | undefined): Settings {
   const d = defaultSettings();
   const s = (saved ?? {}) as Partial<Settings>;
+  const razorpay = { ...d.razorpay, ...(s.razorpay ?? {}) };
+  const email = { ...d.email, ...(s.email ?? {}) } as Settings["email"];
+  const emailjs = { ...d.email.emailjs, ...(email.emailjs ?? {}) };
+  // Templates saved one-by-one: a key missing from the row falls back to the shipped default, and a
+  // half-saved template keeps its default subject/body rather than sending an empty email.
+  // Older rows stored HTML in `html`; that is turned into plain text so the editor always has copy it
+  // can show, and the send keeps working after the switch to text bodies.
+  const templates = { ...d.email.templates };
+  const savedTemplates = (email.templates ?? {}) as Partial<Record<EmailTemplateKey, Partial<EmailTemplate>>>;
+  for (const key of EMAIL_TEMPLATE_KEYS) {
+    const t = savedTemplates[key];
+    if (!t) continue;
+    templates[key] = {
+      enabled: t.enabled !== false,
+      subject: (t.subject ?? "").trim() || d.email.templates[key].subject,
+      text: (t.text ?? "").trim() || htmlToText(t.html ?? "") || d.email.templates[key].text,
+    };
+  }
   return {
     store: { ...d.store, ...(s.store ?? {}) },
-    razorpay: { ...d.razorpay, ...(s.razorpay ?? {}) },
+    razorpay: {
+      ...razorpay,
+      hasKeySecret: Boolean(razorpay.keySecret),
+      hasWebhookSecret: Boolean(razorpay.webhookSecret),
+    },
     notifications: { ...d.notifications, ...(s.notifications ?? {}) },
     pages: { ...d.pages, ...(s.pages ?? {}) },
     invoice: { ...d.invoice, ...(s.invoice ?? {}) },
+    email: {
+      ...email,
+      emailjs: { ...emailjs, hasPrivateKey: Boolean(emailjs.privateKey) },
+      reviewReminderDays: Number.isFinite(email.reviewReminderDays) ? email.reviewReminderDays : d.email.reviewReminderDays,
+      abandonedCartHours: Number.isFinite(email.abandonedCartHours) ? email.abandonedCartHours : d.email.abandonedCartHours,
+      templates,
+    },
+  };
+}
+
+/**
+ * Settings as handed to the browser: the secrets (Razorpay key secret, webhook secret, EmailJS
+ * private key) are blanked and replaced by `has*` flags, so the admin panel can say "saved" without
+ * the values ever leaving the server.
+ */
+export function redactSettings(settings: Settings): Settings {
+  return {
+    ...settings,
+    razorpay: {
+      ...settings.razorpay,
+      keySecret: "",
+      webhookSecret: "",
+      hasKeySecret: Boolean(settings.razorpay.keySecret),
+      hasWebhookSecret: Boolean(settings.razorpay.webhookSecret),
+    },
+    email: {
+      ...settings.email,
+      emailjs: {
+        ...settings.email.emailjs,
+        privateKey: "",
+        hasPrivateKey: Boolean(settings.email.emailjs.privateKey),
+      },
+    },
   };
 }
 
@@ -306,6 +364,13 @@ const str = (v: unknown, field: string, max: number, opts: { required?: boolean 
   if (opts.required && !t) throw bad(`${field} is required.`);
   if (t.length > max) throw bad(`${field} must be at most ${max} characters.`);
   return t;
+};
+/** Like `str` but keeps surrounding whitespace and newlines (email template HTML). */
+const rawText = (v: unknown, field: string, max: number) => {
+  if (v === undefined || v === null) return "";
+  if (typeof v !== "string") throw bad(`${field} must be text.`);
+  if (v.length > max) throw bad(`${field} must be at most ${max.toLocaleString("en-IN")} characters.`);
+  return v;
 };
 const int = (v: unknown, field: string, min: number, max: number) => {
   if (typeof v !== "number" || !Number.isInteger(v) || v < min || v > max) {
@@ -509,7 +574,7 @@ export function nextBarcode(existing: (string | null)[]) {
   return String((nums.length ? Math.max(...nums) : 890123450010) + 7);
 }
 
-export function parseSettings(body: Row): Settings {
+export function parseSettings(body: Row, current?: Settings | null): Settings {
   const d = defaultSettings();
   const s = (body.settings ?? body) as Row;
   const store = (s.store ?? {}) as Row;
@@ -517,6 +582,8 @@ export function parseSettings(body: Row): Settings {
   const nt = (s.notifications ?? {}) as Row;
   const pg = (s.pages ?? {}) as Row;
   const iv = (s.invoice ?? {}) as Row;
+  const em = (s.email ?? {}) as Row;
+  const ej = (em.emailjs ?? {}) as Row;
   const email = str(store.email, "Store email", 200, { required: true });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw bad("Enter a valid store email address.");
   const numberFormat = str(iv.numberFormat, "Invoice number format", 20, { required: true });
@@ -528,6 +595,46 @@ export function parseSettings(body: Row): Settings {
     logo = iv.logo;
   }
   const mode = rz.mode === "Test" ? "Test" : "Live";
+
+  // Secrets are never sent back to the browser, so a blank field means "keep what's saved".
+  // `clearSecrets: ["razorpayKeySecret", …]` is the explicit way to wipe one.
+  const cleared = new Set(
+    (Array.isArray(s.clearSecrets) ? s.clearSecrets : []).filter((v: unknown): v is string => typeof v === "string"),
+  );
+  const secret = (value: unknown, field: string, existing: string, clearedKey: string) => {
+    const typed = str(value, field, 200);
+    if (typed) return typed;
+    return cleared.has(clearedKey) ? "" : existing;
+  };
+
+  const keySecret = secret(rz.keySecret, "Razorpay key secret", current?.razorpay.keySecret ?? "", "razorpayKeySecret");
+  const webhookSecret = secret(
+    rz.webhookSecret,
+    "Razorpay webhook secret",
+    current?.razorpay.webhookSecret ?? "",
+    "razorpayWebhookSecret",
+  );
+  const privateKey = secret(ej.privateKey, "EmailJS private key", current?.email.emailjs.privateKey ?? "", "emailjsPrivateKey");
+
+  // Email templates: only keys the client sends are replaced; the typed message keeps its whitespace.
+  const templates = { ...d.email.templates };
+  const savedTemplates = (current?.email.templates ?? d.email.templates) as Record<EmailTemplateKey, EmailTemplate>;
+  for (const key of EMAIL_TEMPLATE_KEYS) {
+    templates[key] = { ...savedTemplates[key] };
+  }
+  const incoming = (em.templates ?? {}) as Row;
+  for (const key of EMAIL_TEMPLATE_KEYS) {
+    const t = incoming[key] as Row | undefined;
+    if (!t || typeof t !== "object") continue;
+    const subject = rawText(t.subject, "Email subject", 200).trim();
+    const text = rawText(t.text, "Email message", 12_000).trim();
+    templates[key] = {
+      enabled: bool(t.enabled, true),
+      subject: subject || d.email.templates[key].subject,
+      text: text || d.email.templates[key].text,
+    };
+  }
+
   return {
     store: {
       name: str(store.name, "Store name", 120, { required: true }),
@@ -545,12 +652,20 @@ export function parseSettings(body: Row): Settings {
       netbanking: bool(rz.netbanking, d.razorpay.netbanking),
       cod: bool(rz.cod, d.razorpay.cod),
       payoutAccount: str(rz.payoutAccount, "Payout account", 60),
+      enabled: bool(rz.enabled, false),
+      keyId: str(rz.keyId, "Razorpay key id", 120),
+      keySecret,
+      webhookSecret,
+      hasKeySecret: Boolean(keySecret),
+      hasWebhookSecret: Boolean(webhookSecret),
     },
     notifications: {
       newOrder: bool(nt.newOrder, true),
       lowStock: bool(nt.lowStock, true),
       orderEmail: bool(nt.orderEmail, true),
       whatsapp: bool(nt.whatsapp, false),
+      reviewReminder: bool(nt.reviewReminder, true),
+      abandonedCart: bool(nt.abandonedCart, true),
     },
     pages: {
       ecommerce: bool(pg.ecommerce, d.pages.ecommerce),
@@ -558,6 +673,20 @@ export function parseSettings(body: Row): Settings {
       export: bool(pg.export, d.pages.export),
     },
     invoice: { footer: str(iv.footer, "Invoice footer", 400), numberFormat, logo },
+    email: {
+      enabled: bool(em.enabled, false),
+      emailjs: {
+        serviceId: str(ej.serviceId, "EmailJS service ID", 120),
+        templateId: str(ej.templateId, "EmailJS template ID", 120),
+        publicKey: str(ej.publicKey, "EmailJS public key", 200),
+        privateKey,
+        hasPrivateKey: Boolean(privateKey),
+        fromName: str(ej.fromName, "Sender name", 120) || d.email.emailjs.fromName,
+      },
+      reviewReminderDays: int(em.reviewReminderDays ?? d.email.reviewReminderDays, "Review reminder days", 1, 90),
+      abandonedCartHours: int(em.abandonedCartHours ?? d.email.abandonedCartHours, "Abandoned cart hours", 1, 720),
+      templates,
+    },
   };
 }
 

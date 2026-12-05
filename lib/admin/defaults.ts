@@ -1,3 +1,4 @@
+import { defaultEmailTemplates } from "./emailTemplates";
 import type { Settings } from "./types";
 
 /** Used until the owner saves Settings for the first time (the row is created on first save). */
@@ -11,13 +12,35 @@ export const defaultSettings = (): Settings => ({
     gstin: "",
     udyam: "",
   },
-  razorpay: { mode: "Live", upi: true, cards: true, netbanking: true, cod: false, payoutAccount: "" },
-  notifications: { newOrder: true, lowStock: true, orderEmail: true, whatsapp: false },
+  razorpay: {
+    mode: "Live",
+    upi: true,
+    cards: true,
+    netbanking: true,
+    cod: false,
+    payoutAccount: "",
+    // Off by default: the site keeps working with the simulated test checkout until the owner
+    // pastes real Razorpay keys and flips this switch in Admin → Settings.
+    enabled: false,
+    keyId: "",
+    keySecret: "",
+    webhookSecret: "",
+    hasKeySecret: false,
+    hasWebhookSecret: false,
+  },
+  notifications: { newOrder: true, lowStock: true, orderEmail: true, whatsapp: false, reviewReminder: true, abandonedCart: true },
   pages: { ecommerce: true, distributors: true, export: true },
   invoice: {
     footer: "Thank you for choosing natural. Questions? hello@magnaecobites.in",
     numberFormat: "MEB-0000",
     logo: null,
+  },
+  email: {
+    enabled: false,
+    emailjs: { serviceId: "", templateId: "", publicKey: "", privateKey: "", hasPrivateKey: false, fromName: "Magna Eco Bites" },
+    reviewReminderDays: 5,
+    abandonedCartHours: 4,
+    templates: defaultEmailTemplates(),
   },
 });
 

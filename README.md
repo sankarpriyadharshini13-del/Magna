@@ -51,6 +51,10 @@ The storefront is built to stay fast on a phone on a slow connection:
 │   ├── shop/                # Shop page
 │   ├── products/[slug]/     # Product detail pages
 │   ├── account/             # User account page
+│   ├── orders/              # My orders (customer)
+│   ├── invoice/[number]/    # Public, token-signed invoice page
+│   ├── admin/               # Admin console (screens, panels)
+│   ├── api/                 # Route handlers: checkout, admin, cron, enquiries…
 │   └── globals.css          # Global styles
 ├── components/
 │   ├── layout/              # Header, Footer, SiteShell
@@ -85,7 +89,20 @@ Copy `.env.example` to `.env.local` and add your Supabase credentials:
 ```env
 NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key   # server only
+NEXT_PUBLIC_SITE_URL=https://your-domain.com      # invoice + email links
 ```
+
+Optional, server-only:
+
+| Variable | Why |
+| --- | --- |
+| `CRON_SECRET` | `Authorization: Bearer …` for `/api/cron/*` (see [Email automation](#email-automation-admin--settings--emails)) |
+| `INVOICE_TOKEN_SECRET` | Signs the public `/invoice/<number>?t=…` links. Falls back to the service-role key |
+| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` / `RAZORPAY_WEBHOOK_SECRET` | Fallback only — keys saved in Admin → Settings → Payments win |
+| `PAYMENT_PROVIDER=razorpay` | Forces real payments on, whatever the admin switch says |
+
+EmailJS keys are **not** environment variables — they live in Admin → Settings → Emails (below).
 
 ### Supabase Setup
 
@@ -151,17 +168,20 @@ nav: [
 
 ### Current
 - ✅ Authentication (Supabase)
-- ✅ Cart management (localStorage)
+- ✅ Cart management (localStorage, with server-side snapshots for abandoned-cart emails)
 - ✅ Contact form (email)
 - ✅ Product catalog
 - ✅ Lazy loading
 - ✅ Responsive design
+- ✅ Online checkout — Razorpay or the labelled test gateway
+- ✅ Order management backend + admin panel
+- ✅ Live stock from the database
+- ✅ Email automation (EmailJS, admin-editable templates)
+- ✅ Public, signed invoice pages
 
 ### To Be Added
-- ⏳ Payment gateway integration
-- ⏳ Order management backend
-- ⏳ Real-time inventory tracking
-- ⏳ Email service integration
+- ⏳ Courier API for automatic tracking
+- ⏳ WhatsApp Business notifications
 
 ## Deployment
 
@@ -228,28 +248,159 @@ Flow: cart → **Place order** → sign in → name, account email (auto-filled)
 location → **payment step** → the order, items and stock deduction are saved in one database
 transaction (`finalize_checkout`) → confirmation email to the customer + new-order email to the
 store/owner. New orders appear in **Admin → Orders** automatically (the panel refreshes every 30 s and
-announces new orders). **Packed → Mark delivered** sends the customer a delivery-confirmation email.
+announces new orders). **Packed → Dispatched → Delivered** each email the customer automatically (see
+[Email automation](#email-automation-admin--settings--emails)), and the Orders panel can re-send any of
+those emails by hand with **Email customer**.
 
-**Payment step — test mode (current default).** `PAYMENT_PROVIDER=dummy` shows a clearly labelled
-simulated payment screen (UPI / card / netbanking, plus "Simulate a failed payment"). Paying creates a
-real order and sends the real emails, but no money moves. Test orders show "Test payment" in the admin
-panel, invoices and emails.
+**Payment step — test mode (current default).** With *Take real payments with Razorpay* switched off,
+checkout shows a clearly labelled simulated payment screen (UPI / card / netbanking, plus "Simulate a
+failed payment"). Paying creates a real order and sends the real emails, but no money moves. Test orders
+show "Test payment" in the admin panel, invoices and emails.
 
-**Real payments later.** Set `PAYMENT_PROVIDER=razorpay` and the Razorpay keys. The server then verifies
-the payment signature, re-checks the payment with Razorpay, and the test endpoint switches itself off.
-Add the webhook (`https://your-site/api/checkout/webhook`, events `payment.captured` and `order.paid`,
-secret in `RAZORPAY_WEBHOOK_SECRET`) so orders are recorded even if a customer closes the tab after paying.
+**Real payments.** Admin → Settings → **Payments** has a *Take real payments with Razorpay* switch plus
+Key ID / Key secret / Webhook secret. Turn it on and paste the keys from Razorpay → Account & Settings →
+API Keys — no redeploy. The secret never leaves the server: it signs each payment, so a customer can't
+edit the amount. (Env vars `RAZORPAY_*` still work as a fallback, and `PAYMENT_PROVIDER=razorpay` forces
+the gateway on.) Add the webhook (`https://your-site/api/checkout/webhook`, events `payment.captured` and
+`order.paid`, secret pasted in the same card) so orders are recorded even if a customer closes the tab
+after paying. Save the keys *before* flipping the switch — with the switch on and keys missing, checkout
+refuses with a 503 rather than giving away free orders.
+
+**Cash on delivery.** Settings → **Payments** also has a *Cash on delivery* switch (off by default). When
+it is on, the payment step offers **Pay now** or **Cash on delivery** — and COD still works when Razorpay
+hasn't been set up yet, so a shop can take orders before the gateway is live. A COD order is saved
+immediately as **"cash on delivery · payment pending"**: nothing is charged online, and the confirmation
+email, invoice and admin panel all show the amount still to collect. When you have the cash, open the
+order in **Admin → Orders → Edit** and set *Payment* to **Fully paid** — that records the money and
+switches the order to Paid (no gateway fee and no payout wait is shown for cash orders).
+
+**Refunds.** **Admin → Payments → Issue refund** (full or partial) sends the money back through
+Razorpay (`POST /payments/{id}/refund`) and then records it, updates the order's payment status and
+emails the customer. Money that never reached Razorpay — cash on delivery, an order added by hand, or a
+test-mode payment — can't be refunded at the gateway, so the panel records it and tells you to hand the
+money back yourself. If Razorpay refuses a refund (for example because it was already issued in the
+Razorpay dashboard), nothing is saved and the gateway's reason is shown instead.
 
 Setup:
-1. Run `supabase/migrations/20261026000000_checkout.sql` in the Supabase SQL editor.
-2. Copy `.env.example` to `.env.local`, fill in `SUPABASE_SERVICE_ROLE_KEY` (required — orders are saved
-   on the server), and optionally `RESEND_API_KEY` + `EMAIL_FROM` for emails; restart the dev server.
+1. Run `supabase/migrations/20261026000000_checkout.sql` and
+   `20261204000000_email_automation_and_carts.sql` in the Supabase SQL editor. Cash on delivery and
+   refunds need no further migration.
+2. Copy `.env.example` to `.env.local` and fill in `SUPABASE_SERVICE_ROLE_KEY` (required — orders are
+   saved on the server); restart the dev server.
+3. Sign in to `/admin` → **Settings** and fill in **Emails** (EmailJS) and **Payments** (Razorpay).
 
 Notes: prices and stock are always taken from the database, never from the browser. Delivery is free
 (the shipping amount is 0). Admin → Settings → Notifications switches the customer emails and the
-new-order email on/off. Without email keys, orders still work and the emails are skipped (logged).
+new-order email on/off. Without EmailJS keys, orders still work and the emails are skipped (logged).
 
-### Reviews and My orders
+### Email automation (Admin → Settings → Emails)
+
+Everything email-related is edited in the admin panel — no redeploy, no environment variables.
+
+**1. Connect EmailJS.** Create a free account at [emailjs.com](https://www.emailjs.com), add an email
+service, then open **Account → Security** and tick *Allow API for non-browser applications* (the server
+sends the mail, so this is required). Paste into Admin → Settings → Emails:
+
+| Field | Where it comes from |
+| --- | --- |
+| Service ID | Email services → your service (`service_…`) |
+| Template ID | Email templates → any template (`template_…`). Its body is replaced by ours, so a blank one is fine |
+| Public key | Account → General (`user_id`) |
+| Private key | Account → Security → *Access Token* — kept on the server, never sent to the browser |
+| Sender name | What the recipient sees as `{{from_name}}` |
+
+Then press **Send a test email**. It goes through the same code path as a real order email, even while
+automation is switched off — so you can prove the keys work before customers see anything. Turning the
+master switch **On** is what lets the shop email people automatically.
+
+**2. Write the copy.** Each email is a row in `lib/admin/emailTemplates.ts` with a default subject and a
+default message written as **plain text** — there is no HTML to edit anywhere in the panel. Pick a
+template in Admin → Settings → Emails, type the subject and the message the way you would write an
+email, then press **Save changes**; the copy is stored in `app_settings.data.email.templates`. A blank
+line starts a new paragraph, single line breaks are kept and web addresses become links. The message is
+wrapped in the store's branded layout (header with the store name, the message, the address footer) when
+it is sent, so every email looks like a normal letter. **Reset to default** brings the original wording
+back.
+
+Adding another email later is a two-line change: add the key to `EmailTemplateKey` in
+`lib/admin/types.ts` and a matching row to `EMAIL_TEMPLATE_DEFS`. The editor, the save/load validation
+(`parseSettings` / `mergeSettings`) and the renderer all read that list, so the new template appears in
+Settings and can be sent with `sendTemplate(settings, { key, … })` — nothing else is hard-coded.
+
+| Template | Goes out when | Main variables |
+| --- | --- | --- |
+| Welcome | A new account is created (or the first sign-in after confirming the address) | `customer_name`, `shop_url` |
+| Order confirmed | A paid/COD order is saved | `order_number`, `items_table`, `invoice_url`, `payment_line` |
+| Invoice for an order | Admin presses **Email invoice** | `invoice_number`, `items_table`, `invoice_url` |
+| Order updated | Admin saves a change to an order (items, prices, address, delivery charge, note) | `order_number`, `items_table`, `order_total` |
+| New order (store alert) | Same moment as Order confirmed, to the store inbox | `order_number`, `order_total`, `customer_contact`, `admin_url` |
+| Order packed | Admin marks it Packed | `order_number`, `order_items_plain` |
+| Order dispatched | Admin marks it Dispatched | `tracking_line`, `delivery_address` |
+| Order delivered | Admin marks it Delivered | `items_table`, `invoice_url`, `review_url` |
+| Order cancelled | Admin cancels an order | `cancel_reason`, `order_number` |
+| Refund processed | Admin records a refund in Payments & Refunds | `refund_amount`, `refund_reason`, `refund_total`, `invoice_url` |
+| Enquiry received | The Business/Distributor/Export form is submitted | `enquiry_products`, `enquiry_message_block` |
+| New enquiry (store alert) | Same moment, to the store inbox | `customer_contact`, `admin_url` |
+| Quote sent | Admin presses **Send quote** on an enquiry | `enquiry_products`, `quote_block`, `items_table`, `invoice_url` |
+| Review reminder | Daily cron, `reviewReminderDays` after delivery | `order_number`, `review_url` |
+| Low stock (store alert) | A sale drops a product to 10 or fewer | `low_stock_table` |
+| Abandoned cart | Hourly cron, `abandonedCartHours` after the last cart change | `cart_items_table`, `resume_cart_url` |
+
+Placeholders use `{{name}}` and are filled in when the email is sent. The ones that hold a ready-made
+block (the invoice table, the cart table, a quoted reply) are dropped in as a formatted block; the rest
+are inserted as text. Unknown placeholders render as an empty string, so a half-edited template never
+breaks a send. The full list sits in `EMAIL_VARIABLES` in `lib/admin/emailTemplates.ts` and as
+one-click **Insert order or customer details** buttons under the message box. The two reminder timings
+live in the same card (review reminder 1–90 days, abandoned cart 1–720 hours).
+
+The money in every order email is the same arithmetic the Admin Panel invoice uses — items, shipping,
+delivery charge, discount and the final total (`itemsTable` mirrors `orderTotal`), and `tax_line` prints
+the store's GST line when a GSTIN is saved — so an emailed invoice always matches the printed one.
+
+**3. Send by hand.** Admin → Orders → *Email customer* re-sends any of the order emails to the address
+on screen; **Email invoice** sends the invoice template on its own and logs *Invoice emailed* on the
+order's timeline; an enquiry's **Send quote** emails the quoted products, your typed reply and the full
+order details, and adds a *Quote sent* entry to its timeline. Manual sends are never de-duplicated —
+pressing the button twice sends twice, deliberately.
+
+**4. Invoices in email.** The Order confirmed, Invoice, Order updated, Delivered, Refund and Quote sent
+emails link to `/invoice/<number>?t=<token>`. That page needs no login: the token is an HMAC of the
+order number (`INVOICE_TOKEN_SECRET`, or the service-role key when unset), so a guessed order number
+alone shows nothing. It is `noindex`, renders the same HTML the admin **Invoice PDF** button prints, and
+the browser's own print dialog is what produces a PDF.
+
+**5. The two cron jobs.** Every automated email is written to `email_log` with a unique index on
+`(kind, ref, recipient) where status = 'sent'`, so a retried webhook, a re-run cron or a double-click can
+never email the same person twice.
+
+**6. Failures are visible and retryable.** Admin → Settings → **Email activity** lists the latest sends
+with their status and error (for example an EmailJS 401 or a full inbox). Pressing **Retry** rebuilds
+that same template from the current order/cart and sends it again to the recorded address — the retry is
+logged too, and a second click on the same entry is de-duplicated. Alerts that are a snapshot of a moment
+(low stock) can't be replayed; they are sent again after the next sale.
+
+
+| Endpoint | Suggested schedule | What it does |
+| --- | --- | --- |
+| `GET /api/cron/abandoned-carts` | hourly | Reminds signed-in customers whose cart has been idle for `abandonedCartHours` (one reminder per cart; placing the order deletes the snapshot) |
+| `GET /api/cron/review-reminders` | daily | Reminds customers about orders delivered `reviewReminderDays` days ago |
+
+Both take `Authorization: Bearer $CRON_SECRET` (or an `x-cron-secret` header). **Without
+`CRON_SECRET` they only accept an admin session**, so the owner can still run them by hand. Schedule them
+with Vercel Cron, GitHub Actions, cron-job.org or any scheduler:
+
+```json
+// vercel.json (Pro plan for sub-daily schedules)
+{ "crons": [
+  { "path": "/api/cron/abandoned-carts", "schedule": "0 * * * *" },
+  { "path": "/api/cron/review-reminders", "schedule": "0 4 * * *" }
+] }
+```
+
+Vercel Cron sends the secret automatically when `CRON_SECRET` is set. Elsewhere, call
+`curl -H "Authorization: Bearer $CRON_SECRET" https://your-site/api/cron/abandoned-carts`. Both endpoints
+are safe to re-run: nothing is emailed twice.
+
 
 - Customers see their own orders at **/orders** (account menu → My orders; hidden for admin accounts).
 - After an order is **delivered**, every product in it that has no rating yet shows a **Rate your product**
@@ -288,7 +439,9 @@ new-order email on/off. Without email keys, orders still work and the emails are
   email (or same name + phone), otherwise they add a new customer.
 - **Edit** on every row (and in the order panel) changes any order: customer details, address, products,
   quantities, prices, payment and the packing note. Stock moves by the difference. Website payments are never
-  changed (refunds stay in Payments & Refunds). Each save is noted on the order's timeline.
+  changed (refunds stay in Payments & Refunds). Each save is noted on the order's timeline, and when the save
+  changes something the customer can see (items, prices, totals, address, note, delivery charge) they are
+  emailed the *Order updated* template with the amended invoice — an unchanged save sends nothing.
 - **Cancel order** in the order panel cancels a **New** or **Packed** order: its stock goes back to the shop
   (noted under Recent stock changes) and the customer sees **Cancelled** on My orders, with the date under
   the delivery details. The confirmation box takes an **optional reason** (type it or leave it blank); a typed
@@ -345,8 +498,10 @@ new-order email on/off. Without email keys, orders still work and the emails are
   order and shown in Admin → Orders, the orders CSV and invoices. Until then the enquiry still saves
   (without the country).
 - Enquiries take no payment and reserve no stock. They don't count in Dashboard sales or Payments &
-  Refunds. The details panel shows the enquiry text instead of packing notes; the admin replies to
-  the customer and marks it delivered or cancelled.
+  Refunds. The details panel shows the enquiry text instead of packing notes, and offers **Send quote**,
+  which emails the requested products plus your typed reply (template *Quote sent*) and logs a *Quote sent*
+  entry on the enquiry's timeline. The customer also gets an **Enquiry received** email immediately, and
+  the store inbox gets a **New enquiry** alert.
 - The customer is reused when the email (or name + phone) already exists, same rule as admin orders.
 - Signed-in customers see their enquiry on **My orders** as an *Enquiry* (no payment or stock), so they
   can follow the shop's reply. Enquiries sent while signed out stay email-only and show up in Admin →
@@ -362,7 +517,8 @@ new-order email on/off. Without email keys, orders still work and the emails are
 - While the panel is open, a notice pops up when a sale lowers stock, and a warning when a product drops to 10 or
   fewer, or sells out.
 - With Settings → "Low-stock alerts" on, the store email and the owner get a **Low stock** email when a purchase
-  leaves a product at 10 units or fewer (needs `RESEND_API_KEY` and `EMAIL_FROM`).
+  leaves a product at 10 units or fewer (needs EmailJS set up — see
+  [Email automation](#email-automation-admin--settings--emails)).
 
 ### Which pages a product appears on (Admin → Products & Stock)
 
@@ -476,5 +632,7 @@ This will update the owner's email while keeping the existing password. You'll n
   `supabase/migrations/20261130000000_product_video.sql`, then
   `supabase/migrations/20261130020000_product_media_order.sql`.
 - If the database can't be reached, the storefront falls back to `data/products.ts` so it never goes blank.
-- Razorpay is **not** called: refunds are recorded in the database only. Customers who pay online create orders automatically (see above).
+- Razorpay is **not** called: refunds are recorded in the database only, and the customer is emailed the
+  *Refund processed* template with the amount and the running total. Customers who pay online create
+  orders automatically (see above).
 - `scripts/` and the SQL migration are the only places that touch the service role or schema.

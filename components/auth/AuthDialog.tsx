@@ -8,6 +8,7 @@ import PasswordField from "./PasswordField";
 import { useUI } from "@/context/UIContext";
 import { useAuth } from "@/context/AuthContext";
 import { checkAdmin } from "@/services/adminAccess";
+import { getAccessToken } from "@/services/auth";
 import { isValidPhone } from "@/lib/phone";
 
 type Mode = "signin" | "signup" | "forgot";
@@ -49,6 +50,20 @@ export default function AuthDialog() {
   // Close after a successful sign-in.
   useEffect(() => { if (open && user && mode !== "signin") setMode("signin"); }, [open, user, mode]);
 
+  /**
+   * Welcome email — sent the first time the customer actually has a session. When Supabase requires
+   * email confirmation the sign-up call returns no session, so the first sign-in sends it instead.
+   * The server de-duplicates through `email_log`, so calling this on every sign-in is harmless.
+   */
+  const sendWelcome = () => {
+    void getAccessToken()
+      .then((token) => {
+        if (!token) return null;
+        return fetch("/api/account/welcome", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+      })
+      .catch(() => undefined);
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(""); setNotice("");
@@ -66,6 +81,8 @@ export default function AuthDialog() {
       try {
         const r = usePhone ? await signInWithPhone(raw, password) : await signIn(raw, password);
         if (r.error) return setError(r.error);
+        // First sign-in of a confirmed address: this is where the welcome email goes out.
+        sendWelcome();
         close();
         // The server decides who is an admin; admins go straight to the admin panel.
         if (await checkAdmin()) router.push("/admin");
@@ -85,7 +102,11 @@ export default function AuthDialog() {
         const r = await signUp(name, email, phone, password);
         if (r.error) return setError(r.error);
         if (r.needsConfirmation) { setNotice(`We've sent a confirmation link to ${email.trim()}. Open it to activate your account, then sign in.`); setMode("signin"); }
-        else close();
+        else {
+          // Welcome email (once per account — the server de-duplicates through email_log).
+          sendWelcome();
+          close();
+        }
       } else {
         const r = await sendPasswordReset(email);
         if (r.error) return setError(r.error);

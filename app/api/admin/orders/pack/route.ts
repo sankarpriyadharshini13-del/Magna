@@ -1,9 +1,10 @@
 import { HttpError, dbError, handle, json, readJson } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/guard";
+import { notifyOrderStatus } from "@/lib/server/orders";
 
 export const dynamic = "force-dynamic";
 
-/** Marks New orders as Packed (and logs it on each order's timeline). */
+/** Marks New orders as Packed, logs it on the timeline and emails each customer. */
 export const POST = handle(async (req) => {
   const { client } = await requireAdmin(req);
   const numbers = (await readJson<{ numbers?: unknown }>(req)).numbers;
@@ -18,6 +19,7 @@ export const POST = handle(async (req) => {
       .from("order_events")
       .insert(packed.map((n) => ({ order_number: n, label: "Packed", note: "Barcode scanned" })));
     if (evErr) throw dbError(evErr);
+    await notifyOrderStatus(client, packed, "packed");
   }
   return json({ packed: packed.length, skipped: numbers.length - packed.length });
 });

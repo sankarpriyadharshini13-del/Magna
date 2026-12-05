@@ -1,12 +1,13 @@
 import { HttpError, dbError, handle, json, readJson } from "@/lib/server/http";
 import { requireUser } from "@/lib/server/guard";
 import { str } from "@/lib/server/model";
+import { orderLabel } from "@/lib/admin/format";
 import { cleanPackSizes } from "@/lib/pack";
 import { availablePackStock, availableStock } from "@/lib/stock";
-import { loadSettings } from "@/lib/server/orders";
+import { loadSettings, notifyOrderPlaced } from "@/lib/server/orders";
 import { randomUUID } from "node:crypto";
-import { paymentProvider } from "@/lib/server/payments";
-import { createOrder, razorpayConfigured, razorpayKeyId } from "@/lib/server/razorpay";
+import { credentialsFrom, credentialsReady, providerFor } from "@/lib/server/payments";
+import { createOrder } from "@/lib/server/razorpay";
 import { serviceClient, serviceConfigured } from "@/lib/server/supabase";
 
 export const dynamic = "force-dynamic";
@@ -21,13 +22,26 @@ const MAX_QTY = 20;
  */
 export const POST = handle(async (req) => {
   const { user } = await requireUser(req);
-  const dummy = paymentProvider === "dummy";
-  if (!serviceConfigured || (!dummy && !razorpayConfigured)) {
+  if (!serviceConfigured) {
     throw new HttpError(503, "Online payment isn't set up yet. Please order by email for now.", "payments_not_configured");
   }
+  const sb = serviceClient();
+  const settings = await loadSettings(sb);
+  const provider = providerFor(settings);
+  const credentials = credentialsFrom(settings);
+  const dummy = provider === "dummy";
   if (!user.email) throw new HttpError(400, "Your account needs an email address to place an order.");
 
   const body = await readJson(req, 20_000);
+  /** Cash on delivery needs no gateway, so it stays available even before Razorpay is set up. */
+  const wantsCod = body.paymentMethod === "cod";
+  if (wantsCod && !settings.razorpay.cod) {
+    throw new HttpError(400, "Cash on delivery isn't available right now. Please pay online instead.");
+  }
+  if (!wantsCod && !dummy && !credentialsReady(credentials)) {
+    throw new HttpError(503, "Online payment isn't set up yet. Please order by email for now.", "payments_not_configured");
+  }
+
   const name = str(body.name, "Name", 80, { required: true });
   const phoneDigits = String(body.phone ?? "").replace(/\D/g, "").slice(-10);
   if (phoneDigits.length !== 10) throw new HttpError(400, "Enter a valid 10-digit mobile number.");
@@ -63,7 +77,6 @@ export const POST = handle(async (req) => {
   if (Array.from(totals.values()).some((qty) => qty > MAX_QTY))
     throw new HttpError(400, `You can order up to ${MAX_QTY} units of one product online.`);
 
-  const sb = serviceClient();
   const select = (cols: string) =>
     sb.from("products").select(cols).in("id", Array.from(totals.keys()));
   // `pack_sizes` and `channel` arrive with a later migration: fall back until then.
@@ -130,9 +143,58 @@ export const POST = handle(async (req) => {
   const amount = subtotal + shipping;
   if (amount < 1) throw new HttpError(400, "The order total must be at least ₹1.");
 
+  const paise = Math.round(amount * 100);
+
+  if (wantsCod) {
+    // Cash on delivery: remember the cart, place the order straight away and leave the money to be
+    // collected on the doorstep. No gateway order is created, so nothing is charged online.
+    const checkoutId = `cod_${randomUUID()}`;
+    const { error: insErr } = await sb.from("pending_checkouts").insert({
+      razorpay_order_id: checkoutId,
+      user_id: user.id,
+      email: user.email,
+      name,
+      phone: phoneDigits,
+      address,
+      city,
+      state,
+      pincode,
+      items,
+      subtotal,
+      shipping,
+      amount,
+    });
+    if (insErr) throw dbError(insErr);
+    // finalize_checkout records every order as paid (that is what it was built for), so the new order
+    // is switched to "cash on delivery · payment pending" right after: stock, totals and the timeline
+    // are already correct, only the payment state has to be told the truth.
+    const { data: result, error: fErr } = await sb.rpc("finalize_checkout", {
+      p_razorpay_order_id: checkoutId,
+      p_payment_id: "",
+      p_method: "Cash",
+      p_gateway: "Cash on delivery",
+    });
+    if (fErr) throw dbError(fErr, "Your order couldn't be saved. Please try again or order by email.");
+    const orderNumber = Number((result as { order_number: number }).order_number);
+    const { error: mErr } = await sb
+      .from("orders")
+      .update({ payment_mode: "cod", payment_status: "pending", method: "Cash" })
+      .eq("number", orderNumber);
+    if (mErr) {
+      throw dbError(mErr, `Order #${orderNumber} was saved but couldn't be marked as cash on delivery — please contact us with this order number.`);
+    }
+    await sb
+      .from("order_events")
+      .update({ label: "Order placed", note: "Cash on delivery · pay on delivery" })
+      .eq("order_number", orderNumber)
+      .eq("label", "Order placed & paid");
+    await notifyOrderPlaced(sb, orderNumber);
+    return json({ provider: "cod", orderNumber, label: orderLabel(orderNumber, settings.invoice.numberFormat), amount });
+  }
+
   const gatewayOrderId = dummy
     ? `dummy_${randomUUID()}`
-    : (await createOrder(amount * 100, `mb_${Date.now()}`, { email: user.email, user_id: user.id })).id;
+    : (await createOrder(credentials, paise, `mb_${Date.now()}`, { email: user.email, user_id: user.id })).id;
   const { error: insErr } = await sb.from("pending_checkouts").insert({
     razorpay_order_id: gatewayOrderId,
     user_id: user.id,
@@ -150,12 +212,11 @@ export const POST = handle(async (req) => {
   });
   if (insErr) throw dbError(insErr);
 
-  const settings = await loadSettings(sb);
   return json({
-    provider: paymentProvider,
-    keyId: dummy ? null : razorpayKeyId,
+    provider,
+    keyId: dummy ? null : credentials.keyId,
     orderId: gatewayOrderId,
-    amount: amount * 100,
+    amount: paise,
     currency: "INR",
     storeName: settings.store.name,
     logo: settings.invoice.logo,

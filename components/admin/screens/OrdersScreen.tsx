@@ -11,6 +11,8 @@ import type { Order, OrderChannel, OrderStatus, PaymentMode } from "@/lib/admin/
 import { formatInr } from "@/lib/format";
 import OrderFormModal from "../OrderFormModal";
 import InvoiceDeliveryCard from "../InvoiceDeliveryCard";
+import EmailCustomerModal from "../EmailCustomerModal";
+import EnquiryQuoteModal from "../EnquiryQuoteModal";
 import { Badge, ConfirmModal, Topbar, useQueryParam } from "../ui";
 
 const PAGE = 9;
@@ -84,6 +86,10 @@ export default function OrdersScreen() {
   const [form, setForm] = useState<null | "new" | number>(null);
   /** Order waiting for the "Cancel order?" confirmation. */
   const [cancelTarget, setCancelTarget] = useState<number | null>(null);
+  /** Order whose "Email customer" popup is open. */
+  const [emailFor, setEmailFor] = useState<number | null>(null);
+  /** Enquiry whose "Send a quote" popup is open. */
+  const [quoteFor, setQuoteFor] = useState<number | null>(null);
   const initialised = useRef(false);
   /** Track delivery charge changes per order. */
   const [deliveryCharges, setDeliveryCharges] = useState<Record<number, number>>({});
@@ -574,6 +580,12 @@ export default function OrdersScreen() {
                 <div className="adm-box plain">
                   <div className="adm-box-h">Website enquiry</div>
                   <p>This is an enquiry from the Business, Distributors or Export page — no payment was taken and no stock was reserved. Reply to the customer, then move it through Packed → Dispatched → Delivered (or cancel it) to close it.</p>
+                  <div className="adm-box-a">
+                    <button className="adm-btn pri sm" onClick={() => setQuoteFor(active.number)} disabled={!active.email}>
+                      Send quote
+                    </button>
+                    {!active.email && <span className="adm-muted" style={{ fontSize: 12 }}>No email address on this enquiry.</span>}
+                  </div>
                 </div>
               )}
               {active.status === "New" && (
@@ -715,6 +727,19 @@ export default function OrdersScreen() {
               <div className="o-actions">
                 <button className="adm-btn" onClick={() => setForm(active.number)}>Edit order</button>
                 <button className="adm-btn" onClick={() => printInvoices(entries([active]), data.settings)}>Invoice PDF</button>
+                <button
+                  className="adm-btn"
+                  onClick={() =>
+                    mutate<{ to: string }>(`/api/admin/orders/${active.number}/invoice`, "POST", undefined, (r) =>
+                      `Invoice emailed to ${r.to}.`,
+                    )
+                  }
+                  disabled={!active.email}
+                  title={active.email ? "Email the same invoice to the customer" : "This order has no email address"}
+                >
+                  Email invoice
+                </button>
+                <button className="adm-btn" onClick={() => setEmailFor(active.number)} disabled={!active.email}>Email customer</button>
                 <button className="adm-btn" onClick={() => router.push(`/admin/payments?order=${active.number}`)}>Refund</button>
                 {(active.status === "New" || active.status === "Packed") && (
                   <button className="adm-btn dng" style={{ marginLeft: "auto" }} onClick={() => setCancelTarget(active.number)}>Cancel order</button>
@@ -757,6 +782,19 @@ export default function OrdersScreen() {
             onConfirm={(reason) => cancel([target.number], reason)}
             onClose={() => setCancelTarget(null)}
           />
+        ) : null;
+      })()}
+      {emailFor !== null && (() => {
+        const target = data.orders.find((o) => o.number === emailFor);
+        return target ? (
+          <EmailCustomerModal order={target} label={label(target.number)} onClose={() => setEmailFor(null)} />
+        ) : null;
+      })()}
+
+      {quoteFor !== null && (() => {
+        const target = data.orders.find((o) => o.number === quoteFor);
+        return target ? (
+          <EnquiryQuoteModal order={target} label={label(target.number)} onClose={() => setQuoteFor(null)} />
         ) : null;
       })()}
     </>

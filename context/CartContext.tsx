@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useProducts } from "./ProductsContext";
 import { loadCart, saveCart } from "@/services/cartStorage";
+import { trackCart } from "@/services/cartSync";
 import { sellsOnline } from "@/lib/channels";
 import { defaultPackSize, priceForPack } from "@/lib/pack";
 import { availablePackStock, availableStock } from "@/lib/stock";
@@ -167,6 +168,21 @@ export function CartProvider({ children, onAdd }: { children: React.ReactNode; o
   useEffect(() => {
     if (hydrated) saveCart(items);
   }, [items, hydrated]);
+
+  // Keep a server-side copy for the abandoned-cart reminder (signed-in customers only — the API
+  // ignores guests). Only priced lines are worth reminding about, and an empty cart clears it.
+  useEffect(() => {
+    if (!hydrated) return;
+    trackCart(
+      items.flatMap((i) => {
+        const product = getById(i.productId);
+        if (!product || !sellsOnline(product)) return [];
+        const packSize = i.packSize || defaultPackSize(product);
+        const price = priceForPack(product, packSize).price;
+        return price == null ? [] : [{ name: product.name, packSize, qty: i.quantity, price }];
+      }),
+    );
+  }, [items, hydrated, getById]);
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key === "magna-cart-v1") dispatch({ type: "hydrate", items: loadCart() });

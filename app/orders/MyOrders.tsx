@@ -44,7 +44,7 @@ interface MyOrder {
 function paymentText(o: MyOrder) {
   switch (o.paymentMode) {
     case "paid": return `Paid via ${o.method === "NetBanking" ? "bank transfer" : o.method}`;
-    case "cod": return "Cash on delivery";
+    case "cod": return `Cash on delivery · ${formatInr(o.total)} due`;
     case "pending": return `Payment pending · ${formatInr(o.total)} due`;
     case "advance": return `Advance ${formatInr(o.amountPaid ?? 0)} paid · ${formatInr(Math.max(0, o.total - (o.amountPaid ?? 0)))} due`;
     default: return o.testPayment ? `${o.method} · test payment (no money charged)` : `Paid via ${o.method}`;
