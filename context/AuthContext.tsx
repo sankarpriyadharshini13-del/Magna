@@ -17,6 +17,8 @@ interface AuthValue {
   recovering: boolean;
   signIn: typeof auth.signIn;
   signInWithPhone: typeof auth.signInWithPhone;
+  /** Admin sign-in with the store phone number (Admin → Settings → Store profile) + password. */
+  signInWithAdminPhone: typeof auth.signInWithAdminPhone;
   signUp: typeof auth.signUp;
   signOut: () => Promise<void>;
   sendPasswordReset: typeof auth.sendPasswordReset;
@@ -108,6 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAdmin,
       signIn: auth.signIn,
       signInWithPhone: auth.signInWithPhone,
+      signInWithAdminPhone: auth.signInWithAdminPhone,
       signUp: auth.signUp,
       signOut,
       sendPasswordReset: auth.sendPasswordReset,

@@ -71,13 +71,13 @@ export default async function Hero() {
       <BlurLeaf className="-right-10 -top-6 h-44 w-44 rotate-[200deg]" />
       <BlurLeaf className="-bottom-8 -right-8 h-52 w-52 rotate-[20deg]" />
 
-      <div className="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-4 pb-16 pt-6 sm:px-6 lg:grid-cols-[1fr_575px] lg:items-stretch lg:gap-11 lg:px-8 lg:py-10">
+      <div className="hero-content relative mx-auto grid w-full max-w-7xl items-center gap-12 px-4 pb-16 pt-6 sm:px-6 lg:grid-cols-[1fr_575px] lg:items-stretch lg:gap-11 lg:px-8 lg:py-10">
         <div className="lg:pr-4">
           <p className="inline-flex items-center gap-2 rounded-full border border-clay/30 bg-white/30 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-clay sm:px-4 sm:py-2 sm:text-[11px]">
             <span className="h-2 w-2 rounded-full bg-clay" aria-hidden="true" />
             Goodness in every ingredient
           </p>
-          <h1 id="hero-title" className="mt-6 font-display text-[2.25rem] font-medium leading-[1.1] tracking-[-0.015em] text-forest sm:mt-8 sm:text-[3rem] lg:text-[4.1rem] xl:text-[4.7rem]">
+          <h1 id="hero-title" className="hero-title mt-6 font-display text-[2.25rem] font-medium leading-[1.1] tracking-[-0.015em] text-forest sm:mt-8 sm:text-[3rem] lg:text-[4.1rem] xl:text-[4.7rem]">
             Natural food, the way your{" "}
             <span className="relative inline-block pb-1 italic text-clay">
               grandmother
@@ -104,7 +104,7 @@ export default async function Hero() {
             <ProductCarousel products={products} />
           ) : (
             <figure className="relative mx-auto aspect-[575/720] w-full max-w-[575px] overflow-hidden rounded-[2rem] bg-forest-card shadow-lift lg:mx-0 lg:aspect-auto lg:h-full lg:rounded-[2.75rem]">
-              <Image src="/images/thoughtfully-sourced.jpg" alt="Moringa leaves, red chillies, grains and spices arranged around a traditional stone mortar" fill priority sizes="(min-width:1024px) 575px, 92vw" className="object-cover" />
+              <Image src="/images/thoughtfully-sourced.jpg" alt="Moringa leaves, red chillies, grains and spices arranged around a traditional stone mortar" fill priority sizes="(min-width:1920px) 45vw, (min-width:1024px) 575px, 92vw" className="object-cover" />
               <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[28%] bg-gradient-to-t from-forest-deep/70 to-transparent" />
               <figcaption className="absolute bottom-[4.5%] left-[6.5%] right-4 text-cream">
                 <p className="font-display text-[1.4rem] leading-tight sm:text-[1.65rem] lg:text-[1.9rem]">Good food starts with <span aria-hidden="true">•</span> good ingredients</p>

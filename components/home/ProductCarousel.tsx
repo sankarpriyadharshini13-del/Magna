@@ -84,7 +84,7 @@ export default function ProductCarousel({ products }: { products: Product[] }) {
             aria-hidden={i === index ? undefined : true}
             fill
             priority={i === 0}
-            sizes="(min-width:1024px) 575px, 92vw"
+            sizes="(min-width:1920px) 45vw, (min-width:1024px) 575px, 92vw"
             className={`object-cover transition-opacity duration-700 ease-out motion-reduce:transition-none ${
               i === index || i === prevIndex ? "opacity-100" : "opacity-0"
             }`}

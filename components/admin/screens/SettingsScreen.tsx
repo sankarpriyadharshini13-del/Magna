@@ -74,6 +74,10 @@ export default function SettingsScreen() {
             <div>
               <label className="adm-fl">Phone</label>
               <MaskedInput label="Phone" value={draft.store.phone} mask={() => "+91 ••••• •••••"} placeholder="+91 ••••• •••••" onChange={(v) => upd("store", { phone: v })} />
+              <p className="adm-muted" style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.5 }}>
+                Save a number here and admins can sign in at /admin with this number + their password
+                (leave it blank to switch that off).
+              </p>
             </div>
             <div><label className="adm-fl" htmlFor="st-mail">Email</label><input id="st-mail" className="adm-in" type="email" value={draft.store.email} onChange={(e) => upd("store", { email: e.target.value })} /></div>
           </div>

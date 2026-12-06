@@ -3,14 +3,20 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { isValidPhone } from "@/lib/phone";
+
+const EMAIL_RE = /^\S+@\S+\.\S+$/;
 
 /**
  * Sign-in screen shown at /admin (and every admin URL) until a valid admin session exists.
  * Signing in only proves who you are; the server then checks admin_members before any data loads.
+ *
+ * Two identifiers work: the admin email address, or the store phone number saved in
+ * Admin → Settings → Store profile (that one is verified by /api/auth/admin-phone-signin).
  */
 export default function AdminLogin({ notice }: { notice?: string }) {
-  const { signIn, sendPasswordReset, configured } = useAuth();
-  const [email, setEmail] = useState("");
+  const { signIn, signInWithAdminPhone, sendPasswordReset, configured } = useAuth();
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
@@ -21,10 +27,16 @@ export default function AdminLogin({ notice }: { notice?: string }) {
     e.preventDefault();
     setError("");
     setInfo("");
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Enter a valid email address.");
+    const id = identifier.trim();
+    const byEmail = EMAIL_RE.test(id);
+    if (!byEmail && !isValidPhone(id)) {
+      return setError("Enter your admin email address, or the store phone number saved in Settings.");
+    }
     if (!password) return setError("Enter your password.");
     setBusy(true);
-    const r = await signIn(email, password);
+    // A phone number goes through the server route that reads Settings → Store profile; either way the
+    // password is verified against Supabase Auth and the account must be in admin_members.
+    const r = byEmail ? await signIn(id, password) : await signInWithAdminPhone(id, password);
     setBusy(false);
     if (r.error) setError(r.error);
     // On success the admin shell re-checks access with the server and opens the panel.
@@ -32,10 +44,14 @@ export default function AdminLogin({ notice }: { notice?: string }) {
 
   const forgot = async () => {
     setError("");
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Enter your email first, then choose “Forgot password?”.");
-    const r = await sendPasswordReset(email);
+    setInfo("");
+    const id = identifier.trim();
+    if (!EMAIL_RE.test(id)) {
+      return setError("Password resets go to your email — type your admin email address first, then choose “Forgot password?”.");
+    }
+    const r = await sendPasswordReset(id);
     if (r.error) setError(r.error);
-    else setInfo(`If an admin account exists for ${email.trim()}, a reset link is on its way.`);
+    else setInfo(`If an admin account exists for ${id}, a reset link is on its way.`);
   };
 
   return (
@@ -85,21 +101,28 @@ export default function AdminLogin({ notice }: { notice?: string }) {
             ) : (
               <>
                 <div className="adm-auth-field">
-                  <label htmlFor="al-email">Email address</label>
+                  <label htmlFor="al-user">Email or store phone</label>
                   <div className="adm-auth-input-wrap">
                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                       <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
                       <path d="m4.5 7 7.5 5.5L19.5 7" />
                     </svg>
                     <input
-                      id="al-email"
+                      id="al-user"
                       className="adm-in"
-                      type="email"
+                      type="text"
                       autoComplete="username"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      aria-describedby="al-user-hint"
+                      value={identifier}
+                      onChange={(e) => setIdentifier(e.target.value)}
                     />
                   </div>
+                  <p className="adm-auth-hint" id="al-user-hint">
+                    Your admin email, or the store phone number saved in Settings — with the same password.
+                  </p>
                 </div>
 
                 <div className="adm-auth-field">

@@ -130,11 +130,15 @@ export async function signIn(email: string, password: string): Promise<Result> {
   return error ? { error: friendly(error.message) } : {};
 }
 
-export async function signInWithPhone(phone: string, password: string): Promise<Result> {
+/**
+ * Shared phone sign-in: a server route resolves the account behind the number, verifies the password
+ * and hands back a session, which is adopted here. The number is never trusted by the browser.
+ */
+async function phoneSession(endpoint: string, phone: string, password: string): Promise<Result> {
   const sb = await supabase();
   if (!sb) return { error: NOT_CONFIGURED };
   try {
-    const res = await fetch("/api/auth/phone-signin", {
+    const res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ phone: phone.trim(), password }),
@@ -155,6 +159,19 @@ export async function signInWithPhone(phone: string, password: string): Promise<
   } catch {
     return { error: "Network problem. Check your connection and try again." };
   }
+}
+
+/** Customer phone sign-in: the account is found through `profiles.phone`. */
+export async function signInWithPhone(phone: string, password: string): Promise<Result> {
+  return phoneSession("/api/auth/phone-signin", phone, password);
+}
+
+/**
+ * Admin phone sign-in: the store phone number saved in Admin → Settings → Store profile plus the
+ * password of an admin account. Only accounts in `admin_members` can come back with a session.
+ */
+export async function signInWithAdminPhone(phone: string, password: string): Promise<Result> {
+  return phoneSession("/api/auth/admin-phone-signin", phone, password);
 }
 
 export async function signOut(): Promise<void> {

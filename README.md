@@ -596,6 +596,25 @@ Opening **/admin** (or any admin page) while signed out shows the admin sign-in 
 only after the server confirms the account is in `admin_members`; other accounts see "No admin access"
 with an option to switch accounts. Use **Sign out** at the bottom of the admin sidebar.
 
+You can sign in with **either** identifier:
+
+- the admin **email address**, or
+- the **store phone number** saved in **Admin → Settings → Store profile** (any format — `+91 98765
+  43210`, `9876543210`, …) together with the password of an admin account.
+
+How the phone sign-in works (`app/api/auth/admin-phone-signin/route.ts`):
+
+- The route reads `app_settings.store.phone` with the service role and compares it to what was typed
+  (`lib/phone.ts` ignores spaces, brackets and the country code). No saved number = phone sign-in off.
+- The password is then verified against Supabase Auth for each account in `admin_members` (owner first,
+  then invited admins), which is why the same number works for every admin with their own password.
+- Wrong number and wrong password return the same "Incorrect phone number or password.", so the screen
+  never says which half was wrong. Knowing the number grants nothing — it is a public store detail and
+  the account must still be an admin.
+- The browser only ever receives a finished session; it never sees the mapping between the number and
+  the accounts.
+- **Forgot password?** still needs the email address, because the reset link goes to the inbox.
+
 ### Changing admin email and password
 
 **To change your password:**
