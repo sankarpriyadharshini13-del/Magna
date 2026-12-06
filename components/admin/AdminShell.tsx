@@ -127,6 +127,9 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <span>Admin Console</span>
           </div>
         </div>
+        <Link href="/" className="adm-home-link">
+          <span aria-hidden="true">←</span> Home
+        </Link>
         <nav className="adm-nav">
           {NAV.map((g, gi) => (
             <div key={gi} style={{ display: "contents" }}>
@@ -164,12 +167,6 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
               >
                 Sign out
               </button>
-              <Link
-                href="/"
-                style={{ border: "1px solid rgba(255,255,255,.2)", background: "rgba(255,255,255,.08)", color: "#fff", borderRadius: 8, padding: "5px 10px", fontSize: 12, fontWeight: 600, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}
-              >
-                <span aria-hidden="true">←</span> Home
-              </Link>
             </div>
           </div>
         </div>
