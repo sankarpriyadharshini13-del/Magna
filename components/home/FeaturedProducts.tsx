@@ -46,7 +46,7 @@ export default function FeaturedProducts() {
               </p>
             </div>
             <div className="flex min-w-0 flex-col gap-4 lg:col-span-5 lg:items-end">
-              {tags.length > 1 && (
+              {tags.length > 0 && (
                 <div role="tablist" aria-label="Filter products" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0 lg:justify-end">
                   {["All", ...tags].map((t) => {
                     const on = t === active;
