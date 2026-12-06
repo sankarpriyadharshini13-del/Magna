@@ -1,7 +1,7 @@
 "use client";
 
 import { site } from "@/data/site";
-import { ArrowIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
+import { ArrowIcon, MailIcon, PhoneIcon, PinIcon } from "@/components/ui/Icons";
 import Reveal from "./Reveal";
 import SectionHeading from "./SectionHeading";
 
@@ -26,7 +26,7 @@ export default function Contact() {
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-cream text-forest"><PinIcon width={20} height={20} /></span>
                 <span>
                   <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-honey">Visit</span>
-                  <span className="text-sm sm:text-base">{site.location}</span>
+                  <span className="text-sm sm:text-base">{site.address}</span>
                 </span>
               </li>
               <li>
@@ -37,6 +37,17 @@ export default function Contact() {
                     <span className="block break-all text-sm sm:text-base">{site.email}</span>
                   </span>
                 </a>
+              </li>
+              <li className="flex items-center gap-4 rounded-2xl bg-cream/[0.06] p-4">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-cream text-forest"><PhoneIcon width={20} height={20} /></span>
+                <span className="min-w-0">
+                  <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-honey">Phone / WhatsApp</span>
+                  <span className="block text-sm sm:text-base">{site.phone}</span>
+                  <span className="mt-1 flex gap-3 text-xs font-semibold">
+                    <a href={`tel:${site.phone.replace(/[^\d+]/g, "")}`} className="focus-ring rounded hover:text-honey">Call us</a>
+                    <a href={`https://wa.me/${site.phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="focus-ring rounded hover:text-honey">WhatsApp</a>
+                  </span>
+                </span>
               </li>
             </ul>
             <p className="mt-6 text-sm text-cream/60">We usually reply within a day.</p>

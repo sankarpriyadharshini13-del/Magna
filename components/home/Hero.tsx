@@ -87,7 +87,7 @@ export default async function Hero() {
           </h1>
 
           <p className="mt-6 max-w-[31rem] text-[0.95rem] leading-[1.7] text-ink/60 sm:mt-8 sm:text-[1.06rem] sm:leading-[1.75]">
-            Magna Eco Bites brings you traditional podis, cold-pressed oils and kitchen staples — made from naturally sourced ingredients, with no shortcuts.
+            Magna Eco Bites brings you traditional malts, cold-pressed oils and everyday kitchen staples — made with care from thoughtfully selected ingredients.
           </p>
 
           <div className="mt-7 sm:mt-9">
@@ -104,11 +104,11 @@ export default async function Hero() {
             <ProductCarousel products={products} />
           ) : (
             <figure className="relative mx-auto aspect-[575/720] w-full max-w-[575px] overflow-hidden rounded-[2rem] bg-forest-card shadow-lift lg:mx-0 lg:aspect-auto lg:h-full lg:rounded-[2.75rem]">
-              <Image src="/images/hero-moringa-card.jpg" alt="Kraft pack of Magna Eco Bites Moringa Idli Podi beside a wooden bowl of the podi, moringa leaves and curry leaves" fill priority sizes="(min-width:1024px) 575px, 92vw" className="object-cover" />
+              <Image src="/images/thoughtfully-sourced.jpg" alt="Moringa leaves, red chillies, grains and spices arranged around a traditional stone mortar" fill priority sizes="(min-width:1024px) 575px, 92vw" className="object-cover" />
               <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[28%] bg-gradient-to-t from-forest-deep/70 to-transparent" />
               <figcaption className="absolute bottom-[4.5%] left-[6.5%] right-4 text-cream">
-                <p className="font-display text-[1.4rem] leading-tight sm:text-[1.65rem] lg:text-[1.9rem]">Made with care <span aria-hidden="true">•</span> Quality ingredients</p>
-                <p className="mt-1 text-[0.85rem] text-cream/70 sm:mt-1.5 sm:text-[0.95rem]">Traditional podis — ground in small batches</p>
+                <p className="font-display text-[1.4rem] leading-tight sm:text-[1.65rem] lg:text-[1.9rem]">Good food starts with <span aria-hidden="true">•</span> good ingredients</p>
+                <p className="mt-1 text-[0.85rem] text-cream/70 sm:mt-1.5 sm:text-[0.95rem]">Thoughtfully sourced and carefully prepared in Chennai</p>
               </figcaption>
             </figure>
           )}

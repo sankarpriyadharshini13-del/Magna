@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Logo from "@/components/ui/Logo";
-import { ArrowIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
+import { ArrowIcon, MailIcon, PhoneIcon, PinIcon, WhatsAppIcon } from "@/components/ui/Icons";
 import { site } from "@/data/site";
 
 /* Social marks are drawn inline (stroke-matched to the icon set in ui/Icons)
@@ -32,9 +32,12 @@ const FacebookMark = () => (
   </svg>
 );
 
+const WhatsAppMark = () => <WhatsAppIcon width={17} height={17} />;
+
 const socialLinks = [
   { name: "Instagram", href: "https://instagram.com/magnaecobites", Icon: InstagramMark },
   { name: "Facebook", href: "https://facebook.com/magnaecobites", Icon: FacebookMark },
+  { name: "WhatsApp", href: `https://wa.me/${site.phone.replace(/\D/g, "")}`, Icon: WhatsAppMark },
 ];
 
 const exploreLinks = [...site.nav, { href: "/#contact", label: "Contact" }];
@@ -142,8 +145,7 @@ export default function Footer() {
                     <PinIcon width={18} height={18} />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[13px] font-semibold text-cream">{site.location}</span>
-                    <span className="mt-0.5 block text-xs text-cream/60">Tamil Nadu, India</span>
+                    <span className="block break-words text-[13px] font-semibold text-cream">{site.address}</span>
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
@@ -160,25 +162,31 @@ export default function Footer() {
                     </a>
                   </span>
                 </li>
-                {site.phone && (
-                  <li className="flex items-start gap-3">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-honey/12 text-honey ring-1 ring-inset ring-honey/25">
-                      <MailIcon width={18} height={18} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-[13px] font-semibold text-cream">Call us</span>
-                      <a
-                        href={`tel:${site.phone}`}
-                        className="focus-ring mt-0.5 block rounded text-xs text-cream/65 transition-colors duration-200 hover:text-honey"
-                      >
-                        {site.phone}
-                      </a>
-                    </span>
-                  </li>
-                )}
+                <li className="flex items-start gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-honey/12 text-honey ring-1 ring-inset ring-honey/25">
+                    <PhoneIcon width={18} height={18} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-semibold text-cream">Phone / WhatsApp</span>
+                    <a
+                      href={`tel:${site.phone.replace(/[^\d+]/g, "")}`}
+                      className="focus-ring mt-0.5 block rounded text-xs text-cream/65 transition-colors duration-200 hover:text-honey"
+                    >
+                      {site.phone}
+                    </a>
+                    <a
+                      href={`https://wa.me/${site.phone.replace(/\D/g, "")}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="focus-ring mt-1 block rounded text-xs text-cream/65 transition-colors duration-200 hover:text-honey"
+                    >
+                      Message us on WhatsApp
+                    </a>
+                  </span>
+                </li>
               </ul>
               <a
-                href="https://maps.google.com/?q=Chennai"
+                href={`https://maps.google.com/?q=${encodeURIComponent(site.address)}`}
                 target="_blank"
                 rel="noreferrer"
                 className="focus-ring group mt-5 flex items-center justify-between gap-2 rounded border-t border-cream/10 pt-4 text-xs font-semibold text-cream/65 transition-colors duration-200 hover:text-honey"

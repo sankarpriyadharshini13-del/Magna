@@ -42,14 +42,14 @@ export const sourcingPrinciples = [
 ] as const;
 
 /**
- * The photograph beside that story: authentic South Indian raw ingredients — fresh moringa leaves,
- * sun-dried red chillies, golden split lentils, and stone-ground podi in a traditional granite mortar and pestle.
+ * The photograph beside that story: South Indian ingredients including moringa leaves, red chillies,
+ * grains and spices arranged around a traditional stone mortar.
  */
 export const sourcingPhoto = {
   src: "/images/thoughtfully-sourced.jpg",
   width: 896,
   height: 1200,
-  alt: "Artisanal South Indian ingredients: fresh green moringa leaves, sun-dried red chillies, wholesome golden lentils, and traditional stone-ground podi",
+  alt: "Moringa leaves, red chillies, grains and spices arranged around a traditional stone mortar",
   place: "Chennai",
   caption: "Thoughtfully prepared and carefully packed in Chennai, with attention to quality at every step.",
 } as const;
@@ -95,7 +95,7 @@ export const faqs: Faq[] = [
   {
     q: "What products does Magna Eco Bites make?",
     group: "products",
-    a: "Our range includes ABC Malt, Beetroot Malt, Carrot Malt, Moringa Powder, Jaggery Powder and Groundnut Oil, prepared and packed in our kitchen in Kolathur, Chennai. For export buyers we also supply Makhana, Raw Moringa Powder and Sunflower Oil. The shop always shows the current range, with live prices and pack sizes.",
+    a: "Our online shop features the products currently available for home orders, including malts, Moringa Powder, oils and pantry staples. Export products are listed separately. Check product pages for current availability, pack sizes and prices.",
     link: { href: "/shop", label: "Browse the shop" },
   },
   {
