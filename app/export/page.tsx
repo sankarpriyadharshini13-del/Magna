@@ -194,10 +194,10 @@ export default async function ExportPage() {
             <>
               <div className="mt-8 flex flex-wrap gap-3">
                 <a className="btn-secondary" href="/api/catalogue" target="_blank" rel="noreferrer">
-                  Browse Catalogue
+                  View Brochure
                 </a>
                 <a className="btn-primary" href="/api/catalogue?download=1">
-                  Download Catalogue
+                  Download Brochure
                 </a>
               </div>
               <ProductCategorySections products={exportItems} page="export" />
