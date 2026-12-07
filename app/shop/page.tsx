@@ -21,7 +21,7 @@ export default async function ShopPage() {
         ) : products.length === 0 ? (
           <p className="mt-8 rounded-[1.5rem] bg-sand/60 p-8 text-center text-ink/65 sm:mt-12">Our new batch is being packed — check back very soon.</p>
         ) : (
-          <ProductCategorySections products={products} page="ecommerce" />
+          <ProductCategorySections products={products} page="ecommerce" groupByCategory={false} />
         )}
       </section>
     </SiteShell>

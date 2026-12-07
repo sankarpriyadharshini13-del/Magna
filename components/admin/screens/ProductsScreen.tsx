@@ -385,6 +385,7 @@ export default function ProductsScreen() {
     const errs: typeof errors = {};
     if (!draft.name.trim()) errs.name = "Product name is required.";
     if (!draft.pages.length) errs.pages = "Choose at least one page for this product.";
+    if (draft.pages.includes("export") && !draft.category.trim()) errs.category = "Product category is required for export products.";
     if (draft.packSizes.some((s) => s.trim().length > 40)) errs.packSizes = "Each pack size must be 40 characters or fewer.";
     const packSizes = cleanPackSizes(draft.packSizes);
     const packPrices: Record<string, { price: number | null; originalPrice: number | null }> = {};
@@ -1025,17 +1026,22 @@ export default function ProductsScreen() {
             <input id="pf-name" className={`adm-in${errors.name ? " err" : ""}`} value={draft.name} onChange={(e) => set("name", e.target.value)} />
             {errors.name && <p className="adm-err">{errors.name}</p>}
           </div>
-          <div className="adm-fg">
-            <label className="adm-fl" htmlFor="pf-category">Product Category</label>
-            <input
-              id="pf-category"
-              className="adm-in"
-              maxLength={100}
-              placeholder="e.g. Spices, Sweets, Cold-Pressed Oils"
-              value={draft.category}
-              onChange={(e) => set("category", e.target.value)}
-            />
-          </div>
+          {draft.pages.includes("export") && (
+            <div className="adm-fg">
+              <label className="adm-fl" htmlFor="pf-category">Product Category</label>
+              <input
+                id="pf-category"
+                className={`adm-in${errors.category ? " err" : ""}`}
+                maxLength={100}
+                placeholder="e.g. Spices, Sweets, Cold-Pressed Oils"
+                value={draft.category}
+                onChange={(e) => set("category", e.target.value)}
+                required
+                aria-invalid={Boolean(errors.category)}
+              />
+              {errors.category && <p className="adm-err">{errors.category}</p>}
+            </div>
+          )}
           {!isNew && (
             <div className="adm-fg">
               <label className="adm-fl" htmlFor="pf-position">Display position</label>

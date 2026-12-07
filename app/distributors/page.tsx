@@ -383,7 +383,7 @@ export default async function DistributorsPage() {
           ) : range.length === 0 ? (
             <p className="mt-8 rounded-[1.5rem] bg-sand/60 p-8 text-center text-ink/65">Our range is being updated — check back soon.</p>
           ) : (
-            <ProductCategorySections products={range} page="distributors" />
+            <ProductCategorySections products={range} page="distributors" groupByCategory={false} />
           )}
         </div>
       </section>

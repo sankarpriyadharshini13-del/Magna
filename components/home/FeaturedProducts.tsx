@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import ProductCard from "@/components/product/ProductCard";
-import { groupProductsByCategory } from "@/lib/productCategories";
 import { ArrowIcon } from "@/components/ui/Icons";
 import { useProducts } from "@/context/ProductsContext";
 import { sellsOnline } from "@/lib/channels";
@@ -27,7 +26,6 @@ export default function FeaturedProducts() {
   const active = tags.some((t) => key(t) === key(tag)) ? tag : "All";
   const matches = (p: (typeof products)[number], t: string) => t === "All" || key(p.tag) === key(t);
   const items = catalogue.filter((p) => matches(p, active));
-  const categories = groupProductsByCategory(items);
 
   return (
     <section id="featured" aria-labelledby="featured-title" className="relative overflow-hidden bg-cream py-16 md:py-24">
@@ -77,24 +75,17 @@ export default function FeaturedProducts() {
         {items.length === 0 ? (
           <p className="mt-10 rounded-[1.75rem] bg-sand/60 p-10 text-center text-ink/65">Our new batch is being packed — check back very soon.</p>
         ) : (
-          <div className="mt-10 space-y-9 sm:mt-12">
-            {categories.map(({ category, products: categoryProducts }) => (
-              <section key={category} aria-label={category}>
-                <h3 className="mb-4 border-b border-forest/15 pb-2 font-display text-xl font-semibold text-forest sm:text-2xl">
-                  {category}
-                </h3>
-                <ul
-                  aria-label={`${category} products`}
-                  className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto overflow-y-hidden px-4 pb-3 pt-3 sm:mx-0 sm:scroll-px-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 sm:pt-0 lg:grid-cols-3 xl:grid-cols-4"
-                >
-                  {categoryProducts.map((p, i) => (
-                    <li key={p.id} className="w-[78%] shrink-0 snap-start sm:w-auto">
-                      <Reveal noTranslate delay={Math.min(i, 5) * 80} className="h-full"><ProductCard product={p} /></Reveal>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
+          <div className="mt-10 sm:mt-12">
+            <ul
+              aria-label="Products"
+              className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto overflow-y-hidden px-4 pb-3 pt-3 sm:mx-0 sm:scroll-px-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 sm:pt-0 lg:grid-cols-3 xl:grid-cols-4"
+            >
+              {items.map((p, i) => (
+                <li key={p.id} className="w-[78%] shrink-0 snap-start sm:w-auto">
+                  <Reveal noTranslate delay={Math.min(i, 5) * 80} className="h-full"><ProductCard product={p} /></Reveal>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 

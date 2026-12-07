@@ -200,7 +200,7 @@ export default async function ExportPage() {
                   Download Brochure
                 </a>
               </div>
-              <ProductCategorySections products={exportItems} page="export" />
+              <ProductCategorySections products={exportItems} page="export" groupByCategory={false} />
             </>
           )}
         </div>

@@ -509,6 +509,9 @@ export function parseProduct(body: Row): ProductInput {
       ? ["export"]
       : ["ecommerce", "distributors"];
   if (!pages.length) throw bad("Choose at least one page for the product.");
+  const category = str(body.category, "Product category", 100);
+  if (pages.includes("export") && !category.trim())
+    throw bad("Product category is required for export products.");
   // `channel` keeps its old meaning for stock and checkout: "export" = never sold online.
   const channel: ProductChannel = pages.includes("ecommerce") ? "ecommerce" : "export";
   const images = body.images ?? [];
@@ -539,7 +542,7 @@ export function parseProduct(body: Row): ProductInput {
     packStock,
     channel,
     channels: pages,
-    category: str(body.category, "Product category", 100),
+    category,
     tag: str(body.tag, "Tag", 30),
     description: str(body.description, "Description", 2000),
     visible: body.visible,
