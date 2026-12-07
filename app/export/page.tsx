@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactElement, SVGProps } from "react";
 import SiteShell from "@/components/layout/SiteShell";
-import ProductCard from "@/components/product/ProductCard";
+import ProductCategorySections from "@/components/product/ProductCategorySections";
 import EnquiryForm from "@/components/enquiry/EnquiryForm";
 import Reveal from "@/components/home/Reveal";
 import SectionHeading from "@/components/home/SectionHeading";
@@ -191,13 +191,17 @@ export default async function ExportPage() {
           ) : exportItems.length === 0 ? (
             <p className="mt-8 rounded-[1.5rem] bg-sand/60 p-8 text-center text-ink/65">Our export catalogue is being updated — send an enquiry and we&apos;ll share the current range.</p>
           ) : (
-            <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {exportItems.map((p, i) => (
-                <li key={p.id}>
-                  <ProductCard product={p} priority={i < 4} enquiryOnly page="export" />
-                </li>
-              ))}
-            </ul>
+            <>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a className="btn-secondary" href="/api/catalogue" target="_blank" rel="noreferrer">
+                  Browse Catalogue
+                </a>
+                <a className="btn-primary" href="/api/catalogue?download=1">
+                  Download Catalogue
+                </a>
+              </div>
+              <ProductCategorySections products={exportItems} page="export" />
+            </>
           )}
         </div>
       </section>

@@ -36,6 +36,7 @@ export interface AdminProduct {
   channels: ProductPage[];
   /** Position on the website inside its catalogue (1 = first). 0 = not positioned yet. */
   sortOrder: number;
+  category: string;
   tag: string;
   description: string;
   /** 12-digit code, auto-assigned. Empty for drafts that were never given one. */

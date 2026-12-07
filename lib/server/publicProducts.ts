@@ -26,6 +26,7 @@ const OPTIONAL_COLUMNS = [
   "sort_order",
   "video",
   "media",
+  "category",
 ];
 const missingColumn = (e: { code?: string } | null) => e?.code === "42703" || e?.code === "PGRST204";
 
@@ -117,6 +118,7 @@ function toProduct(r: any): Product {
     id: r.id,
     slug: r.id,
     name: r.name,
+    category: r.category ?? "",
     tag: r.tag || undefined,
     description: r.description || "",
     longDescription: r.long_description || r.description || "",

@@ -45,6 +45,8 @@ export interface Product {
   id: string;
   slug: string;
   name: string;
+  /** Admin-entered category heading used by the shop, export page, and catalogue PDF. */
+  category?: string;
   tag?: string;
   /** Short card description. Keep to claims the founders can verify. */
   description: string;

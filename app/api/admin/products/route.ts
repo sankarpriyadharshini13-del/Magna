@@ -47,6 +47,7 @@ export const POST = handle(async (req) => {
     show_ecommerce: input.channels.includes("ecommerce"),
     show_distributors: input.channels.includes("distributors"),
     show_export: input.channels.includes("export"),
+    category: input.category,
     tag: input.tag,
     description: input.description,
     visible: input.visible,
@@ -80,6 +81,7 @@ export const POST = handle(async (req) => {
     "pack_stock",
     "video",
     "media",
+    "category",
   ];
   const packContent = packHasContent(input.pack);
 
@@ -105,6 +107,8 @@ export const POST = handle(async (req) => {
       const named = OPTIONAL_COLUMNS.filter((c) => c in row && (error.message ?? "").includes(c));
       const missing = named.length ? named : OPTIONAL_COLUMNS.filter((c) => c in row);
       if (missing.length) {
+        if (missing.includes("category"))
+          throw new HttpError(503, "To save product categories, run supabase/migrations/20261205000000_product_category.sql in the Supabase SQL Editor first.", "SCHEMA_MISSING");
         if (missing.includes("original_price") && input.originalPrice != null)
           throw new HttpError(503, "To save an original price, run supabase/migrations/20261029000000_original_price.sql in the Supabase SQL Editor first.", "SCHEMA_MISSING");
         if (missing.includes("pack_prices") && Object.values(input.packPrices).some((prices) => prices.price != null || prices.originalPrice != null))

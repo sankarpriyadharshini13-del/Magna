@@ -121,6 +121,7 @@ export function mapProduct(r: Row): AdminProduct {
     channel: r.channel === "export" ? "export" : "ecommerce",
     channels: channelsOf(r),
     sortOrder: r.sort_order ?? 0,
+    category: r.category ?? "",
     tag: r.tag ?? "",
     description: r.description ?? "",
     barcode: r.barcode ?? "",
@@ -397,6 +398,7 @@ export interface ProductInput {
   channel: ProductChannel;
   /** Storefront pages the product appears on (at least one). */
   channels: ProductPage[];
+  category: string;
   tag: string;
   description: string;
   visible: boolean;
@@ -537,6 +539,7 @@ export function parseProduct(body: Row): ProductInput {
     packStock,
     channel,
     channels: pages,
+    category: str(body.category, "Product category", 100),
     tag: str(body.tag, "Tag", 30),
     description: str(body.description, "Description", 2000),
     visible: body.visible,

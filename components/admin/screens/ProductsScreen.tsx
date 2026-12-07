@@ -49,6 +49,7 @@ interface Draft {
   packSizes: string[];
   /** Stock quantity per pack size, e.g. {"200 g": "50", "500 g": "30"}. */
   packStock: Record<string, string>;
+  category: string;
   tag: string;
   description: string;
   /** "Know your pack" block — optional, shown on the product page when switched on. */
@@ -87,6 +88,7 @@ const toDraft = (p: AdminProduct | null): Draft => {
     pages: p?.channels?.length ? p.channels : p?.channel === "export" ? ["export"] : ["ecommerce", "distributors"],
     packSizes: sizes.length ? sizes : [""],
     packStock,
+    category: p?.category ?? "",
     tag: p?.tag ?? "",
     description: p?.description ?? "",
     // New products start with the block off; existing ones keep whatever was saved.
@@ -113,6 +115,7 @@ function matchesProduct(p: AdminProduct, query: string) {
     p.name,
     p.sku,
     p.barcode,
+    p.category,
     p.tag,
     p.description,
     p.packSize,
@@ -345,6 +348,7 @@ export default function ProductsScreen() {
     packSizes: p.packSizes,
     packStock: p.packStock,
     channels: p.channels,
+    category: p.category,
     tag: p.tag,
     description: p.description,
     pack: p.pack,
@@ -441,6 +445,7 @@ export default function ProductsScreen() {
       {
         id: product?.id,
         name: draft.name.trim(),
+        category: draft.category.trim(),
         price: primaryPrice.price,
         originalPrice: primaryPrice.originalPrice,
         packPrices,
@@ -525,7 +530,7 @@ export default function ProductsScreen() {
     [
       "Product", "SKU", "Pages", "Visible on website", "Status", "Position",
       "Pack size", "Selling price (INR)", "Original price (INR)", "Stock for this pack",
-      "Total stock", "Tag", "Description",
+      "Total stock", "Category", "Tag", "Description",
     ],
     ...filtered.flatMap((p) => {
       const sizes = p.packSizes.filter(Boolean);
@@ -549,6 +554,7 @@ export default function ProductsScreen() {
           prices.originalPrice ?? "",
           stockForPack,
           totalStock ?? "",
+          p.category,
           p.tag,
           cleanDescription,
         ];
@@ -557,7 +563,7 @@ export default function ProductsScreen() {
   ];
 
   const exportExcel = () =>
-    downloadXlsx(`products-${channel}`, `Products (${channel})`, productExportRows(), { wrapCols: [12] });
+    downloadXlsx(`products-${channel}`, `Products (${channel})`, productExportRows(), { wrapCols: [13] });
 
   const tileStyle = (p: AdminProduct): React.CSSProperties =>
     p.images[0] ? { backgroundImage: `url(${p.images[0]})` } : { background: p.color };
@@ -578,7 +584,7 @@ export default function ProductsScreen() {
       >
         <input
           className="adm-search"
-          placeholder="Search name, SKU, pack…"
+          placeholder="Search name, category, SKU, pack…"
           aria-label="Search products"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -1018,6 +1024,17 @@ export default function ProductsScreen() {
             <label className="adm-fl" htmlFor="pf-name">Product name</label>
             <input id="pf-name" className={`adm-in${errors.name ? " err" : ""}`} value={draft.name} onChange={(e) => set("name", e.target.value)} />
             {errors.name && <p className="adm-err">{errors.name}</p>}
+          </div>
+          <div className="adm-fg">
+            <label className="adm-fl" htmlFor="pf-category">Product Category</label>
+            <input
+              id="pf-category"
+              className="adm-in"
+              maxLength={100}
+              placeholder="e.g. Spices, Sweets, Cold-Pressed Oils"
+              value={draft.category}
+              onChange={(e) => set("category", e.target.value)}
+            />
           </div>
           {!isNew && (
             <div className="adm-fg">
