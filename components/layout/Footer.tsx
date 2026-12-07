@@ -37,7 +37,7 @@ const WhatsAppMark = () => <WhatsAppIcon width={17} height={17} />;
 const socialLinks = [
   { name: "Instagram", href: "https://instagram.com/magnaecobites", Icon: InstagramMark },
   { name: "Facebook", href: "https://facebook.com/magnaecobites", Icon: FacebookMark },
-  { name: "WhatsApp", href: `https://wa.me/${site.phone.replace(/\D/g, "")}`, Icon: WhatsAppMark },
+  { name: "WhatsApp", href: null, Icon: WhatsAppMark },
 ];
 
 const exploreLinks = [...site.nav, { href: "/#contact", label: "Contact" }];
@@ -80,18 +80,28 @@ export default function Footer() {
               Carefully prepared and packed with care in our kitchen.
             </p>
             <div className="mt-7 flex gap-2.5">
-              {socialLinks.map((social) => (
-                <a
-                  key={social.name}
-                  href={social.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={social.name}
-                  className="focus-ring grid h-10 w-10 place-items-center rounded-full border border-cream/15 bg-cream/[0.04] text-cream/70 transition-all duration-200 hover:-translate-y-0.5 hover:border-honey/50 hover:bg-honey/10 hover:text-honey"
-                >
-                  <social.Icon />
-                </a>
-              ))}
+              {socialLinks.map((social) =>
+                social.href ? (
+                  <a
+                    key={social.name}
+                    href={social.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={social.name}
+                    className="focus-ring grid h-10 w-10 place-items-center rounded-full border border-cream/15 bg-cream/[0.04] text-cream/70 transition-all duration-200 hover:-translate-y-0.5 hover:border-honey/50 hover:bg-honey/10 hover:text-honey"
+                  >
+                    <social.Icon />
+                  </a>
+                ) : (
+                  <span
+                    key={social.name}
+                    aria-label={social.name}
+                    className="grid h-10 w-10 place-items-center rounded-full border border-cream/15 bg-cream/[0.04] text-cream/70"
+                  >
+                    <social.Icon />
+                  </span>
+                )
+              )}
             </div>
           </div>
 
@@ -167,21 +177,8 @@ export default function Footer() {
                     <PhoneIcon width={18} height={18} />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[13px] font-semibold text-cream">Phone / WhatsApp</span>
-                    <a
-                      href={`tel:${site.phone.replace(/[^\d+]/g, "")}`}
-                      className="focus-ring mt-0.5 block rounded text-xs text-cream/65 transition-colors duration-200 hover:text-honey"
-                    >
-                      {site.phone}
-                    </a>
-                    <a
-                      href={`https://wa.me/${site.phone.replace(/\D/g, "")}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="focus-ring mt-1 block rounded text-xs text-cream/65 transition-colors duration-200 hover:text-honey"
-                    >
-                      Message us on WhatsApp
-                    </a>
+                    <span className="block text-[13px] font-semibold text-cream">Phone</span>
+                    <span className="mt-0.5 block text-xs text-cream/65">{site.phone}</span>
                   </span>
                 </li>
               </ul>

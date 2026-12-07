@@ -43,10 +43,14 @@ export default function Contact() {
                 <span className="min-w-0">
                   <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-honey">Phone / WhatsApp</span>
                   <span className="block text-sm sm:text-base">{site.phone}</span>
-                  <span className="mt-1 flex gap-3 text-xs font-semibold">
-                    <a href={`tel:${site.phone.replace(/[^\d+]/g, "")}`} className="focus-ring rounded hover:text-honey">Call us</a>
-                    <a href={`https://wa.me/${site.phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="focus-ring rounded hover:text-honey">WhatsApp</a>
-                  </span>
+                  <a
+                    href="https://wa.me/?text=Hello%20Magna%20Eco%20Bites"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="focus-ring mt-1 inline-block rounded text-xs font-semibold hover:text-honey"
+                  >
+                    WhatsApp
+                  </a>
                 </span>
               </li>
             </ul>
