@@ -239,7 +239,7 @@ function AccountContent() {
               </div>
             </div>
             <p className="mt-3.5 text-sm leading-relaxed text-ink/70">
-              Track active dispatches, view invoice copies, and reorder your favorite stone-ground podis and oils.
+              Track active dispatches, view invoice copies, and reorder your favourite stone-ground podis and oils.
             </p>
             <Link
               href="/orders"

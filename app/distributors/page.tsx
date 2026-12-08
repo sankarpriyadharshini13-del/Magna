@@ -69,16 +69,16 @@ const whyPartner = [
     Icon: PurityIcon,
     title: "Uncompromised Quality & Purity",
     bullets: [
-      "100% Natural Ingredients: Zero artificial preservatives, zero synthetic colors, zero chemical additives, and zero hidden fillers.",
+      "100% Natural Ingredients: Zero artificial preservatives, zero synthetic colours, zero chemical additives, and zero hidden fillers.",
       "Traditional Stone-Ground Craftsmanship: Processed slowly to retain maximum natural oils, vitamins, aroma, and authentic homemade taste.",
       "Direct Farm Traceability: Ingredients sourced directly from vetted agricultural farms across Tamil Nadu and India.",
     ],
   },
   {
     Icon: RepeatIcon,
-    title: "High Customer Repeat & Brand Loyalty",
+    title: "Encouraging repeat purchases and brand loyalty",
     bullets: [
-      "South Indian pantry staples — especially stone-ground podis, pure country sugar, and cold-pressed oils — are high-frequency daily consumption items. Your customers come back regularly for the unmatched homemade flavor.",
+      "South Indian pantry staples — especially stone-ground podis, pure country sugar, and cold-pressed oils — are everyday essentials that customers regularly repurchase for their authentic, homemade flavour.",
     ],
   },
   {
@@ -92,7 +92,7 @@ const whyPartner = [
     Icon: DeliveryIcon,
     title: "Pan-India Logistics & Supply Chain Security",
     bullets: [
-      "No matter where your business is located — Metro cities, Tier 1, Tier 2, or Tier 3 hubs across South, North, East, West, and Central India — we have reliable logistics partners to deliver your consignments safely and on schedule.",
+      "Wherever your business is located — in a metro city or a Tier 1, 2, or 3 hub — our logistics partners deliver across South, North, East, West, and Central India.",
     ],
   },
 ];
@@ -128,14 +128,14 @@ const solutions = [
   {
     Icon: ShoppingCartIcon,
     title: "Retail Distributors & Supermarket Chains",
-    body: "Expand your shelves with premium, eye-catching retail pouches and glass/pet bottles that stand out in the natural food and ethnic staple segments.",
+    body: "Expand your shelves with premium retail pouches and glass or PET bottles that stand out in the natural food and ethnic staples categories.",
     bullets: [
-      "High Shelf-Life & Safe Packaging: Sealed food-grade packaging designed to maintain fresh aroma during transit and shelf storage.",
+      "Long shelf life and secure packaging: Sealed, food-grade packs designed to preserve freshness and aroma during transit and on the shelf.",
     ],
   },
   {
     Icon: RestaurantUtensilsIcon,
-    title: "HoReCa (Hotels, Restaurants, Cafés & Caterers)",
+    title: "HoReCa (Hotels, Restaurants, Cafés and Caterers)",
     body: "Elevate your culinary offerings with authentic traditional tastes. We supply commercial kitchens with consistent, high-yield spice powders, podis, and cold-pressed oils.",
     bullets: [],
   },
@@ -171,12 +171,12 @@ const partnershipSteps = [
     body: "Send us your business details, location, and product requirements.",
   },
   {
-    title: "Receive Catalog & Price List",
-    body: "Our B2B sales team will get back to you with our wholesale catalog and price list within 24 hours.",
+    title: "Receive a catalogue and price list",
+    body: "Our B2B sales team will send you our wholesale catalogue and price list within 24 hours.",
   },
   {
     title: "Evaluate Quality",
-    body: "Sample kits are available for quality evaluation prior to bulk contract.",
+    body: "Request a sample kit to assess the range before placing a bulk order.",
   },
   {
     title: "Place Your Order",
@@ -210,7 +210,7 @@ export default async function DistributorsPage() {
               </h1>
 
               <p className="mx-auto mt-6 max-w-3xl text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
-                Bring Authentic, Stone-Ground & 100% Natural South Indian Pantry Staples to Your Region. At Magna Eco Bites, we are expanding our distribution network across India. Whether you are a regional distributor, retail store chain, organic & natural products retailer, or a HoReCa (Hotels, Restaurants, & Caterers) partner, we supply our complete range of stone-ground podis, cold-pressed oils, unrefined sweeteners, spices, millets, and health mixes anywhere in India. We manufacture in small batches in Chennai, ensuring your customers receive fresh, aromatic, and pure products every single time.
+                Bring authentic, stone-ground, 100% natural South Indian pantry staples to your region. Magna Eco Bites is expanding its distribution network across India. We work with regional distributors, retail chains, natural-products retailers, and HoReCa partners (hotels, restaurants, cafés, and caterers). Our range includes stone-ground podis, cold-pressed oils, unrefined sweeteners, spices, millets, and health mixes, made in small batches in Chennai and supplied across India.
               </p>
 
               {/* Primary enquiry action */}
@@ -282,7 +282,7 @@ export default async function DistributorsPage() {
           <Reveal>
             <SectionHeading
               align="center"
-              eyebrow="Solutions tailored to Your Business Model"
+              eyebrow="Solutions tailored to your business model"
               title={<>A partner for every <span className="italic text-leaf">channel</span></>}
             />
           </Reveal>
@@ -318,14 +318,14 @@ export default async function DistributorsPage() {
         </div>
       </section>
 
-      {/* Private Labeling */}
+      {/* Private Labelling */}
       <section id="private-label" className="bg-sand/40 py-16 sm:py-20 md:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <div className="mx-auto max-w-3xl text-center">
               <p className="inline-flex items-center gap-2.5 rounded-full border border-leaf/30 bg-white/80 px-5 py-2 text-sm font-bold uppercase tracking-[0.2em] text-leaf shadow-sm sm:text-base">
                 <span aria-hidden="true" className="h-2 w-2 rounded-full bg-leaf" />
-                Private Labeling
+                Private Labelling
               </p>
               <h2 className="mt-5 font-display text-[2rem] leading-[1.1] tracking-tight text-forest sm:text-4xl md:text-5xl">
                 Your brand, <span className="italic text-leaf">our authentic recipes</span>
@@ -500,7 +500,7 @@ export default async function DistributorsPage() {
               align="center"
               eyebrow="Become a Partner Today"
               title={<>Join our growing <span className="italic text-honey">trade network</span></>}
-              lead="Join our growing network of trade partners bringing authentic, natural nourishment to homes across India. Send us your business details, location, and product requirements — our B2B sales team will get back to you with our wholesale catalog and price list within 24 hours."
+              lead="Join our growing network of trade partners bringing authentic, natural nourishment to homes across India. Send us your business details, location, and product requirements — our B2B sales team will send you our wholesale catalogue and price list within 24 hours."
             />
           </Reveal>
 

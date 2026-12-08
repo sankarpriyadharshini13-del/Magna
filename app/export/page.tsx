@@ -52,7 +52,7 @@ const logistics = [
   {
     Icon: ConsolidatedCargoIcon,
     title: "LCL (Less than Container Load)",
-    body: "Consolidated, cost-effective palletized shipments ideal for medium-sized orders, multi-product trial consignments, and specialty retailers.",
+    body: "Consolidated, cost-effective palletised shipments ideal for medium-sized orders, multi-product trial consignments, and speciality retailers.",
   },
   {
     Icon: ShippingContainerIcon,
@@ -132,7 +132,7 @@ export default async function ExportPage() {
               </span>
 
               <h1 className="mt-6 font-display text-3xl font-medium tracking-tight text-forest sm:text-5xl md:text-6xl lg:text-[4rem] lg:leading-[1.1]">
-                Delivering India&apos;s finest <span className="italic text-leaf">GI-tagged &amp; natural agricultural treasures</span> to the world
+                Delivering India&apos;s finest <span className="italic text-leaf">GI-tagged and natural agricultural treasures</span> to the world
               </h1>
 
               <p className="mx-auto mt-6 max-w-3xl text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
@@ -204,7 +204,7 @@ export default async function ExportPage() {
               align="center"
               eyebrow="At a glance"
               id="quick-export-specifications"
-              title={<>Quick Export <span className="italic text-leaf">Specifications</span></>}
+              title={<>Quick export <span className="italic text-leaf">specifications</span></>}
               lead="Current packaging and quotation details from our export range. Confirm product-specific options with the export team."
             />
           </Reveal>
@@ -220,31 +220,31 @@ export default async function ExportPage() {
                 <tr>
                   <th scope="row" className="px-5 py-4 font-semibold text-forest sm:px-6">Retail packaging</th>
                   <td className="px-5 py-4 leading-relaxed text-ink/75 sm:px-6">
-                    Retail-ready pouches or jars are described. Specific retail pack sizes are not listed; confirm by enquiry.
+                    Retail-ready pouches or jars may be available. Contact us to confirm pack sizes.
                   </td>
                 </tr>
                 <tr>
                   <th scope="row" className="px-5 py-4 font-semibold text-forest sm:px-6">Oil packaging</th>
                   <td className="px-5 py-4 leading-relaxed text-ink/75 sm:px-6">
-                    Food-grade drums or jerrycans are described. 5 L / 15 L availability is not specified; confirm by enquiry.
+                    Ask us about food-grade drums or jerrycans and available sizes.
                   </td>
                 </tr>
                 <tr>
                   <th scope="row" className="px-5 py-4 font-semibold text-forest sm:px-6">Bulk packaging</th>
                   <td className="px-5 py-4 leading-relaxed text-ink/75 sm:px-6">
-                    Food-service sacks in 25 kg / 50 kg formats.
+                    Food-service sacks are available in 25 kg and 50 kg formats.
                   </td>
                 </tr>
                 <tr>
                   <th scope="row" className="px-5 py-4 font-semibold text-forest sm:px-6">Private label</th>
                   <td className="px-5 py-4 leading-relaxed text-ink/75 sm:px-6">
-                    The existing export copy lists custom packaging and private labelling for market requirements. Confirm formats and specifications with the export team.
+                    Custom packaging and private labelling can be discussed with our export team. Contact us to confirm available formats and specifications.
                   </td>
                 </tr>
                 <tr>
                   <th scope="row" className="px-5 py-4 font-semibold text-forest sm:px-6">Shipping terms</th>
                   <td className="px-5 py-4 leading-relaxed text-ink/75 sm:px-6">
-                    FOB/CIF quotations are offered by enquiry. The published details do not specify FOB Chennai or destination-specific CIF terms; confirm these in your quote.
+                    FOB and CIF quotations are available on request. Terms depend on the destination and will be confirmed with your quote.
                   </td>
                 </tr>
                 <tr>
@@ -268,7 +268,7 @@ export default async function ExportPage() {
               align="center"
               eyebrow="Flexible Logistics"
               title={<>LCL &amp; FCL <span className="italic text-leaf">shipment solutions</span></>}
-              lead="Whether you are a boutique specialty store testing new SKUs or a large-scale importer stocking regional distribution centres, we tailor our logistics to your exact volume requirements:"
+              lead="Whether you are a boutique speciality store testing new SKUs or a large-scale importer stocking regional distribution centres, we tailor our logistics to your volume requirements:"
             />
           </Reveal>
           

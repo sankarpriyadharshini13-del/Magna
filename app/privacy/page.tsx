@@ -21,37 +21,37 @@ export default function PrivacyPage() {
         ]}
         sections={[
           {
-            heading: "1. General Principles & Information Categorization",
+            heading: "1. General Principles & Information Categorisation",
             blocks: [
               {
                 kind: "paragraph",
-                text: "We do everything reasonably within our control to safeguard your privacy rights on systems and platforms managed directly by Magna Eco Bites. However, we are not liable for unauthorized or unlawful disclosures of your confidential information made by third parties outside our control (such as third-party payment gateways, external advertisers, or hyperlinked websites). We encourage you to review the privacy policies of any third-party services you access through our platform.",
+                text: "We do everything reasonably within our control to safeguard your privacy rights on systems and platforms managed directly by Magna Eco Bites. However, we are not liable for unauthorised or unlawful disclosures of your confidential information made by third parties outside our control (such as third-party payment gateways, external advertisers, or hyperlinked websites). We encourage you to review the privacy policies of any third-party services you access through our platform.",
               },
               {
                 kind: "paragraph",
                 text: "Our Privacy Policy is subject to updates and periodic revisions. Please review this page regularly to stay informed of any changes.",
               },
-              { kind: "subheading", text: "Categorization of Collected Information" },
+              { kind: "subheading", text: "Categories of Collected Information" },
               {
                 kind: "paragraph",
-                text: "We categorize the information we collect (\"Personal Information\") as follows:",
+                text: "We categorise the information we collect (\"Personal Information\") as follows:",
               },
               {
                 kind: "bullets",
                 items: [
-                  "(a) Profiling Information: Information provided when creating an account, filling out contact forms, or placing orders. This includes: personal identity details (such as your name, gender, age, and preferences); contact details (physical delivery address, billing address, email address, and phone numbers); and business profile details (in the case of distributor, wholesale, or export inquiries).",
+                  "(a) Profiling Information: Information provided when creating an account, filling out contact forms, or placing orders. This includes personal identity details (such as your name, gender, age, and preferences); contact details (physical delivery address, billing address, email address, and phone numbers); and business profile details (for distributor, wholesale, or export enquiries).",
                   "(b) Payment and Account Information: Account history, purchase records, billing communications, and payment status. All sensitive payment details processed online are encrypted and handled through secure, PCI-DSS-compliant third-party payment gateways.",
                   "(c) Service Usage Data: Information regarding your browsing patterns on our Website, including pages viewed, products searched, time spent, and requested downloads.",
                   "(d) Technical & Log Data: Standard browser information, web requests, IP addresses, browser types, language settings, and access timestamps.",
                   "(e) Transactional Information: Order history, shipping tracking, and e-commerce transactional activity.",
                   "(f) Correspondence Information: Communications exchanged between you and Magna Eco Bites via email, website forms, customer support channels, or social media platforms.",
                   "(g) User Credentials: Usernames, passwords, email identifiers, and related security details created to access registered account services on our portal.",
-                  "(h) User-Generated / Stored Content: Content or documents uploaded by you (e.g., business registration documents for distributor verification or export inquiry details).",
+                  "(h) User-Generated / Stored Content: Content or documents uploaded by you (e.g., business registration documents for distributor verification or export enquiry details).",
                 ],
               },
               {
                 kind: "paragraph",
-                text: "We collect Personal Information solely to conduct our business operations, fulfill orders, process export/wholesale inquiries, and continuously improve our products and services. We do not sell, rent, or trade your Personal Information to any third party for commercial exploitation.",
+                text: "We collect Personal Information solely to conduct our business operations, fulfil orders, process export and wholesale enquiries, and improve our products and services. We do not sell, rent, or trade your Personal Information to any third party for commercial exploitation.",
               },
             ],
           },
@@ -73,7 +73,7 @@ export default function PrivacyPage() {
             blocks: [
               {
                 kind: "paragraph",
-                text: "By accepting our Terms of Service, you authorize Magna Eco Bites to collect and store your Personal Information for the duration of your interaction with our brand, subject to the provisions below:",
+                text: "By accepting our Terms of Service, you authorise Magna Eco Bites to collect and store your Personal Information for the duration of your interaction with our brand, subject to the provisions below:",
               },
               { kind: "subheading", text: "3.1 Profiling & Account Information" },
               {
@@ -83,9 +83,9 @@ export default function PrivacyPage() {
               {
                 kind: "bullets",
                 items: [
-                  "Fulfill customer purchases, process payments, and manage order deliveries across India and globally.",
+                  "Fulfil customer purchases, process payments, and manage order deliveries across India and globally.",
                   "Provide tailored product recommendations, seasonal offers, and promotional updates (which you may opt out of at any time).",
-                  "Compile anonymized, aggregated statistical and demographic reports for internal business planning and market research.",
+                  "Compile anonymised, aggregated statistical and demographic reports for internal business planning and market research.",
                 ],
               },
               { kind: "subheading", text: "3.2 Service Usage & Transactional Data" },
@@ -117,7 +117,7 @@ export default function PrivacyPage() {
               { kind: "subheading", text: "3.4 Cookies & Tracking Technologies" },
               {
                 kind: "paragraph",
-                text: "We utilize \"cookies\" and similar tracking technologies to remember user preferences, track shopping cart contents, and evaluate website traffic trends. Cookies help us tailor our site to your specific needs. You can adjust your web browser settings to notify you or decline cookies; however, disabling cookies may limit access to certain features on our e-commerce store.",
+                text: "We use cookies and similar tracking technologies to remember user preferences, track shopping cart contents, and evaluate website traffic trends. Cookies help us tailor our site to your needs. You can adjust your browser settings to notify you or decline cookies; however, disabling cookies may limit access to certain features in our online shop.",
               },
             ],
           },
@@ -144,7 +144,7 @@ export default function PrivacyPage() {
             blocks: [
               {
                 kind: "paragraph",
-                text: "Magna Eco Bites implements industry-standard administrative, technical, and physical security measures to safeguard your Personal Information against unauthorized access, loss, or misuse. Payment transactions are processed using encrypted data protocols.",
+                text: "Magna Eco Bites implements industry-standard administrative, technical, and physical security measures to safeguard your personal information against unauthorised access, loss, or misuse. Payment transactions are processed using encrypted data protocols.",
               },
             ],
           },

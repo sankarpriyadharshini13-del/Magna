@@ -1354,7 +1354,7 @@ export default function ProductsScreen() {
                 );
               })}
               {componentProducts.length < 2 && !lockedOfferComponents && (
-                <p className="adm-err">At least two different products must be available in the catalog to create a combo.</p>
+                <p className="adm-err">At least two different products must be available in the catalogue to create a combo.</p>
               )}
               {!lockedOfferComponents && (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
