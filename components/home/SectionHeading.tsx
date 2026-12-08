@@ -21,8 +21,8 @@ export default function SectionHeading({ eyebrow, title, lead, align = "left", t
   return (
     <div className={`flex flex-col gap-5 ${centered ? "items-center text-center" : "md:flex-row md:items-end md:justify-between"}`}>
       <div className={centered ? "max-w-2xl" : "max-w-2xl"}>
-        <p className={`inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] sm:text-xs ${dark ? "text-honey" : "text-clay"}`}>
-          <span aria-hidden="true" className={`h-px w-6 ${dark ? "bg-honey/70" : "bg-clay/60"}`} />
+        <p className={`inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] sm:text-xs ${dark ? "text-honey" : "text-leaf"}`}>
+          <span aria-hidden="true" className={`h-px w-6 ${dark ? "bg-honey/70" : "bg-leaf/60"}`} />
           {eyebrow}
         </p>
         <Heading id={id} className={`mt-3 font-display text-[2rem] leading-[1.1] tracking-tight sm:text-4xl md:text-5xl ${dark ? "text-cream" : "text-forest"}`}>

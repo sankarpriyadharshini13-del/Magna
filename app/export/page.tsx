@@ -3,6 +3,7 @@ import type { ReactElement, SVGProps } from "react";
 import SiteShell from "@/components/layout/SiteShell";
 import ProductCategorySections from "@/components/product/ProductCategorySections";
 import EnquiryForm from "@/components/enquiry/EnquiryForm";
+import TradeSampleRequestForm from "@/components/enquiry/TradeSampleRequestForm";
 import Reveal from "@/components/home/Reveal";
 import SectionHeading from "@/components/home/SectionHeading";
 import { FssaiMark, MsmeMark } from "@/components/ui/CertificationMarks";
@@ -47,15 +48,6 @@ const ShippingContainerIcon = (props: SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
-const CustomLabelIcon = (props: SVGProps<SVGSVGElement>) => (
-  <svg {...exportIconBase} {...props}>
-    <path d="m8 19 16-8 16 8-16 8L8 19Z" fill="currentColor" />
-    <path d="M8 19v17l16 8 16-8V19M24 27v17" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" />
-    <path d="M28 7h12v10H28z" fill="#F2C66D" />
-    <path d="M31 10h6M31 13h4" stroke="#3B5A3A" strokeWidth="1.5" strokeLinecap="round" />
-  </svg>
-);
-
 const logistics = [
   {
     Icon: ConsolidatedCargoIcon,
@@ -66,11 +58,6 @@ const logistics = [
     Icon: ShippingContainerIcon,
     title: "FCL (Full Container Load)",
     body: "Dedicated 20ft and 40ft container shipments engineered for bulk importers, wholesalers, and institutional buyers seeking maximum freight efficiency.",
-  },
-  {
-    Icon: CustomLabelIcon,
-    title: "Custom Packaging & Private Labelling",
-    body: "Available in bulk food-service sacks (25 kg / 50 kg), food-grade drums/jerrycans for oils, and retail-ready pouches or jars customized to your market's labelling regulations.",
   },
 ];
 
@@ -139,13 +126,13 @@ export default async function ExportPage() {
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <div className="mx-auto max-w-4xl text-center">
-              <span className="inline-flex items-center gap-2 rounded-full border border-clay/30 bg-white/60 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-clay shadow-sm backdrop-blur">
-                <span className="h-2 w-2 rounded-full bg-clay" aria-hidden="true" />
+              <span className="inline-flex items-center gap-2 rounded-full border border-leaf/30 bg-white/60 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-leaf shadow-sm backdrop-blur">
+                <span className="h-2 w-2 rounded-full bg-leaf" aria-hidden="true" />
                 Global Exports
               </span>
 
               <h1 className="mt-6 font-display text-3xl font-medium tracking-tight text-forest sm:text-5xl md:text-6xl lg:text-[4rem] lg:leading-[1.1]">
-                Delivering India&apos;s finest <span className="italic text-clay">GI-tagged &amp; natural agricultural treasures</span> to the world
+                Delivering India&apos;s finest <span className="italic text-leaf">GI-tagged &amp; natural agricultural treasures</span> to the world
               </h1>
 
               <p className="mx-auto mt-6 max-w-3xl text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
@@ -158,6 +145,10 @@ export default async function ExportPage() {
               <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
                 <a href="#enquire" className="btn-primary">
                   Request an Export Quote
+                  <ArrowIcon width={16} height={16} />
+                </a>
+                <a href="#sample-request" className="btn-secondary">
+                  Request a Trade Sample Kit
                   <ArrowIcon width={16} height={16} />
                 </a>
                 <a href="#catalogue" className="btn-secondary">
@@ -176,7 +167,7 @@ export default async function ExportPage() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <SectionHeading
                 eyebrow="Live export catalogue"
-                title={<>Products ready to <span className="italic text-clay">ship</span></>}
+                title={<>Products ready to <span className="italic text-leaf">ship</span></>}
                 lead="Every item below is available for export enquiries. Tell us the pack size, quantity and destination — we'll quote from there."
               />
               <span className="self-start rounded-full bg-forest/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-forest sm:self-end">
@@ -206,6 +197,69 @@ export default async function ExportPage() {
         </div>
       </section>
 
+      <section aria-labelledby="quick-export-specifications" className="bg-white py-14 sm:py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <Reveal>
+            <SectionHeading
+              align="center"
+              eyebrow="At a glance"
+              id="quick-export-specifications"
+              title={<>Quick Export <span className="italic text-leaf">Specifications</span></>}
+              lead="Current packaging and quotation details from our export range. Confirm product-specific options with the export team."
+            />
+          </Reveal>
+          <div className="mt-8 overflow-x-auto rounded-2xl border border-forest/10 bg-cream shadow-soft">
+            <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+              <thead className="bg-forest text-cream">
+                <tr>
+                  <th scope="col" className="px-5 py-4 font-semibold sm:px-6">Specification</th>
+                  <th scope="col" className="px-5 py-4 font-semibold sm:px-6">Current details</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-forest/10">
+                <tr>
+                  <th scope="row" className="px-5 py-4 font-semibold text-forest sm:px-6">Retail packaging</th>
+                  <td className="px-5 py-4 leading-relaxed text-ink/75 sm:px-6">
+                    Retail-ready pouches or jars are described. Specific retail pack sizes are not listed; confirm by enquiry.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row" className="px-5 py-4 font-semibold text-forest sm:px-6">Oil packaging</th>
+                  <td className="px-5 py-4 leading-relaxed text-ink/75 sm:px-6">
+                    Food-grade drums or jerrycans are described. 5 L / 15 L availability is not specified; confirm by enquiry.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row" className="px-5 py-4 font-semibold text-forest sm:px-6">Bulk packaging</th>
+                  <td className="px-5 py-4 leading-relaxed text-ink/75 sm:px-6">
+                    Food-service sacks in 25 kg / 50 kg formats.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row" className="px-5 py-4 font-semibold text-forest sm:px-6">Private label</th>
+                  <td className="px-5 py-4 leading-relaxed text-ink/75 sm:px-6">
+                    The existing export copy lists custom packaging and private labelling for market requirements. Confirm formats and specifications with the export team.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row" className="px-5 py-4 font-semibold text-forest sm:px-6">Shipping terms</th>
+                  <td className="px-5 py-4 leading-relaxed text-ink/75 sm:px-6">
+                    FOB/CIF quotations are offered by enquiry. The published details do not specify FOB Chennai or destination-specific CIF terms; confirm these in your quote.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row" className="px-5 py-4 font-semibold text-forest sm:px-6">Export enquiry</th>
+                  <td className="px-5 py-4 leading-relaxed text-ink/75 sm:px-6">
+                    <a href="#enquire" className="font-semibold text-forest underline underline-offset-4 hover:text-leaf">Request an export quote</a>
+                    {" "}to confirm product, packaging, and destination requirements.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       {/* Logistics: Container & Freight Solutions */}
       <section className="bg-cream py-16 sm:py-20 md:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -213,12 +267,12 @@ export default async function ExportPage() {
             <SectionHeading
               align="center"
               eyebrow="Flexible Logistics"
-              title={<>LCL &amp; FCL <span className="italic text-clay">shipment solutions</span></>}
+              title={<>LCL &amp; FCL <span className="italic text-leaf">shipment solutions</span></>}
               lead="Whether you are a boutique specialty store testing new SKUs or a large-scale importer stocking regional distribution centres, we tailor our logistics to your exact volume requirements:"
             />
           </Reveal>
           
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
+          <div className="mt-12 grid gap-6 md:grid-cols-2">
             {logistics.map((l, i) => (
               <Reveal key={l.title} delay={i * 90} className="h-full">
                 <article className="group flex h-full flex-col rounded-[2rem] border border-forest/10 bg-white p-7 shadow-soft transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lift sm:p-8">
@@ -244,7 +298,7 @@ export default async function ExportPage() {
             <SectionHeading
               align="center"
               eyebrow="Registrations and consignment documents"
-              title={<>Certified Quality &amp; <span className="italic text-clay">Regulatory Compliance</span></>}
+              title={<>Certified Quality &amp; <span className="italic text-leaf">Regulatory Compliance</span></>}
               lead="Global trade demands complete transparency and strict adherence to statutory standards. Magna Eco Bites operates with full regulatory compliance to ensure smooth customs clearance at destination ports worldwide:"
             />
           </Reveal>
@@ -252,17 +306,13 @@ export default async function ExportPage() {
             <ul className="mt-10 grid gap-4 sm:grid-cols-2 sm:gap-5">
               {certifications.map(({ title, body, Icon, mark }) => (
                 <li key={title} className="group flex items-start gap-4 rounded-[1.5rem] border border-forest/10 bg-white p-5 shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift sm:p-6">
-                  <span
-                    className={`grid h-16 w-16 shrink-0 place-items-center rounded-2xl ring-1 transition-transform duration-300 group-hover:scale-105 ${
-                      mark ? "bg-white p-1 ring-forest/15" : "bg-gradient-to-br from-cream to-sand ring-forest/10"
-                    }`}
-                  >
+                  <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white p-1 ring-1 ring-forest/15 transition-transform duration-300 group-hover:scale-105">
                     {mark === "fssai" ? (
                       <FssaiMark className="h-auto w-full object-contain" />
                     ) : mark === "msme" ? (
                       <MsmeMark className="h-14 w-14 object-contain" />
                     ) : Icon ? (
-                      <Icon width={44} height={44} />
+                      <Icon width={56} height={56} />
                     ) : null}
                   </span>
                   <span className="min-w-0">
@@ -283,7 +333,7 @@ export default async function ExportPage() {
             <SectionHeading
               align="center"
               eyebrow="Export partnerships"
-              title={<>Why Global Importers Trust <span className="italic text-clay">Magna Eco Bites</span></>}
+              title={<>Why Global Importers Trust <span className="italic text-leaf">Magna Eco Bites</span></>}
             />
           </Reveal>
           
@@ -302,9 +352,25 @@ export default async function ExportPage() {
         </div>
       </section>
 
+      <section id="sample-request" className="bg-sand/40 py-16 sm:py-20 md:py-24">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+          <Reveal>
+            <SectionHeading
+              align="center"
+              eyebrow="Evaluate the range"
+              title={<>Request a Trade <span className="italic text-leaf">Sample Kit</span></>}
+              lead="Tell us which SKUs you would like to try and where to send them. Our export team will follow up by WhatsApp or email."
+            />
+          </Reveal>
+          <div className="mt-10 rounded-[2.25rem] bg-white p-7 text-ink shadow-lift sm:p-10 md:p-12">
+            <TradeSampleRequestForm channel="export" products={enquiryProducts} />
+          </div>
+        </div>
+      </section>
+
       {/* Request a quote: High-End Dark Portal */}
       <section id="enquire" className="relative overflow-hidden bg-forest py-16 text-cream sm:py-20 md:py-24">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-clay/15 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-honey/15 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-leaf/25 blur-3xl" />
 
         <div className="relative mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">

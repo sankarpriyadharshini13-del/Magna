@@ -11,7 +11,7 @@ const values = [
   { icon: SproutIcon, title: "Thoughtful choices", body: "Simple ingredients, selected with care." },
 ];
 
-const AVATAR = ["from-clay to-honey", "from-leaf to-forest", "from-honey to-clay"];
+const AVATAR = ["from-honey to-leaf", "from-leaf to-forest", "from-forest to-honey"];
 
 export default function About({ aboutLink = true, titleAs = "h2" }: { aboutLink?: boolean; titleAs?: "h1" | "h2" }) {
   return (
@@ -23,7 +23,7 @@ export default function About({ aboutLink = true, titleAs = "h2" }: { aboutLink?
               id="about-title"
               as={titleAs}
               eyebrow="Our story"
-              title={<>Rooted in South Indian <span className="italic text-clay">tradition</span></>}
+              title={<>Rooted in South Indian <span className="italic text-leaf">tradition</span></>}
             />
             <div className="mt-6 space-y-4 text-base leading-relaxed text-ink/70 sm:text-lg">
               <p>{story.inspiration}</p>
@@ -43,7 +43,7 @@ export default function About({ aboutLink = true, titleAs = "h2" }: { aboutLink?
               <li key={v.title}>
                 <Reveal delay={i * 70} className="h-full">
                   <div className="h-full rounded-[1.5rem] bg-white p-6 shadow-soft ring-1 ring-forest/[0.06]">
-                    <span className="grid h-11 w-11 place-items-center rounded-xl bg-clay/10 text-clay"><v.icon width={21} height={21} /></span>
+                    <span className="grid h-11 w-11 place-items-center rounded-xl bg-leaf/10 text-leaf"><v.icon width={21} height={21} /></span>
                     <h3 className="mt-4 font-display text-lg text-forest">{v.title}</h3>
                     <p className="mt-1.5 text-sm leading-relaxed text-ink/65">{v.body}</p>
                   </div>
@@ -67,7 +67,7 @@ export default function About({ aboutLink = true, titleAs = "h2" }: { aboutLink?
                     </span>
                     <div className="min-w-0">
                       <h4 className="font-display text-lg leading-tight text-forest">{m.name}</h4>
-                      <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-clay">{m.role}</p>
+                      <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-leaf">{m.role}</p>
                     </div>
                   </article>
                 </Reveal>

@@ -1,4 +1,4 @@
-import type { ProductChannel, ProductMedia, ProductPage, ProductPack, ProductPackPrice } from "@/types";
+import type { ProductChannel, ProductMedia, ProductOfferItem, ProductPage, ProductPack, ProductPackPrice } from "@/types";
 
 export type OrderStatus = "New" | "Packed" | "Dispatched" | "Delivered" | "Cancelled";
 
@@ -37,6 +37,7 @@ export interface AdminProduct {
   /** Position on the website inside its catalogue (1 = first). 0 = not positioned yet. */
   sortOrder: number;
   category: string;
+  offerItems: ProductOfferItem[];
   tag: string;
   description: string;
   /** 12-digit code, auto-assigned. Empty for drafts that were never given one. */

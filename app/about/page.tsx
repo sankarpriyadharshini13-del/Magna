@@ -5,7 +5,7 @@ import SectionHeading from "@/components/home/SectionHeading";
 import { GrindingStoneIcon, LandscapeIcon, ShieldIcon } from "@/components/ui/Icons";
 import { team } from "@/data/brand";
 
-const AVATAR = ["from-clay to-honey", "from-leaf to-forest", "from-honey to-clay"];
+const AVATAR = ["from-honey to-leaf", "from-leaf to-forest", "from-forest to-honey"];
 
 export const metadata: Metadata = {
   title: "About Us | Magna Eco Bites",
@@ -43,7 +43,7 @@ export default function AboutPage() {
               align="center"
               as="h1"
               eyebrow="About Magna Eco Bites"
-              title={<>Pure Nature. <span className="italic text-clay">Powerful You.</span></>}
+              title={<>Pure Nature. <span className="italic text-leaf">Powerful You.</span></>}
               lead="At Magna Eco Bites, we believe that great food starts with patience, honesty, and respect for tradition. Rooted in Kolathur, Chennai, we craft authentic South Indian pantry staples — stone-ground podis, unrefined sweeteners, cold-pressed oils, and wholesome grain mixes — the exact way our grandmothers made them in their own kitchens."
             />
           </Reveal>
@@ -57,7 +57,7 @@ export default function AboutPage() {
             <SectionHeading
               align="center"
               eyebrow="Our Philosophy"
-              title={<>Made the Slow Way, <span className="italic text-clay">On Purpose</span></>}
+              title={<>Made the Slow Way, <span className="italic text-leaf">On Purpose</span></>}
               lead="Modern food processing often trades flavour and nutrition for speed. We choose the opposite path. Every batch at Magna Eco Bites is prepared in small quantities under the direct supervision of our founders, ensuring freshness you can taste and trust."
             />
           </Reveal>
@@ -65,7 +65,7 @@ export default function AboutPage() {
             {principles.map((p, i) => (
               <Reveal key={p.title} delay={i * 80} className="h-full">
                 <article className="h-full rounded-[1.5rem] border border-forest/10 bg-white p-7 shadow-soft transition-shadow hover:shadow-lift">
-                  <span className="grid h-12 w-12 place-items-center rounded-xl bg-clay/10 text-clay">
+                  <span className="grid h-12 w-12 place-items-center rounded-xl bg-leaf/10 text-leaf">
                     <p.Icon width={22} height={22} />
                   </span>
                   <h3 className="mt-4 font-display text-lg font-semibold text-forest">{p.title}</h3>
@@ -84,7 +84,7 @@ export default function AboutPage() {
             <SectionHeading
               align="center"
               eyebrow="From Our Kitchen to Yours"
-              title={<>Everyday nourishment, <span className="italic text-clay">timeless flavour</span></>}
+              title={<>Everyday nourishment, <span className="italic text-leaf">timeless flavour</span></>}
               lead="Whether it is a spoonful of our signature Idli Podi paired with sesame oil, nutrient-rich Moringa blends, or pure country sugar for your morning filter coffee, Magna Eco Bites brings everyday nourishment and timeless South Indian flavour to homes, restaurants, and communities worldwide."
             />
           </Reveal>
@@ -111,7 +111,7 @@ export default function AboutPage() {
             <SectionHeading
               align="center"
               eyebrow="Our team"
-              title={<>The people behind <span className="italic text-clay">Magna Bites</span></>}
+              title={<>The people behind <span className="italic text-leaf">Magna Bites</span></>}
             />
           </Reveal>
           <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -124,7 +124,7 @@ export default function AboutPage() {
                     </span>
                     <div className="min-w-0">
                       <h3 className="font-display text-lg leading-tight text-forest">{m.name}</h3>
-                      <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-clay">{m.role}</p>
+                      <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-leaf">{m.role}</p>
                     </div>
                   </article>
                 </Reveal>

@@ -73,13 +73,13 @@ export default async function Hero() {
 
       <div className="hero-content relative mx-auto grid w-full max-w-7xl items-center gap-12 px-4 pb-16 pt-6 sm:px-6 lg:grid-cols-[1fr_575px] lg:items-stretch lg:gap-11 lg:px-8 lg:py-10">
         <div className="lg:pr-4">
-          <p className="inline-flex items-center gap-2 rounded-full border border-clay/30 bg-white/30 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-clay sm:px-4 sm:py-2 sm:text-[11px]">
-            <span className="h-2 w-2 rounded-full bg-clay" aria-hidden="true" />
+          <p className="inline-flex items-center gap-2 rounded-full border border-leaf/30 bg-white/30 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-leaf sm:px-4 sm:py-2 sm:text-[11px]">
+            <span className="h-2 w-2 rounded-full bg-leaf" aria-hidden="true" />
             Goodness in every ingredient
           </p>
           <h1 id="hero-title" className="hero-title mt-6 font-display text-[2.25rem] font-medium leading-[1.1] tracking-[-0.015em] text-forest sm:mt-8 sm:text-[3rem] lg:text-[4.1rem] xl:text-[4.7rem]">
             Natural food, the way your{" "}
-            <span className="relative inline-block pb-1 italic text-clay">
+            <span className="relative inline-block pb-1 italic text-leaf">
               grandmother
               <svg aria-hidden="true" viewBox="0 0 340 14" preserveAspectRatio="none" className="absolute -bottom-0.5 left-[6%] h-3 w-[88%]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M2 9C80 3 200 2 338 7" /></svg>
             </span>{" "}
@@ -92,7 +92,7 @@ export default async function Hero() {
 
           <div className="mt-7 sm:mt-9">
             <div className="flex -space-x-2.5" aria-hidden="true">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-clay font-display text-base text-white/90 ring-2 ring-cream sm:h-11 sm:w-11 sm:text-lg">M</span>
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-leaf font-display text-base text-white/90 ring-2 ring-cream sm:h-11 sm:w-11 sm:text-lg">M</span>
               <span className="grid h-10 w-10 place-items-center rounded-full bg-forest font-display text-base text-white ring-2 ring-cream sm:h-11 sm:w-11 sm:text-lg">S</span>
             </div>
             <p className="mt-2.5 text-xs text-ink/55 sm:text-sm"><span className="font-semibold text-ink">Family run</span> · Made fresh in small batches</p>

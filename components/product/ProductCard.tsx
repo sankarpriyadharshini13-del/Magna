@@ -43,7 +43,7 @@ export default function ProductCard({
         <ProductImage product={product} sizes="(min-width:1280px) 22vw, (min-width:1024px) 30vw, (min-width:640px) 45vw, 80vw" priority={priority} />
         <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
           {product.tag ? (
-            <span className="rounded-full bg-cream/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-clay shadow-soft backdrop-blur">
+            <span className="rounded-full bg-cream/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-forest shadow-soft backdrop-blur">
               {product.tag}
             </span>
           ) : <span />}
@@ -62,7 +62,7 @@ export default function ProductCard({
 
       <div className="flex flex-1 flex-col px-2.5 pb-2 pt-4">
         <h3 className="font-display text-xl leading-tight text-forest">
-          <Link href={href} className="focus-ring rounded transition-colors hover:text-clay">{product.name}</Link>
+          <Link href={href} className="focus-ring rounded transition-colors hover:text-leaf">{product.name}</Link>
         </h3>
         <p className="mt-2 line-clamp-2 flex-1 text-sm leading-relaxed text-ink/60">{product.description}</p>
 
@@ -90,7 +90,7 @@ export default function ProductCard({
 
         <Link
           href={href}
-          className="focus-ring mt-3 inline-flex items-center gap-1 self-start rounded text-sm font-semibold text-forest underline-offset-4 hover:text-clay hover:underline"
+          className="focus-ring mt-3 inline-flex items-center gap-1 self-start rounded text-sm font-semibold text-forest underline-offset-4 hover:text-leaf hover:underline"
         >
           View details<span className="sr-only"> for {product.name}</span> <ArrowIcon width={14} height={14} />
         </Link>

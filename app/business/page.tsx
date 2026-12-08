@@ -21,7 +21,7 @@ export default function BusinessPage() {
               as="h1"
               align="center"
               eyebrow="For Business"
-              title={<>Supply for <span className="italic text-clay">your business</span></>}
+              title={<>Supply for <span className="italic text-leaf">your business</span></>}
               lead="Magna Eco Bites works with restaurants, cafés, caterers and retail buyers. For current products, pack sizes, wholesale pricing and distributor support, start with our dedicated trade page."
             />
           </Reveal>

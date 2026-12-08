@@ -29,7 +29,7 @@ function AccountContent() {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
         <div className="flex items-center gap-3 rounded-2xl bg-white p-6 shadow-soft">
-          <span className="h-5 w-5 animate-spin rounded-full border-2 border-clay border-t-transparent" />
+          <span className="h-5 w-5 animate-spin rounded-full border-2 border-leaf border-t-transparent" />
           <p className="text-sm font-semibold text-forest">Loading your account details…</p>
         </div>
       </div>
@@ -138,7 +138,7 @@ function AccountContent() {
         <div className="lg:col-span-7">
           <div className="rounded-[2rem] border border-forest/10 bg-white p-6 shadow-soft sm:p-8">
             <div className="flex items-center gap-3 border-b border-forest/[0.08] pb-5">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-clay/10 text-clay">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-leaf/10 text-leaf">
                 <UserIcon width={20} height={20} />
               </span>
               <div>
@@ -204,7 +204,7 @@ function AccountContent() {
                 <div
                   role={msg.ok ? "status" : "alert"}
                   className={`flex items-center gap-2.5 rounded-xl p-4 text-sm font-medium ${
-                    msg.ok ? "bg-leaf/10 text-leaf" : "bg-clay/10 text-clay"
+                    msg.ok ? "bg-leaf/10 text-leaf" : "bg-red-50 text-red-700"
                   }`}
                 >
                   {msg.ok && <CheckIcon width={16} height={16} />}
@@ -253,7 +253,7 @@ function AccountContent() {
           {/* Account Security Tile */}
           <div className="rounded-[2rem] border border-forest/10 bg-white p-6 shadow-soft sm:p-7">
             <div className="flex items-center gap-3">
-              <span className="grid h-11 w-11 place-items-center rounded-xl bg-clay/10 text-clay">
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-leaf/10 text-leaf">
                 <ShieldIcon width={22} height={22} />
               </span>
               <div>
@@ -293,11 +293,11 @@ export default function AccountPage() {
         <div aria-hidden="true" className="pointer-events-none absolute -left-20 top-10 h-72 w-72 rounded-full bg-honey/15 blur-3xl" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-8">
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-clay sm:text-xs">
+            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-leaf sm:text-xs">
               Customer Portal
             </p>
             <h1 className="mt-2 font-display text-3xl font-medium tracking-tight text-forest sm:text-4xl md:text-5xl">
-              Manage Your <span className="italic text-clay">Account</span>
+              Manage Your <span className="italic text-leaf">Account</span>
             </h1>
           </div>
           <AccountContent />

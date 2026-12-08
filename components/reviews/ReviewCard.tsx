@@ -61,7 +61,7 @@ export default function ReviewCard({ review: r }: { review: ReviewCardData }) {
                 aria-expanded={open}
                 aria-controls={textId}
                 onClick={() => setOpen((o) => !o)}
-                className="focus-ring mt-2 rounded text-sm font-semibold text-forest underline-offset-4 hover:text-clay hover:underline"
+                className="focus-ring mt-2 rounded text-sm font-semibold text-forest underline-offset-4 hover:text-leaf hover:underline"
               >
                 {open ? "Show less" : "Read more"}
               </button>

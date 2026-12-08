@@ -58,7 +58,7 @@ export default function BrandStatement() {
               id="brand-title"
               align="center"
               eyebrow="Why Magna Eco Bites"
-              title={<>Connecting you with the <span className="italic text-clay">goodness of nature</span></>}
+              title={<>Connecting you with the <span className="italic text-leaf">goodness of nature</span></>}
               lead={promise}
             />
           </div>
@@ -68,9 +68,9 @@ export default function BrandStatement() {
           {pillars.map(({ title, body }, i) => (
             <Reveal key={title} delay={100 + i * 90} className="h-full">
               <article
-                className="group flex h-full min-h-24 flex-col justify-center rounded-[1.5rem] border border-forest/[0.07] bg-white p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-clay hover:shadow-lift active:border-clay"
+                className="group flex h-full min-h-24 flex-col justify-center rounded-[1.5rem] border border-forest/[0.07] bg-white p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-leaf hover:shadow-lift active:border-leaf"
               >
-                <h3 className="font-display text-lg font-semibold leading-snug text-forest transition-colors duration-300 group-hover:text-clay group-active:text-clay sm:text-xl">{title}</h3>
+                <h3 className="font-display text-lg font-semibold leading-snug text-forest transition-colors duration-300 group-hover:text-leaf group-active:text-leaf sm:text-xl">{title}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-ink/65 sm:text-[15px]">{body}</p>
               </article>
             </Reveal>

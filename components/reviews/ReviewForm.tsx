@@ -134,17 +134,17 @@ export default function ReviewForm({
         className="field mt-1.5 resize-none"
       />
       <p className="mt-1 text-right text-xs text-ink/40">{message.length}/{MAX}</p>
-      {error && <p role="alert" className="mt-1 text-sm font-medium text-clay">{error}</p>}
+      {error && <p role="alert" className="mt-1 text-sm font-medium text-red-700">{error}</p>}
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button type="button" className="btn-primary disabled:opacity-60" disabled={busy} onClick={submit}>{busy ? "Sending…" : "Submit review"}</button>
         {mode === "prompt" ? (
           <>
             <button type="button" className="btn-secondary" disabled={busy} onClick={() => { rememberLater(orderNumber); onDone("later"); }}>Leave later</button>
-            <button type="button" className="text-sm font-semibold text-ink/55 underline-offset-4 hover:text-clay hover:underline" disabled={busy} onClick={() => { rememberSkipped(orderNumber); onDone("skipped"); }}>Skip</button>
+            <button type="button" className="text-sm font-semibold text-ink/55 underline-offset-4 hover:text-forest hover:underline" disabled={busy} onClick={() => { rememberSkipped(orderNumber); onDone("skipped"); }}>Skip</button>
           </>
         ) : (
-          <button type="button" className="text-sm font-semibold text-ink/55 underline-offset-4 hover:text-clay hover:underline" disabled={busy} onClick={() => onDone("cancelled")}>Cancel</button>
+          <button type="button" className="text-sm font-semibold text-ink/55 underline-offset-4 hover:text-forest hover:underline" disabled={busy} onClick={() => onDone("cancelled")}>Cancel</button>
         )}
       </div>
     </div>

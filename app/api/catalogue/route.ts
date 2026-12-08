@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 const PAGE_WIDTH = 595.28;
+const PAGE_HEIGHT = 841.89;
 const GREEN = rgb(0.11, 0.24, 0.16);
 const MUTED = rgb(0.35, 0.38, 0.34);
 const PALE = rgb(0.985, 0.975, 0.955);
@@ -181,25 +182,73 @@ async function drawProductPage(
   }
 }
 
+function drawDistributorHeader(page: PDFPage, bold: PDFFont) {
+  page.drawText("MAGNA ECO BITES", { x: CARD_X, y: PAGE_HEIGHT - 38, font: bold, size: 10, color: GREEN });
+  page.drawText("DISTRIBUTOR CATALOGUE", { x: CARD_X, y: PAGE_HEIGHT - 54, font: bold, size: 8, color: MUTED });
+  page.drawLine({
+    start: { x: CARD_X, y: PAGE_HEIGHT - 64 },
+    end: { x: PAGE_WIDTH - CARD_X, y: PAGE_HEIGHT - 64 },
+    thickness: 0.8,
+    color: CARD_BORDER,
+  });
+}
+
+function drawDistributorContactPage(pdf: PDFDocument, bold: PDFFont, regular: PDFFont) {
+  const page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+  page.drawRectangle({ x: 0, y: 0, width: PAGE_WIDTH, height: PAGE_HEIGHT, color: PALE });
+  page.drawText("MAGNA ECO BITES", { x: 52, y: PAGE_HEIGHT - 105, font: bold, size: 18, color: GREEN });
+  page.drawText("Wholesale & Distribution", { x: 52, y: PAGE_HEIGHT - 142, font: bold, size: 14, color: GREEN });
+  drawLines(
+    page,
+    [
+      "For the current product range, pack sizes, and wholesale pricing,",
+      "visit the distributor page and send an enquiry to our team.",
+    ],
+    52,
+    PAGE_HEIGHT - 182,
+    regular,
+    11,
+    MUTED,
+    17,
+  );
+  page.drawText("magnaecobites.com/distributors", {
+    x: 52,
+    y: PAGE_HEIGHT - 245,
+    font: bold,
+    size: 12,
+    color: GREEN,
+  });
+}
+
 export const GET = handle(async (request) => {
   const [products, visibility] = await Promise.all([getPublicProducts(), getPageVisibility()]);
-  if (visibility.export === false) throw new HttpError(404, "The export catalogue is currently unavailable.");
-  const exportProducts = products.filter((product) => productPages(product).includes("export"));
-  if (!exportProducts.length) throw new HttpError(404, "There are no visible export products in the catalogue yet.");
+  const url = new URL(request.url);
+  const channel = url.searchParams.get("channel") === "distributors" ? "distributors" : "export";
+  if (visibility[channel] === false) throw new HttpError(404, "This catalogue is currently unavailable.");
+  const catalogueProducts = products.filter((product) => productPages(product).includes(channel));
+  if (!catalogueProducts.length) throw new HttpError(404, "There are no visible products in this catalogue yet.");
 
   const template = await PDFDocument.load(await readFile(join(process.cwd(), "data", "catalogue-template.pdf")));
   const pdf = await PDFDocument.create();
-  pdf.setTitle("Magna Eco Bites Product Catalogue");
+  const catalogueName = channel === "export" ? "Export" : "Distributor";
+  pdf.setTitle(`Magna Eco Bites ${catalogueName} Catalogue`);
   pdf.setAuthor("Magna Eco Bites");
-  pdf.setSubject("Magna Eco Bites brochure and current export products");
+  pdf.setSubject(`Magna Eco Bites brochure and current ${channel} products`);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const [cover] = await pdf.copyPages(template, [0]);
   pdf.addPage(cover);
-  const groups = groupProductsForBrochure(exportProducts);
+  const groups = groupProductsForBrochure(catalogueProducts);
   let productNumber = 1;
   for (const group of groups) {
     for (let start = 0; start < group.products.length; start += PRODUCTS_PER_PAGE) {
-      const [page] = await pdf.copyPages(template, [1]);
+      let page: PDFPage;
+      if (channel === "export") {
+        [page] = await pdf.copyPages(template, [1]);
+      } else {
+        page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+        drawDistributorHeader(page, bold);
+      }
       await drawProductPage(
         pdf,
         page,
@@ -209,20 +258,24 @@ export const GET = handle(async (request) => {
         request.url,
         bold,
       );
-      pdf.addPage(page);
+      if (channel === "export") pdf.addPage(page);
       productNumber += Math.min(PRODUCTS_PER_PAGE, group.products.length - start);
     }
   }
 
-  const closingPages = await pdf.copyPages(template, [2, 3]);
-  closingPages.forEach((page) => pdf.addPage(page));
+  if (channel === "export") {
+    const closingPages = await pdf.copyPages(template, [2, 3]);
+    closingPages.forEach((page) => pdf.addPage(page));
+  } else {
+    drawDistributorContactPage(pdf, bold, regular);
+  }
 
   const bytes = await pdf.save();
-  const download = new URL(request.url).searchParams.get("download") === "1";
+  const download = url.searchParams.get("download") === "1";
   return new Response(Buffer.from(bytes), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `${download ? "attachment" : "inline"}; filename="magna-eco-bites-catalogue.pdf"`,
+      "Content-Disposition": `${download ? "attachment" : "inline"}; filename="magna-eco-bites-${channel}-catalogue.pdf"`,
       "Cache-Control": "no-store",
     },
   });

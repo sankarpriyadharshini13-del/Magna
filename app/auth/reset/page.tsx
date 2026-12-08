@@ -43,7 +43,7 @@ function ResetForm() {
   if (!ready) {
     return (
       <div className="rounded-[2rem] border border-forest/10 bg-white p-8 text-center shadow-soft">
-        <span className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-clay border-t-transparent" />
+        <span className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-leaf border-t-transparent" />
         <p className="mt-4 text-sm font-semibold text-forest">Verifying your security link…</p>
       </div>
     );
@@ -52,7 +52,7 @@ function ResetForm() {
   if (!recovering && !user) {
     return (
       <div className="rounded-[2rem] border border-forest/10 bg-white p-8 text-center shadow-soft sm:p-10">
-        <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-clay/10 text-clay shadow-sm">
+        <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-leaf/10 text-leaf shadow-sm">
           <LockIcon width={28} height={28} />
         </span>
         <h2 className="mt-5 font-display text-2xl font-bold text-forest">Link Expired or Invalid</h2>
@@ -116,7 +116,7 @@ function ResetForm() {
         />
 
         {error && (
-          <div role="alert" className="rounded-xl bg-clay/10 p-3.5 text-sm font-medium text-clay">
+          <div role="alert" className="rounded-xl bg-red-50 p-3.5 text-sm font-medium text-red-700">
             {error}
           </div>
         )}
@@ -143,11 +143,11 @@ export default function ResetPage() {
 
         <div className="relative mx-auto max-w-lg px-4 sm:px-6">
           <div className="mb-8 text-center">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-clay shadow-sm ring-1 ring-clay/20">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-leaf shadow-sm ring-1 ring-leaf/20">
               Account Security
             </span>
             <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-forest sm:text-4xl">
-              Reset Your <span className="italic text-clay">Password</span>
+              Reset Your <span className="italic text-leaf">Password</span>
             </h1>
             <p className="mt-2 text-sm text-ink/70">
               Set a secure new password for your Magna Eco Bites account.

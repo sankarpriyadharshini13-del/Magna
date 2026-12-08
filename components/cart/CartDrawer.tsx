@@ -37,7 +37,7 @@ export default function CartDrawer() {
       </button>
       <p className="mt-2 text-center text-xs text-ink/50">
         Pay online at checkout.{" "}
-        <button type="button" className="underline underline-offset-2 hover:text-clay" onClick={() => startCheckout(lines.map((l) => ({ productId: l.product.id, quantity: l.quantity, packSize: l.packSize })), user, getById)}>
+        <button type="button" className="underline underline-offset-2 hover:text-forest" onClick={() => startCheckout(lines.map((l) => ({ productId: l.product.id, quantity: l.quantity, packSize: l.packSize })), user, getById)}>
           Prefer to order by email?
         </button>
       </p>
@@ -69,8 +69,8 @@ export default function CartDrawer() {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
-                  <Link href={`/products/${product.slug}`} onClick={close} className="focus-ring rounded font-display text-base leading-tight text-forest hover:text-clay sm:text-lg">{product.name}</Link>
-                  <button type="button" onClick={() => remove(product.id, packSize)} aria-label={`Remove ${product.name}${packSize ? ` (${packSize})` : ""} from cart`} className="icon-btn -mr-2 -mt-1 h-9 w-9 text-ink/50 hover:text-clay">
+                  <Link href={`/products/${product.slug}`} onClick={close} className="focus-ring rounded font-display text-base leading-tight text-forest hover:text-leaf sm:text-lg">{product.name}</Link>
+                  <button type="button" onClick={() => remove(product.id, packSize)} aria-label={`Remove ${product.name}${packSize ? ` (${packSize})` : ""} from cart`} className="icon-btn -mr-2 -mt-1 h-9 w-9 text-ink/50 hover:text-forest">
                     <TrashIcon />
                   </button>
                 </div>
@@ -89,7 +89,7 @@ export default function CartDrawer() {
                   <p role="alert" className="mt-2.5 flex items-start gap-2 rounded-xl bg-honey/20 px-3 py-2 text-xs leading-relaxed text-forest-deep">
                     <span className="flex-1">
                       {limitNotice.message}{" "}
-                      <Link href="/#contact" onClick={close} className="font-semibold underline underline-offset-2 hover:text-clay">Contact our shop</Link>
+                      <Link href="/#contact" onClick={close} className="font-semibold underline underline-offset-2 hover:text-forest">Contact our shop</Link>
                     </span>
                     <button type="button" onClick={dismissLimit} aria-label="Dismiss message" className="-mr-1 -mt-0.5 rounded px-1 text-base leading-none text-forest/60 hover:text-forest">×</button>
                   </p>

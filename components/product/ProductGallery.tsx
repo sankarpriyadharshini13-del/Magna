@@ -157,7 +157,7 @@ export default function ProductGallery({ product }: { product: Product }) {
                 onClick={() => setActive(i)}
                 aria-label={slide.type === "video" ? "Show product video" : `Show photo ${i + 1}`}
                 aria-pressed={i === active}
-                className={`focus-ring relative block h-16 w-16 overflow-hidden rounded-xl border-2 bg-white transition sm:h-24 sm:w-24 ${i === active ? "border-clay" : "border-forest/10 opacity-75 hover:opacity-100"}`}
+                className={`focus-ring relative block h-16 w-16 overflow-hidden rounded-xl border-2 bg-white transition sm:h-24 sm:w-24 ${i === active ? "border-leaf" : "border-forest/10 opacity-75 hover:opacity-100"}`}
               >
                 {slide.type === "image" ? (
                   <Image src={slide.src} alt="" fill sizes="96px" className="object-contain" />

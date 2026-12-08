@@ -9,7 +9,7 @@ const icons = { pin: PinIcon, stone: StoneIcon, family: FamilyIcon };
 export default function WhyMagna({ learnMore = true }: { learnMore?: boolean }) {
   return (
     <section id="why-magna-bites" aria-labelledby="why-title" className="relative overflow-hidden bg-forest py-16 text-cream md:py-24">
-      <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-clay/15 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-honey/15 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-leaf/30 blur-3xl" />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal>

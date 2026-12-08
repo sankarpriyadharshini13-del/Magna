@@ -4,7 +4,7 @@ import { EMAIL_TEMPLATE_KEYS, htmlToText } from "@/lib/admin/emailTemplates";
 import { titleCase } from "@/lib/format";
 import { TRACKING_STATUSES } from "@/lib/admin/types";
 import { cleanPackSizes, emptyPack } from "@/lib/pack";
-import type { ProductChannel, ProductMedia, ProductPage, ProductPack } from "@/types";
+import type { ProductChannel, ProductMedia, ProductOfferItem, ProductPage, ProductPack } from "@/types";
 import type {
   AdminProduct,
   Customer,
@@ -75,15 +75,35 @@ function mediaOf(r: Row): ProductMedia[] {
   ];
 }
 
+export function offerItemsOf(value: unknown): ProductOfferItem[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((raw): ProductOfferItem[] => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
+    const item = raw as Row;
+    if (
+      typeof item.productId !== "string" ||
+      typeof item.name !== "string" ||
+      typeof item.quantity !== "number" ||
+      !Number.isSafeInteger(item.quantity) ||
+      item.quantity < 1 ||
+      typeof item.packSize !== "string"
+    ) {
+      return [];
+    }
+    return [{ productId: item.productId, name: item.name, quantity: item.quantity, packSize: item.packSize }];
+  });
+}
+
 export function mapProduct(r: Row): AdminProduct {
   // Before the pack migration runs, none of the pack_* columns exist — the form falls back to the built-in guide.
   const saved: ProductPack | null =
-    r.pack_enabled === undefined && r.pack_ingredients === undefined
+    r.pack_enabled === undefined && r.pack_ingredients === undefined && r.pack_how_to_use === undefined
       ? null
       : {
           enabled: r.pack_enabled ?? true,
           ingredients: r.pack_ingredients ?? "",
           benefits: r.pack_benefits ?? "",
+          howToUse: r.pack_how_to_use ?? "",
           whoCanEat: r.pack_who_can_eat ?? "",
           whoShouldBeCareful: r.pack_who_should_be_careful ?? "",
           customized: r.pack_customized === true,
@@ -122,6 +142,7 @@ export function mapProduct(r: Row): AdminProduct {
     channels: channelsOf(r),
     sortOrder: r.sort_order ?? 0,
     category: r.category ?? "",
+    offerItems: offerItemsOf(r.offer_items),
     tag: r.tag ?? "",
     description: r.description ?? "",
     barcode: r.barcode ?? "",
@@ -136,10 +157,14 @@ export function mapProduct(r: Row): AdminProduct {
 
 /**
  * Which part of the website an order came from. Rows saved before the channel column existed can be
- * recognised by their enquiry line item ("Distributor application" / "Export enquiry").
+ * recognised by their enquiry line item or, for trade sample requests, the destination channel in
+ * the enquiry note.
  */
 function orderChannel(r: Row): OrderChannel {
   if (r.channel === "distributors" || r.channel === "export" || r.channel === "ecommerce") return r.channel;
+  const note = String(r.note ?? "");
+  if (/^Trade sample request · Distributors ·/i.test(note)) return "distributors";
+  if (/^Trade sample request · Export ·/i.test(note)) return "export";
   const item = String(r.order_items?.[0]?.name ?? "");
   if (/distributor/i.test(item)) return "distributors";
   if (/export/i.test(item)) return "export";
@@ -399,6 +424,7 @@ export interface ProductInput {
   /** Storefront pages the product appears on (at least one). */
   channels: ProductPage[];
   category: string;
+  offerItems: ProductOfferItem[];
   tag: string;
   description: string;
   visible: boolean;
@@ -512,6 +538,23 @@ export function parseProduct(body: Row): ProductInput {
   const category = str(body.category, "Product category", 100);
   if (pages.includes("export") && !category.trim())
     throw bad("Product category is required for export products.");
+  if (body.offerItems !== undefined && !Array.isArray(body.offerItems)) throw bad("Combo products must be a list.");
+  const rawOfferItems = Array.isArray(body.offerItems) ? body.offerItems : [];
+  if (rawOfferItems.length > 20) throw bad("A combo can contain at most 20 products.");
+  const offerItems: ProductOfferItem[] = rawOfferItems.map((raw: unknown, index: number) => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw bad(`Combo product ${index + 1} isn't valid.`);
+    const item = raw as Row;
+    return {
+      productId: str(item.productId, `Combo product ${index + 1}`, 80, { required: true }),
+      name: str(item.name, `Combo product ${index + 1} name`, 120, { required: true }),
+      quantity: int(item.quantity, `Quantity for combo product ${index + 1}`, 1, 1000),
+      packSize: str(item.packSize, `Pack size for combo product ${index + 1}`, 40),
+    };
+  });
+  if (offerItems.length === 1) throw bad("Add at least two products to make a combo.");
+  if (new Set(offerItems.map((item) => item.productId)).size !== offerItems.length) {
+    throw bad("Each product can only be added to a combo once.");
+  }
   // `channel` keeps its old meaning for stock and checkout: "export" = never sold online.
   const channel: ProductChannel = pages.includes("ecommerce") ? "ecommerce" : "export";
   const images = body.images ?? [];
@@ -543,6 +586,7 @@ export function parseProduct(body: Row): ProductInput {
     channel,
     channels: pages,
     category,
+    offerItems,
     tag: str(body.tag, "Tag", 30),
     description: str(body.description, "Description", 2000),
     visible: body.visible,
@@ -554,6 +598,7 @@ export function parseProduct(body: Row): ProductInput {
       enabled: body.pack?.enabled !== false,
       ingredients: str(body.pack?.ingredients, "Ingredients", 600),
       benefits: str(body.pack?.benefits, "Benefits", 1200),
+      howToUse: str(body.pack?.howToUse, "How to use", 2000),
       whoCanEat: packList(body.pack?.whoCanEat, "Who can eat"),
       whoShouldBeCareful: packList(body.pack?.whoShouldBeCareful, "Who should be careful"),
       // Set by the full product form so a cleared box stays cleared instead of falling back to the guide.

@@ -88,7 +88,7 @@ export default function InviteContent() {
             <>
               <p className="mt-3 text-sm text-ink/60">
                 Signed in as {user.email}.{" "}
-                <button type="button" className="font-semibold text-forest underline-offset-4 hover:text-clay hover:underline" onClick={async () => { await signOut(); setError(""); }}>
+                <button type="button" className="font-semibold text-forest underline-offset-4 hover:text-leaf hover:underline" onClick={async () => { await signOut(); setError(""); }}>
                   Not you? Sign out
                 </button>
               </p>
@@ -104,8 +104,8 @@ export default function InviteContent() {
           )}
         </>
       )}
-      {error && <p role="alert" className="mt-4 text-sm font-medium text-clay">{error}</p>}
-      <p className="mt-8 text-sm"><Link href="/" className="font-semibold text-forest underline-offset-4 hover:text-clay hover:underline">Back to the shop</Link></p>
+      {error && <p role="alert" className="mt-4 text-sm font-medium text-red-700">{error}</p>}
+      <p className="mt-8 text-sm"><Link href="/" className="font-semibold text-forest underline-offset-4 hover:text-leaf hover:underline">Back to the shop</Link></p>
     </div>
   );
 }

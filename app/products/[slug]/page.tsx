@@ -26,11 +26,18 @@ export default async function ProductPage({
 }) {
   const [product, catalogue] = await Promise.all([getPublicProduct(params.slug), getPublicProducts()]);
   if (!product) notFound();
-  const related = recommend(product, catalogue, 3);
   const pages = productPages(product);
   const requested = searchParams?.channel === "distributors" || searchParams?.channel === "export" ? searchParams.channel : null;
-  const isExport = requested ? requested === "export" : !pages.includes("ecommerce") && pages.includes("export");
-  const isDistributorEnquiry = requested ? requested === "distributors" : !pages.includes("ecommerce") && pages.includes("distributors");
+  const defaultPage = !pages.includes("ecommerce") && pages.includes("export")
+    ? "export"
+    : !pages.includes("ecommerce") && pages.includes("distributors")
+      ? "distributors"
+      : "ecommerce";
+  const activePage = requested ?? defaultPage;
+  if (!pages.includes(activePage)) notFound();
+  const related = recommend(product, catalogue.filter((candidate) => productPages(candidate).includes(activePage)), 3);
+  const isExport = activePage === "export";
+  const isDistributorEnquiry = activePage === "distributors";
   const isEnquiryOnly = isExport || isDistributorEnquiry || !pages.includes("ecommerce");
   const enquiryHref = isExport ? "/export#enquire" : "/distributors#enquire";
   const stock = isEnquiryOnly ? null : stockState(product);
@@ -45,8 +52,8 @@ export default async function ProductPage({
     <SiteShell>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 md:py-14 lg:px-8">
         <nav aria-label="Breadcrumb" className="text-xs text-ink/55 sm:text-sm">
-          <Link href="/" className="focus-ring rounded hover:text-clay">Home</Link> <span aria-hidden="true">/</span>{" "}
-          <Link href={isExport ? "/export" : isDistributorEnquiry ? "/distributors" : "/shop"} className="focus-ring rounded hover:text-clay">{isExport ? "Export" : isDistributorEnquiry ? "Distributors" : "Shop"}</Link> <span aria-hidden="true">/</span>{" "}
+          <Link href="/" className="focus-ring rounded hover:text-forest">Home</Link> <span aria-hidden="true">/</span>{" "}
+          <Link href={isExport ? "/export" : isDistributorEnquiry ? "/distributors" : "/shop"} className="focus-ring rounded hover:text-forest">{isExport ? "Export" : isDistributorEnquiry ? "Distributors" : "Shop"}</Link> <span aria-hidden="true">/</span>{" "}
           <span aria-current="page" className="text-forest">{product.name}</span>
         </nav>
 
@@ -55,7 +62,7 @@ export default async function ProductPage({
 
           <div className="lg:sticky lg:top-28">
             <div className="flex flex-wrap items-center gap-2">
-              {product.tag && <span className="rounded-full bg-clay/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-clay">{product.tag}</span>}
+              {product.tag && <span className="rounded-full bg-leaf/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-leaf">{product.tag}</span>}
               {stock && (
                 <span className={`rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] ${out ? "bg-forest text-cream" : "bg-honey/30 text-forest-deep"}`}>
                   {out ? "Currently out of stock" : stock.label}
@@ -84,18 +91,32 @@ export default async function ProductPage({
               <li className="flex items-center gap-3 text-sm text-ink/70"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-leaf/10 text-leaf"><PinIcon width={18} height={18} /></span>Sourced &amp; packed in Chennai</li>
               <li className="flex items-center gap-3 text-sm text-ink/70"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-leaf/10 text-leaf"><StoneIcon width={18} height={18} /></span>Made with care and quality ingredients</li>
             </ul>
-            <Link href="/about" className="focus-ring mt-5 inline-flex items-center gap-1.5 rounded text-sm font-semibold text-forest underline-offset-4 hover:text-clay hover:underline">
+            <Link href="/about" className="focus-ring mt-5 inline-flex items-center gap-1.5 rounded text-sm font-semibold text-forest underline-offset-4 hover:text-leaf hover:underline">
               Learn more about how we make it <ArrowIcon width={15} height={15} />
             </Link>
           </div>
         </div>
 
-        {pack && (pack.ingredients.trim() !== "" || pack.benefits.trim() !== "" || whoCanEat.length > 0 || careful.length > 0) && (
+        {product.offerItems && product.offerItems.length > 0 && (
+          <section aria-labelledby="combo-includes-title" className="mt-10 rounded-2xl border border-forest/10 bg-sand/40 p-6 sm:mt-12 sm:p-8">
+            <h2 id="combo-includes-title" className="font-display text-2xl text-forest">This combo includes</h2>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              {product.offerItems.map((item) => (
+                <li key={item.productId} className="rounded-xl bg-white/80 p-4 text-sm text-ink/75">
+                  <span className="font-semibold text-forest">{item.name}</span>
+                  <span className="mt-1 block">Quantity: {item.quantity}{item.packSize ? ` · Pack size: ${item.packSize}` : ""}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {pack && (pack.ingredients.trim() !== "" || pack.benefits.trim() !== "" || pack.howToUse.trim() !== "" || whoCanEat.length > 0 || careful.length > 0) && (
           <section aria-labelledby="ingredient-title" className="mt-14 rounded-[1.75rem] bg-sand/50 p-6 sm:mt-20 sm:p-10">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-clay sm:text-xs">Know your pack</p>
-                <h2 id="ingredient-title" className="mt-2 font-display text-2xl text-forest sm:text-3xl">Ingredients &amp; Benefits</h2>
+                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-leaf sm:text-xs">Know your pack</p>
+                <h2 id="ingredient-title" className="mt-2 font-display text-2xl text-forest sm:text-3xl">Product Details</h2>
               </div>
             </div>
 
@@ -111,6 +132,13 @@ export default async function ProductPage({
                 <div className="rounded-2xl bg-white/80 p-5">
                   <h3 className="text-sm font-bold uppercase tracking-[0.16em] text-forest mb-3">Benefits</h3>
                   <p className="whitespace-pre-line text-sm leading-relaxed text-ink/70">{pack.benefits}</p>
+                </div>
+              )}
+
+              {pack.howToUse.trim() !== "" && (
+                <div className="rounded-2xl bg-white/80 p-5">
+                  <h3 className="text-sm font-bold uppercase tracking-[0.16em] text-forest mb-3">How to Use</h3>
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-ink/70">{pack.howToUse}</p>
                 </div>
               )}
 
@@ -137,7 +165,7 @@ export default async function ProductPage({
                 <ul className="space-y-2">
                   {careful.map((line, i) => (
                     <li key={i} className="flex gap-2.5 text-sm leading-relaxed text-forest-deep">
-                      <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-clay/20 text-clay">
+                      <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-leaf/15 text-leaf">
                         <CloseIcon width={12} height={12} />
                       </span>
                       {line}
@@ -153,8 +181,8 @@ export default async function ProductPage({
           <section aria-labelledby="related-title" className="mt-14 sm:mt-20">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-clay sm:text-xs">Recommended products</p>
-                <h2 id="related-title" className="mt-2 font-display text-3xl text-forest sm:text-4xl">You may <span className="italic text-clay">also like</span></h2>
+                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-leaf sm:text-xs">Recommended products</p>
+                <h2 id="related-title" className="mt-2 font-display text-3xl text-forest sm:text-4xl">You may <span className="italic text-leaf">also like</span></h2>
               </div>
               <Link href={isExport ? "/export" : isDistributorEnquiry ? "/distributors" : "/shop"} className="focus-ring group inline-flex items-center gap-2 self-start rounded-full border border-forest/15 px-5 py-2.5 text-sm font-semibold text-forest transition-colors hover:border-forest hover:bg-forest hover:text-cream sm:self-auto">
                 {isExport ? "View export range" : isDistributorEnquiry ? "View distributor range" : "View all products"} <ArrowIcon width={16} height={16} />

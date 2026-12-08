@@ -98,14 +98,14 @@ export default function SelectDropdown({
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onKeyDown}
         className={`focus-ring flex h-12 w-full cursor-pointer items-center justify-between gap-2 rounded-full border bg-white px-4 text-sm font-semibold text-forest shadow-sm transition-all ${
-          open ? "border-clay ring-4 ring-clay/15" : "border-forest/15 hover:border-forest/30"
+          open ? "border-leaf ring-4 ring-leaf/15" : "border-forest/15 hover:border-forest/30"
         }`}
       >
         <span className="truncate">{value}</span>
         <ChevronIcon
           width={16}
           height={16}
-          className={`shrink-0 transition-transform duration-200 ${open ? "rotate-180 text-clay" : "text-ink/55"}`}
+          className={`shrink-0 transition-transform duration-200 ${open ? "rotate-180 text-leaf" : "text-ink/55"}`}
         />
       </button>
 

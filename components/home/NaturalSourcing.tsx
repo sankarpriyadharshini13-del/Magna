@@ -80,7 +80,7 @@ export default function NaturalSourcing({ learnMore = true }: { learnMore?: bool
             <SectionHeading
               id="sourcing-title"
               eyebrow="Thoughtfully sourced"
-              title={<>Good food begins with <span className="italic text-clay">good ingredients</span></>}
+              title={<>Good food begins with <span className="italic text-leaf">good ingredients</span></>}
               lead="We believe that good food starts with the quality of its ingredients. That's why we carefully select our ingredients and pay attention to every step of preparation and packaging."
             />
           </Reveal>

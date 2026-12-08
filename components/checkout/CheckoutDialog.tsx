@@ -279,7 +279,7 @@ export default function CheckoutDialog() {
   };
 
   const busy = stage === "paying" || stage === "verifying";
-  const field = (k: keyof Delivery) => `field ${errors[k] ? "!border-clay" : ""}`;
+  const field = (k: keyof Delivery) => `field ${errors[k] ? "!border-red-500" : ""}`;
 
   const footer =
     stage === "done" || !user || !lines.length ? null : (
@@ -288,15 +288,15 @@ export default function CheckoutDialog() {
           <span className="text-sm font-semibold uppercase tracking-[0.14em] text-ink/60">Total</span>
           <span className="font-display text-2xl text-forest">{formatInr(subtotal)}</span>
         </div>
-        {error && <p role="alert" className="mt-2 text-sm font-medium text-clay">{error}</p>}
+        {error && <p role="alert" className="mt-2 text-sm font-medium text-red-700">{error}</p>}
         {(stage === "dummy" || (stage === "verifying" && dummyOrder)) && dummyOrder ? (
           <>
             <button type="button" className="btn-primary mt-4 w-full disabled:opacity-60" disabled={busy} onClick={() => completeDummy(false)}>
               {stage === "verifying" ? "Placing your order…" : `Pay ${formatInr(dummyOrder.amount)} (test)`}
             </button>
             <div className="mt-2 flex justify-center gap-4 text-xs">
-              <button type="button" className="text-ink/55 underline underline-offset-2 hover:text-clay disabled:opacity-50" disabled={busy} onClick={() => completeDummy(true)}>Simulate a failed payment</button>
-              <button type="button" className="text-ink/55 underline underline-offset-2 hover:text-clay disabled:opacity-50" disabled={busy} onClick={() => { setStage("form"); setDummyOrder(null); }}>Back to details</button>
+              <button type="button" className="text-ink/55 underline underline-offset-2 hover:text-forest disabled:opacity-50" disabled={busy} onClick={() => completeDummy(true)}>Simulate a failed payment</button>
+              <button type="button" className="text-ink/55 underline underline-offset-2 hover:text-forest disabled:opacity-50" disabled={busy} onClick={() => { setStage("form"); setDummyOrder(null); }}>Back to details</button>
             </div>
           </>
         ) : unavailable && !codEnabled ? (
@@ -404,13 +404,13 @@ export default function CheckoutDialog() {
               ))}
               <li className="flex justify-between border-t border-leaf/10 pt-2 text-ink/60"><span>Delivery</span><span>Free</span></li>
             </ul>
-            {hasUnpriced && <p className="mt-2 text-xs font-medium text-clay">Remove items marked “Price TBC” to pay online.</p>}
+            {hasUnpriced && <p className="mt-2 text-xs font-medium text-red-700">Remove items marked “Price TBC” to pay online.</p>}
           </section>
 
           <div>
             <label htmlFor="co-name" className="mb-1.5 block text-sm font-semibold text-forest">Full name</label>
             <input id="co-name" ref={firstField} className={field("name")} autoComplete="name" value={d.name} onChange={(e) => set("name", e.target.value)} />
-            {errors.name && <p className="mt-1 text-xs text-clay">{errors.name}</p>}
+            {errors.name && <p className="mt-1 text-xs text-red-700">{errors.name}</p>}
           </div>
           <div>
             <label htmlFor="co-email" className="mb-1.5 block text-sm font-semibold text-forest">Email</label>
@@ -420,14 +420,14 @@ export default function CheckoutDialog() {
           <div>
             <label htmlFor="co-phone" className="mb-1.5 block text-sm font-semibold text-forest">Mobile number</label>
             <input id="co-phone" className={field("phone")} inputMode="tel" autoComplete="tel" placeholder="10-digit mobile" value={d.phone} onChange={(e) => set("phone", e.target.value)} />
-            {errors.phone && <p className="mt-1 text-xs text-clay">{errors.phone}</p>}
+            {errors.phone && <p className="mt-1 text-xs text-red-700">{errors.phone}</p>}
           </div>
           <fieldset className="space-y-4">
             <legend className="mb-1.5 text-sm font-semibold text-forest">Delivery location</legend>
             <div>
               <label htmlFor="co-address" className="sr-only">House / street address</label>
               <textarea id="co-address" rows={2} className={`${field("address")} resize-none`} autoComplete="street-address" placeholder="House no., street, area" value={d.address} onChange={(e) => set("address", e.target.value)} />
-              {errors.address && <p className="mt-1 text-xs text-clay">{errors.address}</p>}
+              {errors.address && <p className="mt-1 text-xs text-red-700">{errors.address}</p>}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -461,7 +461,7 @@ export default function CheckoutDialog() {
                   onBlur={() => void lookupPincode()}
                 />
                 {errors.pincode ? (
-                  <p className="mt-1 text-xs text-clay">{errors.pincode}</p>
+                  <p className="mt-1 text-xs text-red-700">{errors.pincode}</p>
                 ) : lookupStatus === "loading" ? (
                   <p className="mt-1 text-xs text-ink/50">Looking up city &amp; state…</p>
                 ) : null}
@@ -481,7 +481,7 @@ export default function CheckoutDialog() {
                   inputClassName={field("state")}
                   onChange={(val) => set("state", val)}
                 />
-                {errors.state && <p className="mt-1 text-xs text-clay">{errors.state}</p>}
+                {errors.state && <p className="mt-1 text-xs text-red-700">{errors.state}</p>}
               </div>
               <div>
                 <label htmlFor="co-city" className="mb-1 block text-xs font-semibold text-ink/60">City</label>
@@ -496,7 +496,7 @@ export default function CheckoutDialog() {
                   inputClassName={field("city")}
                   onChange={(val) => set("city", val)}
                 />
-                {errors.city && <p className="mt-1 text-xs text-clay">{errors.city}</p>}
+                {errors.city && <p className="mt-1 text-xs text-red-700">{errors.city}</p>}
               </div>
             </div>
           </fieldset>

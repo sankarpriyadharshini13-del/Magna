@@ -40,6 +40,8 @@ const CHANNELS: { id: OrderChannel; label: string }[] = [
 const TRACK_DELIVERY_URL = "https://theprofessionalcouriertracking.com/";
 
 const matchesFilter = (o: Order, f: Filter) => (f === "All" ? true : o.status === f);
+const isTradeSampleRequest = (order: Order) =>
+  order.source === "enquiry" && order.note.startsWith("Trade sample request ·");
 
 export default function OrdersScreen() {
   const router = useRouter();
@@ -446,7 +448,7 @@ export default function OrdersScreen() {
                         <input type="checkbox" className="adm-cb" aria-label={`Select ${label(o.number)}`} checked={selected.includes(o.number)} onChange={() => toggleSel(o.number)} />
                       </td>
                       <td style={{ lineHeight: 1.25 }}>
-                        <b style={{ color: "var(--ink)" }}>#{label(o.number)}</b>{o.source === "enquiry" ? <span className="o-kind">ENQUIRY</span> : o.kind === "bulk" && <span className="o-kind">BULK</span>}
+                        <b style={{ color: "var(--ink)" }}>#{label(o.number)}</b>{o.source === "enquiry" ? <span className="o-kind">{isTradeSampleRequest(o) ? "SAMPLE REQUEST" : "ENQUIRY"}</span> : o.kind === "bulk" && <span className="o-kind">BULK</span>}
                         <span className="sub">{fmtDateTime(o.placedAt)}</span>
                       </td>
                       <td style={{ lineHeight: 1.25 }}>
@@ -578,8 +580,16 @@ export default function OrdersScreen() {
 
               {active.source === "enquiry" && (
                 <div className="adm-box plain">
-                  <div className="adm-box-h">Website enquiry</div>
-                  <p>This is an enquiry from the Business, Distributors or Export page — no payment was taken and no stock was reserved. Reply to the customer, then move it through Packed → Dispatched → Delivered (or cancel it) to close it.</p>
+                  <div className="adm-box-h">
+                    {isTradeSampleRequest(active)
+                      ? `Trade sample request · ${active.channel === "export" ? "Export" : "Distributors"}`
+                      : "Website enquiry"}
+                  </div>
+                  <p>
+                    {isTradeSampleRequest(active)
+                      ? "Review the requested SKUs and destination, then contact the buyer to arrange the sample kit. No payment or stock was involved in this request."
+                      : "This is an enquiry from the Business, Distributors or Export page — no payment was taken and no stock was reserved. Reply to the customer, then move it through Packed → Dispatched → Delivered (or cancel it) to close it."}
+                  </p>
                   <div className="adm-box-a">
                     <button className="adm-btn pri sm" onClick={() => setQuoteFor(active.number)} disabled={!active.email}>
                       Send quote
@@ -649,7 +659,9 @@ export default function OrdersScreen() {
                   {active.shipName || activeCustomer.name}
                 </div>
                 <div className="adm-muted">
-                  {maskPhone(active.shipPhone || activeCustomer.phone)} · {maskEmail(active.email || activeCustomer.email)}
+                  {isTradeSampleRequest(active)
+                    ? `WhatsApp: ${active.shipPhone || activeCustomer.phone} · Email: ${active.email || activeCustomer.email}`
+                    : `${maskPhone(active.shipPhone || activeCustomer.phone)} · ${maskEmail(active.email || activeCustomer.email)}`}
                 </div>
               </div>
               <div className="o-sec">

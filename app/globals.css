@@ -31,7 +31,7 @@ html, body { overflow-x: clip; }
 
 /* ---- Shared component classes ---- */
 @layer components {
-  .focus-ring { @apply outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2 focus-visible:ring-offset-cream; }
+  .focus-ring { @apply outline-none focus-visible:ring-2 focus-visible:ring-leaf focus-visible:ring-offset-2 focus-visible:ring-offset-cream; }
   .btn-primary { @apply focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-clay px-7 py-3 text-[15px] font-semibold text-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#c9531a] hover:shadow-lift active:translate-y-0; }
   .btn-secondary { @apply focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-leaf/25 bg-transparent px-7 py-3 text-[15px] font-semibold text-forest transition-all duration-200 hover:border-forest hover:bg-forest hover:text-cream; }
   .icon-btn { @apply focus-ring grid h-11 w-11 place-items-center rounded-full text-forest transition-colors hover:bg-sand; }

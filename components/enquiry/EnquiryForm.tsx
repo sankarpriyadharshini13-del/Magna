@@ -381,7 +381,7 @@ export default function EnquiryForm({ type, products = [] }: { type: EnquiryType
       {needsLocation && (
         <>
           <fieldset className="rounded-2xl border border-forest/10 bg-sand/25 p-4 sm:p-5">
-            <legend className="px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-clay">
+            <legend className="px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-leaf">
               {exporting ? "Destination details" : "Business location"}
             </legend>
             <div className="mt-2 grid gap-4 sm:grid-cols-2">

@@ -105,7 +105,7 @@ export default function RateProducts() {
             eyebrow="Your orders"
             title={
               <>
-                Rate the products <span className="italic text-clay">you bought</span>
+                Rate the products <span className="italic text-leaf">you bought</span>
               </>
             }
             lead="These packs were delivered to you. A star rating — with a line or two, if you like — helps other home cooks choose."
@@ -136,7 +136,7 @@ export default function RateProducts() {
                   </span>
                   <div className="min-w-0 flex-1">
                     {p ? (
-                      <Link href={`/products/${p.slug}`} className="focus-ring rounded font-display text-lg leading-tight text-forest hover:text-clay">
+                      <Link href={`/products/${p.slug}`} className="focus-ring rounded font-display text-lg leading-tight text-forest hover:text-leaf">
                         {i.name}
                       </Link>
                     ) : (
@@ -188,7 +188,7 @@ export default function RateProducts() {
           <button
             type="button"
             onClick={hide}
-            className="focus-ring rounded text-xs font-semibold text-ink/55 underline-offset-4 hover:text-clay hover:underline"
+            className="focus-ring rounded text-xs font-semibold text-ink/55 underline-offset-4 hover:text-forest hover:underline"
           >
             Not now
           </button>

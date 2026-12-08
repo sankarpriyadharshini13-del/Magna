@@ -17,6 +17,7 @@ export interface ProductPack {
   enabled: boolean;
   ingredients: string;
   benefits: string;
+  howToUse: string;
   /** One bullet per line. */
   whoCanEat: string;
   /** One bullet per line. */
@@ -26,6 +27,13 @@ export interface ProductPack {
    * guide copy keep showing it; afterwards a cleared box stays cleared. Not edited by hand.
    */
   customized?: boolean;
+}
+
+export interface ProductOfferItem {
+  productId: string;
+  name: string;
+  quantity: number;
+  packSize: string;
 }
 
 /** Which catalogue a product belongs to. Ecommerce items feed the shop; export items feed /export. */
@@ -47,6 +55,8 @@ export interface Product {
   name: string;
   /** Admin-entered category heading used by the shop, export page, and catalogue PDF. */
   category?: string;
+  /** Existing products included in this combo offer. */
+  offerItems?: ProductOfferItem[];
   tag?: string;
   /** Short card description. Keep to claims the founders can verify. */
   description: string;

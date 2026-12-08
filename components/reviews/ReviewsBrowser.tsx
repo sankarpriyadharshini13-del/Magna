@@ -65,7 +65,7 @@ export default function ReviewsBrowser({
               <button
                 type="button"
                 onClick={() => choose(null)}
-                className="focus-ring shrink-0 rounded-full px-2 py-1 text-xs font-semibold text-clay transition-colors hover:bg-clay/10"
+                className="focus-ring shrink-0 rounded-full px-2 py-1 text-xs font-semibold text-leaf transition-colors hover:bg-leaf/10"
               >
                 Clear
               </button>
@@ -165,7 +165,7 @@ export default function ReviewsBrowser({
           </ul>
         )}
 
-        {error && items.length > 0 && <p role="alert" className="mt-4 text-center text-sm font-medium text-clay">{error}</p>}
+        {error && items.length > 0 && <p role="alert" className="mt-4 text-center text-sm font-medium text-red-700">{error}</p>}
 
         {hasMore ? (
           <div className="mt-6 text-center">

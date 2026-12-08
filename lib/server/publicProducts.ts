@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { cleanPackSizes } from "@/lib/pack";
 import type { Product, ProductChannel, ProductMedia, ProductPack } from "@/types";
-import { channelsOf } from "./model";
+import { channelsOf, offerItemsOf } from "./model";
 import { anonClient, supabaseConfigured } from "./supabase";
 
 const BASE_COLUMNS = ["id", "name", "price", "stock", "pack_size", "tag", "description", "long_description", "images", "created_at"];
@@ -20,6 +20,7 @@ const OPTIONAL_COLUMNS = [
   "pack_enabled",
   "pack_ingredients",
   "pack_benefits",
+  "pack_how_to_use",
   "pack_who_can_eat",
   "pack_who_should_be_careful",
   "pack_customized",
@@ -27,6 +28,7 @@ const OPTIONAL_COLUMNS = [
   "video",
   "media",
   "category",
+  "offer_items",
 ];
 const missingColumn = (e: { code?: string } | null) => e?.code === "42703" || e?.code === "PGRST204";
 
@@ -55,11 +57,12 @@ async function selectRows(query: (cols: string) => PromiseLike<QueryResult>): Pr
  */
 function packOf(r: any): ProductPack | null {
   // Every pack column arrives with its own migration; if none of them is present there is no block.
-  if (r.pack_enabled === undefined && r.pack_ingredients === undefined && r.pack_benefits === undefined) return null;
+  if (r.pack_enabled === undefined && r.pack_ingredients === undefined && r.pack_benefits === undefined && r.pack_how_to_use === undefined) return null;
   return {
     enabled: r.pack_enabled ?? true,
     ingredients: r.pack_ingredients ?? "",
     benefits: r.pack_benefits ?? "",
+    howToUse: r.pack_how_to_use ?? "",
     whoCanEat: r.pack_who_can_eat ?? "",
     whoShouldBeCareful: r.pack_who_should_be_careful ?? "",
     customized: r.pack_customized === true,
@@ -119,6 +122,7 @@ function toProduct(r: any): Product {
     slug: r.id,
     name: r.name,
     category: r.category ?? "",
+    offerItems: offerItemsOf(r.offer_items),
     tag: r.tag || undefined,
     description: r.description || "",
     longDescription: r.long_description || r.description || "",

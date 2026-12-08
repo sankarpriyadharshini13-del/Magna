@@ -9,15 +9,22 @@ import { PRODUCT_COLORS } from "@/lib/admin/defaults";
 import { useAdminData } from "@/lib/admin/store";
 import type { AdminProduct } from "@/lib/admin/types";
 import { cleanPackSizes } from "@/lib/pack";
+import { normalizeProductCategory } from "@/lib/productCategories";
 import { availablePackStock, availableStock } from "@/lib/stock";
 import { formatInr } from "@/lib/format";
-import type { ProductMedia, ProductPage } from "@/types";
+import type { ProductMedia, ProductOfferItem, ProductPage } from "@/types";
 import { Badge, ConfirmModal, Modal, Toggle, Topbar } from "../ui";
 import ProductPreviewCard from "./ProductPreviewCard";
 
 const MAX_PHOTOS = 5;
 const MAX_PACK_SIZES = 8;
 const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
+const PRODUCT_CATEGORY_PRESETS = [
+  "COLD PRESSED OILS",
+  "SPICES, SEEDS & PULSES",
+  "MAKKANA & NATURAL HEALTH MALTS",
+];
+const OTHER_CATEGORY_VALUE = "__add_product_category__";
 
 type VisibilityFilter = "all" | "live" | "hidden";
 type StockFilter = "all" | "in" | "low" | "out";
@@ -50,17 +57,28 @@ interface Draft {
   /** Stock quantity per pack size, e.g. {"200 g": "50", "500 g": "30"}. */
   packStock: Record<string, string>;
   category: string;
+  offerItems: ProductOfferItem[];
   tag: string;
   description: string;
   /** "Know your pack" block — optional, shown on the product page when switched on. */
   packEnabled: boolean;
   packIngredients: string;
   packBenefits: string;
+  packHowToUse: string;
   packWhoCanEat: string;
   packWhoShouldBeCareful: string;
   visible: boolean;
   /** Ordered photos + video exactly as they appear in the product-page slider. */
   media: ProductMedia[];
+}
+
+interface OfferComponentDraft {
+  name: string;
+  packSizes: string[];
+  quantity: string;
+  category: string;
+  categoryIsOther: boolean;
+  customCategory: string;
 }
 
 const toDraft = (p: AdminProduct | null): Draft => {
@@ -88,13 +106,15 @@ const toDraft = (p: AdminProduct | null): Draft => {
     pages: p?.channels?.length ? p.channels : p?.channel === "export" ? ["export"] : ["ecommerce", "distributors"],
     packSizes: sizes.length ? sizes : [""],
     packStock,
-    category: p?.category ?? "",
+    category: p ? normalizeProductCategory(p.category) : "",
+    offerItems: p?.offerItems ?? [],
     tag: p?.tag ?? "",
     description: p?.description ?? "",
     // New products start with the block off; existing ones keep whatever was saved.
     packEnabled: saved?.enabled ?? false,
     packIngredients: saved?.ingredients ?? "",
     packBenefits: saved?.benefits ?? "",
+    packHowToUse: saved?.howToUse ?? "",
     packWhoCanEat: saved?.whoCanEat ?? "",
     packWhoShouldBeCareful: saved?.whoShouldBeCareful ?? "",
     visible: p?.visible ?? false,
@@ -141,13 +161,26 @@ export default function ProductsScreen() {
   const [query, setQuery] = useState("");
   const [visibility, setVisibility] = useState<VisibilityFilter>("all");
   const [stockFilter, setStockFilter] = useState<StockFilter>("all");
+  const [offerMode, setOfferMode] = useState(false);
+  const [newOfferComponent, setNewOfferComponent] = useState<OfferComponentDraft | null>(null);
+  const [newOfferComponentSaving, setNewOfferComponentSaving] = useState(false);
   const isNew = selectedId === "new";
   const product = data.products.find((p) => p.id === selectedId) ?? null;
+  const isOffer = offerMode || Boolean(product?.offerItems.length);
+  const lockedOfferComponents = !isNew && Boolean(product?.offerItems.length);
 
   const [draft, setDraft] = useState<Draft>(() => toDraft(product));
   const [errors, setErrors] = useState<Partial<Record<keyof Draft, string>>>({});
   const [position, setPosition] = useState("");
   const [modal, setModal] = useState<null | "remove" | "preview">(null);
+  const [categoryIsOther, setCategoryIsOther] = useState(false);
+  const [exportCategoryPrompt, setExportCategoryPrompt] = useState<{
+    product: AdminProduct;
+    category: string;
+    customCategory: string;
+    isOther: boolean;
+    saving: boolean;
+  } | null>(null);
   const [over, setOver] = useState(false);
   const [videoOver, setVideoOver] = useState(false);
   /** Product id being dragged and the row it is currently hovering over. */
@@ -158,12 +191,21 @@ export default function ProductsScreen() {
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const categoryOptions = Array.from(
+    new Set([
+      ...PRODUCT_CATEGORY_PRESETS,
+      ...data.products.map((item) => normalizeProductCategory(item.category)).filter(Boolean),
+    ]),
+  );
 
   /** Opens the Edit product panel for a product and brings it into view. */
   const openEdit = (id: string) => {
     const editing = data.products.find((p) => p.id === id) ?? null;
     setSelectedId(id);
+    setOfferMode(Boolean(editing?.offerItems.length));
+    setNewOfferComponent(null);
     setDraft(toDraft(editing));
+    setCategoryIsOther(false);
     if (editing) {
       const pages = editing.channels.length ? editing.channels : (["ecommerce"] as ProductPage[]);
       const target = pages.includes(channel) ? channel : pages[0];
@@ -174,11 +216,28 @@ export default function ProductsScreen() {
     setErrors({});
     requestAnimationFrame(() => panelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
   };
-  const closePanel = () => setSelectedId(null);
+  const closePanel = () => {
+    setSelectedId(null);
+    setOfferMode(false);
+    setNewOfferComponent(null);
+    setNewOfferComponentSaving(false);
+  };
 
-  const startNew = (target: ProductPage = channel) => {
+  const startNew = (target: ProductPage = channel, asOffer = false) => {
     setSelectedId("new");
-    setDraft({ ...toDraft(null), pages: [target] });
+    setOfferMode(asOffer);
+    setNewOfferComponent(null);
+    setDraft({
+      ...toDraft(null),
+      pages: [target],
+      offerItems: asOffer
+        ? [
+            { productId: "", name: "", quantity: 1, packSize: "" },
+            { productId: "", name: "", quantity: 1, packSize: "" },
+          ]
+        : [],
+    });
+    setCategoryIsOther(false);
     setChannel(target);
     setErrors({});
     setPosition("");
@@ -186,6 +245,94 @@ export default function ProductsScreen() {
       panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       document.getElementById("pf-name")?.focus();
     });
+  };
+
+  const componentProducts = data.products.filter((candidate) =>
+    candidate.offerItems.length === 0 &&
+    (candidate.visible || draft.offerItems.some((item) => item.productId === candidate.id)),
+  );
+  const startNewOfferComponent = () => {
+    if (busy || !isOffer || draft.offerItems.length >= 20) return;
+    setNewOfferComponent({
+      name: "",
+      packSizes: [""],
+      quantity: "1",
+      category: "",
+      categoryIsOther: false,
+      customCategory: "",
+    });
+  };
+  const updateNewOfferComponent = (updates: Partial<OfferComponentDraft>) =>
+    setNewOfferComponent((current) => current && ({ ...current, ...updates }));
+
+  const addNewOfferComponent = async () => {
+    if (!newOfferComponent || newOfferComponentSaving || !isOffer) return;
+    const name = newOfferComponent.name.trim();
+    const enteredPackSizes = newOfferComponent.packSizes.map((size) => size.trim()).filter(Boolean);
+    const packSizes = cleanPackSizes(enteredPackSizes);
+    const quantity = Number(newOfferComponent.quantity);
+    const packSize = packSizes[0];
+    const category = normalizeProductCategory(
+      newOfferComponent.categoryIsOther ? newOfferComponent.customCategory : newOfferComponent.category,
+    );
+
+    if (!name) return toast("Enter the new combo product name.", "error");
+    if (!packSizes.length) return toast("Add at least one pack size for this combo product.", "error");
+    if (packSizes.length !== enteredPackSizes.length) return toast("Pack sizes must be unique and there can be at most 8.", "error");
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1000) {
+      return toast("Combo quantity must be a whole number between 1 and 1,000.", "error");
+    }
+    if (draft.pages.includes("export") && !category) {
+      return toast("Choose or enter a category for this Export combo product.", "error");
+    }
+
+    const packPrices = Object.fromEntries(packSizes.map((size) => [size, { price: null, originalPrice: null }]));
+    setNewOfferComponentSaving(true);
+    const result = await mutate<{ product: AdminProduct }>(
+      "/api/admin/products",
+      "POST",
+      {
+        name,
+        category,
+        offerItems: [],
+        price: null,
+        originalPrice: null,
+        packPrices,
+        stock: 0,
+        packSize: packSizes[0],
+        packSizes,
+        packStock: {},
+        channels: draft.pages,
+        tag: "",
+        description: "",
+        pack: {
+          enabled: false,
+          ingredients: "",
+          benefits: "",
+          howToUse: "",
+          whoCanEat: "",
+          whoShouldBeCareful: "",
+          customized: true,
+        },
+        visible: false,
+        images: [],
+        video: "",
+        media: [],
+      },
+      (data) => `“${data.product.name}” was added as a hidden combo product.`,
+    );
+    setNewOfferComponentSaving(false);
+    if (!result.ok || !result.data) return;
+
+    const saved = result.data.product;
+    setDraft((current) => ({
+      ...current,
+      offerItems: [
+        ...current.offerItems,
+        { productId: saved.id, name: saved.name, quantity, packSize },
+      ],
+    }));
+    setNewOfferComponent(null);
   };
 
   // The panel refreshes its data every 60 s in the background. The draft is only filled when a
@@ -348,7 +495,8 @@ export default function ProductsScreen() {
     packSizes: p.packSizes,
     packStock: p.packStock,
     channels: p.channels,
-    category: p.category,
+    category: normalizeProductCategory(p.category),
+    offerItems: p.offerItems,
     tag: p.tag,
     description: p.description,
     pack: p.pack,
@@ -363,8 +511,7 @@ export default function ProductsScreen() {
 
   const pageTitle = (page: ProductPage) => PAGES.find((entry) => entry.id === page)?.title ?? page;
 
-  /** Per-page switch in the table: the master "Visible on website" toggle still hides it everywhere. */
-  const togglePage = (p: AdminProduct, page: ProductPage, show: boolean) => {
+  const savePageAssignment = (p: AdminProduct, page: ProductPage, show: boolean, category = p.category) => {
     const pages = show ? Array.from(new Set([...p.channels, page])) : p.channels.filter((current) => current !== page);
     if (!pages.length) {
       return toast(
@@ -375,9 +522,38 @@ export default function ProductsScreen() {
     return mutate(
       "/api/admin/products",
       "POST",
-      { ...payloadOf(p), channels: pages },
+      { ...payloadOf(p), channels: pages, category },
       show ? `${p.name} now shows on ${pageTitle(page)}.` : `${p.name} is hidden from ${pageTitle(page)}.`,
     );
+  };
+
+  /** Per-page switch in the table: the master "Visible on website" toggle still hides it everywhere. */
+  const togglePage = (p: AdminProduct, page: ProductPage, show: boolean) => {
+    if (page === "export" && show) {
+      setExportCategoryPrompt({
+        product: p,
+        category: normalizeProductCategory(p.category),
+        customCategory: "",
+        isOther: false,
+        saving: false,
+      });
+      return;
+    }
+    return savePageAssignment(p, page, show);
+  };
+
+  const confirmExportCategory = async () => {
+    if (!exportCategoryPrompt || exportCategoryPrompt.saving) return;
+    const category = normalizeProductCategory((exportCategoryPrompt.isOther
+      ? exportCategoryPrompt.customCategory
+      : exportCategoryPrompt.category
+    ));
+    if (!category) return toast("Choose or enter a product category.", "error");
+
+    setExportCategoryPrompt({ ...exportCategoryPrompt, saving: true });
+    const result = await savePageAssignment(exportCategoryPrompt.product, "export", true, category);
+    if (result?.ok) setExportCategoryPrompt(null);
+    else setExportCategoryPrompt((current) => current && { ...current, saving: false });
   };
 
   const save = async () => {
@@ -386,6 +562,22 @@ export default function ProductsScreen() {
     if (!draft.name.trim()) errs.name = "Product name is required.";
     if (!draft.pages.length) errs.pages = "Choose at least one page for this product.";
     if (draft.pages.includes("export") && !draft.category.trim()) errs.category = "Product category is required for export products.";
+    if (isOffer) {
+      if (draft.offerItems.length < 2) errs.offerItems = "Add at least two products to make a combo.";
+      if (draft.offerItems.some((item) => !item.productId)) errs.offerItems = "Choose a product for every combo item.";
+      if (new Set(draft.offerItems.map((item) => item.productId)).size !== draft.offerItems.length) {
+        errs.offerItems = "Each product can only be added to a combo once.";
+      }
+      if (draft.offerItems.some((item) => !Number.isInteger(item.quantity) || item.quantity < 1)) {
+        errs.offerItems = "Each combo quantity must be at least one.";
+      }
+      const sourceWithoutPageMatch = draft.offerItems
+        .map((item) => data.products.find((candidate) => candidate.id === item.productId))
+        .find((candidate) => candidate && !candidate.channels.some((page) => draft.pages.includes(page)));
+      if (!lockedOfferComponents && sourceWithoutPageMatch && !errs.offerItems) {
+        errs.offerItems = `${sourceWithoutPageMatch.name} isn't listed on any selected offer page. Add one of its pages above or choose another product.`;
+      }
+    }
     if (draft.packSizes.some((s) => s.trim().length > 40)) errs.packSizes = "Each pack size must be 40 characters or fewer.";
     const packSizes = cleanPackSizes(draft.packSizes);
     const packPrices: Record<string, { price: number | null; originalPrice: number | null }> = {};
@@ -446,7 +638,8 @@ export default function ProductsScreen() {
       {
         id: product?.id,
         name: draft.name.trim(),
-        category: draft.category.trim(),
+        category: normalizeProductCategory(draft.category),
+        offerItems: isOffer ? draft.offerItems : [],
         price: primaryPrice.price,
         originalPrice: primaryPrice.originalPrice,
         packPrices,
@@ -461,6 +654,7 @@ export default function ProductsScreen() {
           enabled: draft.packEnabled,
           ingredients: draft.packIngredients.trim(),
           benefits: draft.packBenefits.trim(),
+          howToUse: draft.packHowToUse.trim(),
           whoCanEat: draft.packWhoCanEat.trim(),
           whoShouldBeCareful: draft.packWhoShouldBeCareful.trim(),
           // Saving the form makes this the admin's own copy: cleared boxes stay cleared.
@@ -473,6 +667,11 @@ export default function ProductsScreen() {
       },
       (r) => {
         if (isNew) {
+          if (isOffer) {
+            return r.product.visible
+              ? `Combo offer “${r.product.name}” is live.`
+              : `Combo offer “${r.product.name}” was added.`;
+          }
           return r.product.visible
             ? `“${r.product.name}” is now live on the website.`
             : `“${r.product.name}” was added. Switch on “Visible on website” when it's ready.`;
@@ -507,7 +706,7 @@ export default function ProductsScreen() {
 
   const sku = product?.sku ?? "";
   const tint = product?.color ?? PRODUCT_COLORS[data.products.length % PRODUCT_COLORS.length];
-  const status = product ? (product.visible ? { label: "Live on site", tone: "green" as const } : { label: "Hidden", tone: "gray" as const }) : { label: "New product", tone: "blue" as const };
+  const status = product ? (product.visible ? { label: "Live on site", tone: "green" as const } : { label: "Hidden", tone: "gray" as const }) : { label: isOffer ? "New offer" : "New product", tone: "blue" as const };
   /** Stock is tracked for anything that isn't export-only (export items are quoted by enquiry). */
   const draftStock = draft.pages.some((page) => page !== "export");
   const previewSize = draft.packSizes.find((size) => size.trim()) ?? "";
@@ -521,7 +720,7 @@ export default function ProductsScreen() {
   const sizesLabel = (p: AdminProduct) => p.packSizes.filter(Boolean).join(" · ") || p.packSize || "No pack size";
 
   const subtitle = (p: AdminProduct) =>
-    !p.visible ? "Draft · hidden from all pages" : [sizesLabel(p), p.tag].filter(Boolean).join(" · ") || "—";
+    !p.visible ? "Draft · hidden from all pages" : [p.offerItems.length ? "Combo offer" : "", sizesLabel(p), p.tag].filter(Boolean).join(" · ") || "—";
 
   /**
    * Builds export rows for the catalogue currently on screen, one row per pack size, so a product
@@ -599,7 +798,10 @@ export default function ProductsScreen() {
         >
           Export Excel
         </button>
-        <button type="button" className="adm-btn pri lg" onClick={() => startNew()}>+ Add new product</button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button type="button" className="adm-btn lg" onClick={() => startNew(channel, true)}>+ Offer</button>
+          <button type="button" className="adm-btn pri lg" onClick={() => startNew()}>+ Add new product</button>
+        </div>
       </Topbar>
 
       <div className="adm-kpis p-kpis">
@@ -820,8 +1022,9 @@ export default function ProductsScreen() {
                                   key={page.id}
                                   type="button"
                                   aria-pressed={on}
-                                  title={`${on ? "Hide" : "Show"} ${p.name} on ${page.title}`}
+                                  title={p.offerItems.length ? "Create a new offer to change its pages" : `${on ? "Hide" : "Show"} ${p.name} on ${page.title}`}
                                   onClick={() => togglePage(p, page.id, !on)}
+                                  disabled={p.offerItems.length > 0}
                                   style={{
                                     padding: "4px 8px",
                                     borderRadius: 999,
@@ -897,9 +1100,13 @@ export default function ProductsScreen() {
         </div>
 
         {selectedId && (
-        <section ref={panelRef} className="adm-card" aria-label={isNew ? "New product" : "Edit product"} style={{ minHeight: 700, display: "flex", flexDirection: "column" }}>
+        <section ref={panelRef} className="adm-card" aria-label={isNew ? (isOffer ? "New combo offer" : "New product") : (isOffer ? "Edit combo offer" : "Edit product")} style={{ minHeight: 700, display: "flex", flexDirection: "column" }}>
           <div className="adm-card-h">
-            <h2>{isNew ? "New product" : "Edit product"}</h2>
+            <h2>
+              {isNew
+                ? isOffer ? "New combo offer" : "New product"
+                : isOffer ? "Edit combo offer" : "Edit product"}
+            </h2>
             <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <Badge tone={status.tone}>{status.label}</Badge>
               <button type="button" className="adm-x" aria-label="Close product panel" onClick={closePanel}>×</button>
@@ -924,7 +1131,7 @@ export default function ProductsScreen() {
               onDrop={(e) => { e.preventDefault(); setOver(false); addPhotos(e.dataTransfer.files); }}
             >
               <div>
-                <b>Upload photos</b>
+                <b>{isOffer ? "Upload offer photos" : "Upload photos"}</b>
                 Up to {MAX_PHOTOS} · {countImages(draft.media)} added · first photo is used in the catalogue
               </div>
               <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { if (e.target.files) addPhotos(e.target.files); e.target.value = ""; }} />
@@ -985,7 +1192,7 @@ export default function ProductsScreen() {
           )}
 
           <div className="adm-fg">
-            <span className="adm-fl">Product video <span className="p-pack-hint">optional · 1 clip</span></span>
+            <span className="adm-fl">{isOffer ? "Offer video" : "Product video"} <span className="p-pack-hint">optional · 1 clip</span></span>
             {videoItem ? (
               <p className="adm-muted" style={{ margin: 0, fontSize: 12 }}>
                 Video added at position {videoIndex + 1}. Use the arrows in <b>Media order</b> to move it before or
@@ -1022,23 +1229,202 @@ export default function ProductsScreen() {
           </div>
 
           <div className="adm-fg">
-            <label className="adm-fl" htmlFor="pf-name">Product name</label>
-            <input id="pf-name" className={`adm-in${errors.name ? " err" : ""}`} value={draft.name} onChange={(e) => set("name", e.target.value)} />
+            <label className="adm-fl" htmlFor="pf-name">{isOffer ? "Offer name" : "Product name"}</label>
+            <input
+              id="pf-name"
+              className={`adm-in${errors.name ? " err" : ""}`}
+              value={draft.name}
+              placeholder={isOffer ? "e.g. Family Health Malt Pack" : ""}
+              onChange={(e) => set("name", e.target.value)}
+            />
             {errors.name && <p className="adm-err">{errors.name}</p>}
           </div>
+          {isOffer && (
+            <section className="p-offer-section" aria-labelledby="offer-items-title">
+              <div className="p-offer-section-head">
+                <div>
+                  <p className="p-offer-step">Step 1 · Bundle contents</p>
+                  <h3 id="offer-items-title">Products in this combo</h3>
+                  <p>Choose at least two different products. Quantity means units of that product in one combo.</p>
+                </div>
+                <span className="p-offer-count">{draft.offerItems.filter((item) => item.productId).length} selected</span>
+              </div>
+              <p className="p-offer-note">
+                Choose an existing product, then set its quantity and pack size. Selected products are hidden from pages
+                where this offer is listed after you save it. To add a fresh product, use the button below; the full product form opens and returns here when saved.
+              </p>
+              {draft.offerItems.map((item, index) => {
+                const selected = data.products.find((candidate) => candidate.id === item.productId);
+                const sizes = selected?.packSizes.filter(Boolean) ?? [];
+                const candidates = componentProducts.filter((candidate) =>
+                  candidate.id === item.productId ||
+                  !draft.offerItems.some((other, otherIndex) => otherIndex !== index && other.productId === candidate.id),
+                );
+                return (
+                  <div key={index} className="p-offer-item">
+                    <div className="p-offer-item-head">
+                      <b>Combo item {index + 1}</b>
+                      {!lockedOfferComponents && draft.offerItems.length > 2 && (
+                        <button
+                          type="button"
+                          className="adm-btn sm"
+                          onClick={() => set("offerItems", draft.offerItems.filter((_, itemIndex) => itemIndex !== index))}
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    <div className="p-offer-item-grid">
+                      <div>
+                        <label className="adm-fl" htmlFor={`offer-product-${index}`}>Existing product</label>
+                        <select
+                          id={`offer-product-${index}`}
+                          className={`adm-sel${errors.offerItems && !item.productId ? " err" : ""}`}
+                          value={item.productId}
+                          disabled={lockedOfferComponents}
+                          onChange={(e) => {
+                            const nextProduct = data.products.find((candidate) => candidate.id === e.target.value);
+                            const next = [...draft.offerItems];
+                            next[index] = {
+                              productId: e.target.value,
+                              name: nextProduct?.name ?? "",
+                              quantity: item.quantity || 1,
+                              packSize: nextProduct?.packSizes.find(Boolean) ?? nextProduct?.packSize ?? "",
+                            };
+                            set("offerItems", next);
+                          }}
+                        >
+                          <option value="">Select a product</option>
+                          {!selected && item.productId && <option value={item.productId}>{item.name}</option>}
+                          {candidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="adm-fl" htmlFor={`offer-quantity-${index}`}>Units per combo</label>
+                        <input
+                          id={`offer-quantity-${index}`}
+                          className={`adm-in${errors.offerItems ? " err" : ""}`}
+                          type="number"
+                          min={1}
+                          max={1000}
+                          step={1}
+                          value={item.quantity}
+                          disabled={!selected}
+                          onChange={(e) => {
+                            const next = [...draft.offerItems];
+                            next[index] = { ...item, quantity: Number(e.target.value) };
+                            set("offerItems", next);
+                          }}
+                        />
+                      </div>
+                      <div>
+                        <label className="adm-fl" htmlFor={`offer-pack-${index}`}>Included pack size</label>
+                        {sizes.length ? (
+                          <select
+                            id={`offer-pack-${index}`}
+                            className="adm-sel"
+                            value={item.packSize}
+                            disabled={!selected}
+                            onChange={(e) => {
+                              const next = [...draft.offerItems];
+                              next[index] = { ...item, packSize: e.target.value };
+                              set("offerItems", next);
+                            }}
+                          >
+                            {sizes.map((size) => <option key={size} value={size}>{size}</option>)}
+                          </select>
+                        ) : (
+                          <input
+                            id={`offer-pack-${index}`}
+                            className="adm-in"
+                            value={item.packSize}
+                            maxLength={40}
+                            placeholder={selected ? "Enter pack size" : "Choose a product first"}
+                            disabled={!selected}
+                            onChange={(e) => {
+                              const next = [...draft.offerItems];
+                              next[index] = { ...item, packSize: e.target.value };
+                              set("offerItems", next);
+                            }}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+              {componentProducts.length < 2 && !lockedOfferComponents && (
+                <p className="adm-err">At least two different products must be available in the catalog to create a combo.</p>
+              )}
+              {!lockedOfferComponents && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+                  <button
+                    type="button"
+                    className="adm-btn sm"
+                    disabled={
+                      draft.offerItems.length >= 20 ||
+                      draft.offerItems.some((item) => !item.productId) ||
+                      componentProducts.every((candidate) => draft.offerItems.some((item) => item.productId === candidate.id))
+                    }
+                    onClick={() => set("offerItems", [...draft.offerItems, { productId: "", name: "", quantity: 1, packSize: "" }])}
+                  >
+                    + Add existing product
+                  </button>
+                  <button
+                    type="button"
+                    className="adm-btn sm"
+                    disabled={draft.offerItems.length >= 20 || busy}
+                    onClick={startNewOfferComponent}
+                  >
+                    + New combo product
+                  </button>
+                </div>
+              )}
+              {draft.offerItems.length >= 20 && <p className="adm-muted" style={{ margin: "8px 0 0", fontSize: 12 }}>A combo can include up to 20 products.</p>}
+              {lockedOfferComponents && (
+                <p className="adm-muted" style={{ margin: "10px 0 0", fontSize: 12 }}>
+                  To change the products in this combo, create a new offer. You can still update quantities, pack sizes, and other offer details.
+                </p>
+              )}
+              {errors.offerItems && <p className="adm-err">{errors.offerItems}</p>}
+            </section>
+          )}
           {draft.pages.includes("export") && (
             <div className="adm-fg">
               <label className="adm-fl" htmlFor="pf-category">Product Category</label>
-              <input
+              <select
                 id="pf-category"
-                className={`adm-in${errors.category ? " err" : ""}`}
-                maxLength={100}
-                placeholder="e.g. Spices, Sweets, Cold-Pressed Oils"
-                value={draft.category}
-                onChange={(e) => set("category", e.target.value)}
+                className={`adm-sel${errors.category ? " err" : ""}`}
+                value={categoryIsOther ? OTHER_CATEGORY_VALUE : draft.category ? String(categoryOptions.indexOf(normalizeProductCategory(draft.category))) : ""}
+                onChange={(e) => {
+                  if (e.target.value === OTHER_CATEGORY_VALUE) {
+                    setCategoryIsOther(true);
+                    set("category", "");
+                  } else {
+                    setCategoryIsOther(false);
+                    set("category", e.target.value === "" ? "" : categoryOptions[Number(e.target.value)] ?? "");
+                  }
+                }}
                 required
                 aria-invalid={Boolean(errors.category)}
-              />
+              >
+                <option value="">Select a category</option>
+                {categoryOptions.map((category, index) => <option key={category} value={String(index)}>{category}</option>)}
+                <option value={OTHER_CATEGORY_VALUE}>Other</option>
+              </select>
+              {categoryIsOther && (
+                <input
+                  className={`adm-in${errors.category ? " err" : ""}`}
+                  style={{ marginTop: 8 }}
+                  maxLength={100}
+                  placeholder="Enter a product category"
+                  value={draft.category}
+                  onChange={(e) => set("category", e.target.value)}
+                  required
+                  aria-label="New product category"
+                  aria-invalid={Boolean(errors.category)}
+                />
+              )}
               {errors.category && <p className="adm-err">{errors.category}</p>}
             </div>
           )}
@@ -1062,7 +1448,7 @@ export default function ProductsScreen() {
             </div>
           )}
           <div className="adm-fg">
-            <span className="adm-fl" id="pf-pages-label">Show on these pages</span>
+            <span className="adm-fl" id="pf-pages-label">{isOffer ? "Step 2 · Where this offer appears" : "Show on these pages"}</span>
             <div role="group" aria-labelledby="pf-pages-label" style={{ display: "grid", gap: 8 }}>
               {PAGES.map((page) => {
                 const on = draft.pages.includes(page.id);
@@ -1086,12 +1472,14 @@ export default function ProductsScreen() {
                       checked={on}
                       aria-label={`Show on ${page.title}`}
                       style={{ marginTop: 2 }}
-                      onChange={(e) =>
+                      disabled={lockedOfferComponents}
+                      onChange={(e) => {
                         set(
                           "pages",
                           e.target.checked ? [...draft.pages, page.id] : draft.pages.filter((current) => current !== page.id),
-                        )
-                      }
+                        );
+                        setErrors((current) => ({ ...current, offerItems: undefined }));
+                      }}
                     />
                     <span>
                       <b style={{ display: "block", fontSize: 13.5, color: "var(--ink)" }}>{page.title}</b>
@@ -1103,14 +1491,21 @@ export default function ProductsScreen() {
             </div>
             {errors.pages && <p className="adm-err">{errors.pages}</p>}
             <p className="adm-muted" style={{ margin: "6px 0 0", fontSize: 12 }}>
-              Add the product to one page, two or all three. “Visible on website” below hides it everywhere without
-              changing these choices.
+              {lockedOfferComponents
+                ? "This offer’s page choices are fixed after creation. Create a new offer to use different pages."
+                : <>Add the product to one page, two or all three. “Visible on website” below hides it everywhere without changing these choices.</>}
             </p>
           </div>
           <div className="adm-fg">
-            <span className="adm-fl" id="pf-packs-label">{draftStock ? "Pack sizes, stock & prices" : "Pack sizes & prices"}</span>
+            <span className="adm-fl" id="pf-packs-label">{isOffer ? "Combo pack sizes, prices & stock" : draftStock ? "Pack sizes, stock & prices" : "Pack sizes & prices"}</span>
+            {isOffer && (
+              <p className="p-offer-note">
+                Step 3 · Each row is a bundle option customers can buy. Set the selling price for every option; original price is optional.
+                Stock is the number of complete bundles ready to sell.
+              </p>
+            )}
             <div aria-hidden="true" className="adm-muted p-pack-head" style={{ display: "grid", gridTemplateColumns: draftStock ? "minmax(0, 1.6fr) minmax(0, .7fr) repeat(2, minmax(0, 1fr)) auto" : "minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)) auto", gap: 8, fontSize: 11 }}>
-              <span>Pack size</span>{draftStock && <span>Stock qty</span>}<span>Original price (₹)</span><span>Selling price (₹)</span><span />
+              <span>Pack size</span>{draftStock && <span>{isOffer ? "Bundles in stock" : "Stock qty"}</span>}<span>Original price (₹)</span><span>Selling price (₹)</span><span />
             </div>
             <div role="group" aria-labelledby="pf-packs-label" style={{ display: "grid", gap: 8 }}>
               {draft.packSizes.map((size, i) => (
@@ -1143,8 +1538,8 @@ export default function ProductsScreen() {
                       className={`adm-in p-pack-stock-field${errors.packStock ? " err" : ""}`}
                       inputMode="numeric"
                       value={draft.packStock[size] || ""}
-                      placeholder="Stock qty"
-                      aria-label={`Stock quantity for ${size || "pack size"}`}
+                      placeholder={isOffer ? "Bundles in stock" : "Stock qty"}
+                      aria-label={`${isOffer ? "Complete bundles" : "Stock quantity"} for ${size || "pack size"}`}
                       onChange={(e) => set("packStock", { ...draft.packStock, [size]: e.target.value })}
                     />
                   )}
@@ -1205,7 +1600,7 @@ export default function ProductsScreen() {
             <input id="pf-tag" className="adm-in" value={draft.tag} placeholder="e.g. Bestseller" onChange={(e) => set("tag", e.target.value)} />
           </div>
           <div className="adm-fg">
-            <label className="adm-fl" htmlFor="pf-desc">Description</label>
+            <label className="adm-fl" htmlFor="pf-desc">{isOffer ? "Offer description" : "Description"}</label>
             <textarea id="pf-desc" className="adm-ta" rows={3} value={draft.description} onChange={(e) => set("description", e.target.value)} />
           </div>
 
@@ -1213,7 +1608,7 @@ export default function ProductsScreen() {
             <div className="p-pack-h">
               <div>
                 <b>Know your pack</b>
-                <small>Ingredients &amp; benefits · optional</small>
+                <small>Ingredients, benefits &amp; usage instructions · optional</small>
               </div>
               <Toggle
                 checked={draft.packEnabled}
@@ -1249,6 +1644,18 @@ export default function ProductsScreen() {
                   />
                 </div>
                 <div className="adm-fg">
+                  <label className="adm-fl" htmlFor="pf-pack-how-to-use">How to use</label>
+                  <textarea
+                    id="pf-pack-how-to-use"
+                    className="adm-ta"
+                    rows={3}
+                    maxLength={2000}
+                    placeholder="Add product-specific preparation or serving instructions."
+                    value={draft.packHowToUse}
+                    onChange={(e) => set("packHowToUse", e.target.value)}
+                  />
+                </div>
+                <div className="adm-fg">
                   <label className="adm-fl" htmlFor="pf-pack-eat">
                     Who can eat <span className="p-pack-hint">one point per line</span>
                   </label>
@@ -1277,7 +1684,7 @@ export default function ProductsScreen() {
                 <p className="p-pack-note">These appear under the description on the product page. Only boxes with text are shown, so leave a box empty to skip that card; clearing every box hides the section.</p>
               </div>
             ) : (
-              <p className="p-pack-note">Hidden on the product page. Switch on to list the ingredients, benefits and who the pack suits.</p>
+              <p className="p-pack-note">Hidden on the product page. Switch on to list ingredients, benefits, usage instructions, and who the pack suits.</p>
             )}
           </div>
 
@@ -1297,7 +1704,7 @@ export default function ProductsScreen() {
           </div>
 
           <div className="p-btns" style={{ marginTop: "auto" }}>
-            <button className="adm-btn pri lg" onClick={save} disabled={busy || uploading || videoUploading}>{busy ? "Saving…" : isNew ? "Add product" : "Save changes"}</button>
+            <button className="adm-btn pri lg" onClick={save} disabled={busy || uploading || videoUploading}>{busy ? "Saving…" : isNew ? isOffer ? "Create offer" : "Add product" : "Save changes"}</button>
             <button className="adm-btn lg" onClick={() => setModal("preview")} disabled={!draft.name.trim()}>Preview</button>
             {isNew ? (
               <button className="adm-btn lg sp" disabled={busy} onClick={closePanel}>Cancel</button>
@@ -1309,6 +1716,242 @@ export default function ProductsScreen() {
         )}
       </div>
 
+      {newOfferComponent && (
+        <Modal
+          title="Add a new product to this combo"
+          onClose={() => {
+            if (!newOfferComponentSaving) setNewOfferComponent(null);
+          }}
+          wide
+          footer={
+            <>
+              <button
+                type="button"
+                className="adm-btn"
+                onClick={() => setNewOfferComponent(null)}
+                disabled={newOfferComponentSaving}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="adm-btn pri"
+                onClick={addNewOfferComponent}
+                disabled={newOfferComponentSaving}
+              >
+                {newOfferComponentSaving ? "Adding…" : "Add product to combo"}
+              </button>
+            </>
+          }
+        >
+          <p className="adm-muted" style={{ margin: "0 0 16px", fontSize: 13 }}>
+            Add the product name and pack details here. It will be saved as a hidden combo component; set the combo’s selling price in the offer form.
+          </p>
+          <div className="adm-fg">
+            <label className="adm-fl" htmlFor="offer-new-name">Product name</label>
+            <input
+              id="offer-new-name"
+              className="adm-in"
+              maxLength={120}
+              value={newOfferComponent.name}
+              onChange={(e) => updateNewOfferComponent({ name: e.target.value })}
+              autoFocus
+            />
+          </div>
+          <div className="adm-fg">
+            <span className="adm-fl">Product pack sizes</span>
+            <div style={{ display: "grid", gap: 8 }}>
+              {newOfferComponent.packSizes.map((size, index) => (
+                <div key={index} style={{ display: "flex", gap: 8 }}>
+                  <input
+                    id={`offer-new-pack-size-${index}`}
+                    className="adm-in"
+                    maxLength={40}
+                    placeholder="e.g. 200 g"
+                    value={size}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setNewOfferComponent((current) => {
+                        if (!current) return current;
+                        const packSizes = [...current.packSizes];
+                        packSizes[index] = value;
+                        return { ...current, packSizes };
+                      });
+                    }}
+                    aria-label={`Pack size ${index + 1}`}
+                  />
+                  {newOfferComponent.packSizes.length > 1 && (
+                    <button
+                      type="button"
+                      className="adm-btn sm"
+                      onClick={() => {
+                        setNewOfferComponent((current) => {
+                          if (!current) return current;
+                          const packSizes = current.packSizes.filter((_, sizeIndex) => sizeIndex !== index);
+                          return { ...current, packSizes };
+                        });
+                      }}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="adm-btn sm"
+              style={{ marginTop: 8 }}
+              disabled={newOfferComponent.packSizes.length >= 8}
+              onClick={() => updateNewOfferComponent({ packSizes: [...newOfferComponent.packSizes, ""] })}
+            >
+              + Add pack size
+            </button>
+          </div>
+          <div className="adm-fg">
+            <label className="adm-fl" htmlFor="offer-new-quantity">Units of this product per combo</label>
+            <input
+              id="offer-new-quantity"
+              className="adm-in"
+              type="number"
+              min={1}
+              max={1000}
+              step={1}
+              value={newOfferComponent.quantity}
+              onChange={(e) => updateNewOfferComponent({ quantity: e.target.value })}
+            />
+          </div>
+          {draft.pages.includes("export") && (
+            <div className="adm-fg">
+              <label className="adm-fl" htmlFor="offer-new-category">Export product category</label>
+              <select
+                id="offer-new-category"
+                className="adm-sel"
+                value={
+                  newOfferComponent.categoryIsOther
+                    ? OTHER_CATEGORY_VALUE
+                    : newOfferComponent.category
+                      ? String(categoryOptions.indexOf(newOfferComponent.category))
+                      : ""
+                }
+                onChange={(e) => {
+                  if (e.target.value === OTHER_CATEGORY_VALUE) {
+                    updateNewOfferComponent({ category: "", categoryIsOther: true, customCategory: "" });
+                  } else {
+                    updateNewOfferComponent({
+                      category: e.target.value === "" ? "" : categoryOptions[Number(e.target.value)] ?? "",
+                      categoryIsOther: false,
+                      customCategory: "",
+                    });
+                  }
+                }}
+              >
+                <option value="">Select a category</option>
+                {categoryOptions.map((option, index) => <option key={option} value={String(index)}>{option}</option>)}
+                <option value={OTHER_CATEGORY_VALUE}>Other</option>
+              </select>
+              {newOfferComponent.categoryIsOther && (
+                <input
+                  className="adm-in"
+                  style={{ marginTop: 8 }}
+                  maxLength={100}
+                  placeholder="Enter a product category"
+                  value={newOfferComponent.customCategory}
+                  onChange={(e) => updateNewOfferComponent({ customCategory: e.target.value })}
+                  aria-label="New Export product category"
+                />
+              )}
+            </div>
+          )}
+        </Modal>
+      )}
+
+      {exportCategoryPrompt && (
+        <Modal
+          title={`Add ${exportCategoryPrompt.product.name} to Export`}
+          onClose={() => {
+            if (!exportCategoryPrompt.saving) setExportCategoryPrompt(null);
+          }}
+          footer={
+            <>
+              <button
+                type="button"
+                className="adm-btn"
+                onClick={() => setExportCategoryPrompt(null)}
+                disabled={exportCategoryPrompt.saving}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="adm-btn pri"
+                onClick={confirmExportCategory}
+                disabled={
+                  exportCategoryPrompt.saving ||
+                  !(exportCategoryPrompt.isOther
+                    ? exportCategoryPrompt.customCategory
+                    : exportCategoryPrompt.category
+                  ).trim()
+                }
+              >
+                {exportCategoryPrompt.saving ? "Saving…" : "Add to Export"}
+              </button>
+            </>
+          }
+        >
+          <p className="adm-muted" style={{ margin: "0 0 14px", fontSize: 13 }}>
+            Choose a product category before adding this product to the Export catalogue.
+          </p>
+          <div className="adm-fg">
+            <label className="adm-fl" htmlFor="export-product-category">Product Category</label>
+            <select
+              id="export-product-category"
+              className="adm-sel"
+              value={
+                exportCategoryPrompt.isOther
+                  ? OTHER_CATEGORY_VALUE
+                  : exportCategoryPrompt.category
+                    ? String(categoryOptions.indexOf(exportCategoryPrompt.category))
+                    : ""
+              }
+              onChange={(e) => {
+                if (e.target.value === OTHER_CATEGORY_VALUE) {
+                  setExportCategoryPrompt((current) => current && {
+                    ...current,
+                    category: "",
+                    customCategory: "",
+                    isOther: true,
+                  });
+                } else {
+                  setExportCategoryPrompt((current) => current && {
+                    ...current,
+                    category: e.target.value === "" ? "" : categoryOptions[Number(e.target.value)] ?? "",
+                    customCategory: "",
+                    isOther: false,
+                  });
+                }
+              }}
+              required
+            >
+              <option value="">Select a category</option>
+              {categoryOptions.map((category, index) => <option key={category} value={String(index)}>{category}</option>)}
+              <option value={OTHER_CATEGORY_VALUE}>Other</option>
+            </select>
+            {exportCategoryPrompt.isOther && (
+              <input
+                className="adm-in"
+                style={{ marginTop: 8 }}
+                maxLength={100}
+                placeholder="Enter a product category"
+                value={exportCategoryPrompt.customCategory}
+                onChange={(e) => setExportCategoryPrompt((current) => current && { ...current, customCategory: e.target.value })}
+                required
+                aria-label="New product category"
+              />
+            )}
+          </div>
+        </Modal>
+      )}
       {modal === "remove" && product && (
         <ConfirmModal
           title={`Remove ${product.name}?`}

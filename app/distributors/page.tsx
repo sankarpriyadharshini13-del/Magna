@@ -4,6 +4,7 @@ import type { SVGProps } from "react";
 import SiteShell from "@/components/layout/SiteShell";
 import ProductCategorySections from "@/components/product/ProductCategorySections";
 import EnquiryForm from "@/components/enquiry/EnquiryForm";
+import TradeSampleRequestForm from "@/components/enquiry/TradeSampleRequestForm";
 import Reveal from "@/components/home/Reveal";
 import SectionHeading from "@/components/home/SectionHeading";
 import { ArrowIcon, CheckIcon, GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
@@ -199,13 +200,13 @@ export default async function DistributorsPage() {
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <div className="mx-auto max-w-4xl text-center">
-              <span className="inline-flex items-center gap-2 rounded-full border border-clay/30 bg-white/60 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-clay shadow-sm backdrop-blur">
-                <span className="h-2 w-2 rounded-full bg-clay" aria-hidden="true" />
+              <span className="inline-flex items-center gap-2 rounded-full border border-leaf/30 bg-white/60 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-leaf shadow-sm backdrop-blur">
+                <span className="h-2 w-2 rounded-full bg-leaf" aria-hidden="true" />
                 Partner With Magna Eco Bites
               </span>
 
               <h1 className="mt-6 font-display text-3xl font-medium tracking-tight text-forest sm:text-5xl md:text-6xl lg:text-[4rem] lg:leading-[1.1]">
-                Pan-India <span className="italic text-clay">distribution &amp; bulk supply</span>
+                Pan-India <span className="italic text-leaf">distribution &amp; bulk supply</span>
               </h1>
 
               <p className="mx-auto mt-6 max-w-3xl text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
@@ -219,6 +220,10 @@ export default async function DistributorsPage() {
                   className="btn-primary"
                 >
                   Become a Partner
+                  <ArrowIcon width={16} height={16} />
+                </a>
+                <a href="#sample-request" className="btn-secondary">
+                  Request a Trade Sample Kit
                   <ArrowIcon width={16} height={16} />
                 </a>
                 <a href="#catalogue" className="btn-secondary">
@@ -237,7 +242,7 @@ export default async function DistributorsPage() {
             <SectionHeading
               align="center"
               eyebrow="Why Partner With Magna Eco Bites?"
-              title={<>Support for your <span className="italic text-clay">wholesale business</span></>}
+              title={<>Support for your <span className="italic text-leaf">wholesale business</span></>}
             />
           </Reveal>
 
@@ -246,7 +251,7 @@ export default async function DistributorsPage() {
               <Reveal key={w.title} delay={i * 70}>
                 <article className="grid gap-5 p-6 transition-colors duration-300 hover:bg-sand/30 sm:p-8 lg:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:gap-10">
                   <div className="flex items-start gap-4">
-                    <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-clay/10 to-honey/20 text-forest ring-1 ring-clay/10">
+                    <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-leaf/10 to-honey/20 text-forest ring-1 ring-leaf/10">
                       <w.Icon width={28} height={28} />
                     </span>
                     <div className="min-w-0">
@@ -278,7 +283,7 @@ export default async function DistributorsPage() {
             <SectionHeading
               align="center"
               eyebrow="Solutions tailored to Your Business Model"
-              title={<>A partner for every <span className="italic text-clay">channel</span></>}
+              title={<>A partner for every <span className="italic text-leaf">channel</span></>}
             />
           </Reveal>
           <div className="mt-12 grid gap-6 lg:grid-cols-3">
@@ -318,12 +323,12 @@ export default async function DistributorsPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <div className="mx-auto max-w-3xl text-center">
-              <p className="inline-flex items-center gap-2.5 rounded-full border border-clay/30 bg-white/80 px-5 py-2 text-sm font-bold uppercase tracking-[0.2em] text-clay shadow-sm sm:text-base">
-                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-clay" />
+              <p className="inline-flex items-center gap-2.5 rounded-full border border-leaf/30 bg-white/80 px-5 py-2 text-sm font-bold uppercase tracking-[0.2em] text-leaf shadow-sm sm:text-base">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-leaf" />
                 Private Labeling
               </p>
               <h2 className="mt-5 font-display text-[2rem] leading-[1.1] tracking-tight text-forest sm:text-4xl md:text-5xl">
-                Your brand, <span className="italic text-clay">our authentic recipes</span>
+                Your brand, <span className="italic text-leaf">our authentic recipes</span>
               </h2>
               <p className="mt-4 text-base leading-relaxed text-ink/65 sm:text-lg">
                 Launch a private-label range without setting up production. We make our traditional, small-batch recipes under your brand and pack them in formats ready for your market.
@@ -367,7 +372,7 @@ export default async function DistributorsPage() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <SectionHeading
                 eyebrow="Product Range Available for Bulk & Wholesale Order"
-                title={<>Products you can <span className="italic text-clay">stock &amp; sell</span></>}
+                title={<>Products you can <span className="italic text-leaf">stock &amp; sell</span></>}
                 lead="Everything customers buy from our shop is available to our distributor partners — tell us the products, pack sizes and quantities you need, and we'll share wholesale pricing."
               />
               <span className="self-start rounded-full bg-forest/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-forest sm:self-end">
@@ -383,7 +388,17 @@ export default async function DistributorsPage() {
           ) : range.length === 0 ? (
             <p className="mt-8 rounded-[1.5rem] bg-sand/60 p-8 text-center text-ink/65">Our range is being updated — check back soon.</p>
           ) : (
-            <ProductCategorySections products={range} page="distributors" groupByCategory={false} />
+            <>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a className="btn-secondary" href="/api/catalogue?channel=distributors" target="_blank" rel="noreferrer">
+                  View Brochure
+                </a>
+                <a className="btn-primary" href="/api/catalogue?channel=distributors&download=1">
+                  Download Brochure
+                </a>
+              </div>
+              <ProductCategorySections products={range} page="distributors" groupByCategory={false} />
+            </>
           )}
         </div>
       </section>
@@ -395,7 +410,7 @@ export default async function DistributorsPage() {
             <SectionHeading
               align="center"
               eyebrow="Flexible Order Quantities & Support"
-              title={<>Start small, <span className="italic text-clay">scale with ease</span></>}
+              title={<>Start small, <span className="italic text-leaf">scale with ease</span></>}
               lead="Whether you want to start with a sample test batch or place full truckload wholesale orders, we provide full support to help you introduce Magna Eco Bites to your market."
             />
           </Reveal>
@@ -413,7 +428,7 @@ export default async function DistributorsPage() {
                         : "border border-forest/10 bg-white shadow-soft transition-shadow hover:shadow-lift"
                     }`}
                   >
-                    <p className={`text-[11px] font-bold uppercase tracking-[0.2em] ${dark ? "text-honey" : "text-clay"}`}>
+                    <p className={`text-[11px] font-bold uppercase tracking-[0.2em] ${dark ? "text-honey" : "text-leaf"}`}>
                       {tag}
                     </p>
                     <h3 className={`mt-4 font-display text-2xl font-medium leading-snug ${dark ? "text-cream" : "text-forest"}`}>
@@ -441,7 +456,7 @@ export default async function DistributorsPage() {
             <SectionHeading
               align="center"
               eyebrow="How to get started"
-              title={<>From first enquiry to <span className="italic text-clay">first order</span></>}
+              title={<>From first enquiry to <span className="italic text-leaf">first order</span></>}
               lead="A straightforward process to help you assess the range and plan a wholesale order."
             />
           </Reveal>
@@ -456,10 +471,26 @@ export default async function DistributorsPage() {
         </div>
       </section>
 
+      <section id="sample-request" className="bg-sand/40 py-16 sm:py-20 md:py-24">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+          <Reveal>
+            <SectionHeading
+              align="center"
+              eyebrow="Evaluate the range"
+              title={<>Request a Trade <span className="italic text-leaf">Sample Kit</span></>}
+              lead="Tell us which SKUs you would like to try and where to send them. Our distributor team will follow up by WhatsApp or email."
+            />
+          </Reveal>
+          <div className="mt-10 rounded-[2.25rem] bg-white p-7 text-ink shadow-lift sm:p-10 md:p-12">
+            <TradeSampleRequestForm channel="distributors" products={enquiryProducts} />
+          </div>
+        </div>
+      </section>
+
       {/* Become a partner: High-End Dark Portal */}
       <section id="enquire" className="relative overflow-hidden bg-forest py-16 text-cream sm:py-20 md:py-24">
         {/* Decorative background glow rings */}
-        <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-clay/15 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-honey/15 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-leaf/25 blur-3xl" />
 
         <div className="relative mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">

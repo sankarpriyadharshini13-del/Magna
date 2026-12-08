@@ -33,7 +33,7 @@ export default function Reviews({ reviews, stats }: { reviews: PublicReview[]; s
               eyebrow="Customer reviews"
               title={
                 <>
-                  What our customers <span className="italic text-clay">say</span>
+                  What our customers <span className="italic text-leaf">say</span>
                 </>
               }
               lead="Notes from home kitchens that cook with us — written after their order arrived."

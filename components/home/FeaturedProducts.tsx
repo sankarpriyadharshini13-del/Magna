@@ -34,12 +34,12 @@ export default function FeaturedProducts() {
         <Reveal>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
             <div className="min-w-0 lg:col-span-7">
-              <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-clay sm:text-xs">
-                <span aria-hidden="true" className="h-px w-6 bg-clay/60" />
+              <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-leaf sm:text-xs">
+                <span aria-hidden="true" className="h-px w-6 bg-leaf/60" />
                 Our Shop
               </p>
               <h2 id="featured-title" className="mt-3 font-display text-[2rem] leading-[1.1] tracking-tight text-forest sm:text-4xl md:text-5xl">
-                Straight from our kitchen, <span className="italic text-clay">to yours</span>
+                Straight from our kitchen, <span className="italic text-leaf">to yours</span>
               </h2>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-ink/65 sm:text-lg">
                 Ground and packed in our own kitchen in Chennai — pick a favourite, or try the whole range.

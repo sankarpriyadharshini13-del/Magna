@@ -5,6 +5,8 @@ import { orderLabel } from "@/lib/admin/format";
 import { enquiryVars, sendTemplate, sendTemplateToMany } from "@/lib/server/email";
 import { loadSettings, storeRecipients } from "@/lib/server/orders";
 import { anonClient, supabaseConfigured, serviceClient, serviceConfigured } from "@/lib/server/supabase";
+import { productPages } from "@/lib/channels";
+import { getPublicProducts } from "@/lib/server/publicProducts";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +14,7 @@ const TYPES = {
   business: { label: "Business enquiry", item: "Business enquiry" },
   distributor: { label: "Distributor application", item: "Distributor application" },
   export: { label: "Export enquiry", item: "Export enquiry" },
+  sample: { label: "Trade sample request", item: "Trade sample request" },
 } as const;
 type EnquiryType = keyof typeof TYPES;
 const MAX_ENQUIRY_ITEMS = 20;
@@ -19,7 +22,7 @@ const MAX_ENQUIRY_ITEMS = 20;
 const isType = (v: unknown): v is EnquiryType => typeof v === "string" && v in TYPES;
 
 /**
- * Public: a Business / Distributors / Export page enquiry. Saved as an order with
+ * Public: a Business / Distributors / Export enquiry or trade sample request. Saved as an order with
  * source 'enquiry' (kind 'bulk', one ₹0 line, details in the note) so it appears in
  * Admin → Orders. No stock moves and no payment is involved.
  */
@@ -33,7 +36,15 @@ export const POST = handle(async (req) => {
   const t = TYPES[body.type];
 
   // Enquiries are public. When a session is sent, link the enquiry to the customer's account.
-  const channel = body.type === "export" ? "export" : body.type === "distributor" ? "distributors" : "ecommerce";
+  let channel: "ecommerce" | "distributors" | "export";
+  if (body.type === "sample") {
+    if (body.channel !== "distributors" && body.channel !== "export") {
+      throw new HttpError(400, "Choose whether this sample request is for Distributors or Export.");
+    }
+    channel = body.channel;
+  } else {
+    channel = body.type === "export" ? "export" : body.type === "distributor" ? "distributors" : "ecommerce";
+  }
   let userId: string | null = null;
   const token = bearer(req);
   if (token && supabaseConfigured) {
@@ -41,20 +52,29 @@ export const POST = handle(async (req) => {
     userId = data.user?.id ?? null;
   }
   const company = str(body.company, "Company name", 120, { required: true });
-  const name = str(body.name, "Contact person", 120, { required: true });
+  const name = body.type === "sample" ? company : str(body.name, "Contact person", 120, { required: true });
   const phone = str(body.phone, "Contact", 20, { required: true });
-  if (phone.replace(/\D/g, "").length < 10) throw new HttpError(400, "Enter a valid phone number (at least 10 digits).");
+  if (body.type === "sample" ? !/^\d{10,15}$/.test(phone) : phone.replace(/\D/g, "").length < 10) {
+    throw new HttpError(400, body.type === "sample" ? "Enter a WhatsApp number with 10 to 15 digits only." : "Enter a valid phone number (at least 10 digits).");
+  }
   const email = str(body.email, "Email", 160, { required: true }).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, "Enter a valid email address.");
 
-  // Distributors and exports give a full destination. It is stored on the order itself
-  // (ship_country / ship_state / ship_city / ship_pincode) so Admin → Orders shows it properly.
+  // Full distributor/export enquiries include state and postal code; sample requests only need city and country.
+  // Destination fields are stored on the order so Admin → Orders can display them.
   const needsLocation = body.type !== "business";
+  const needsFullLocation = body.type === "distributor" || body.type === "export";
   const country = needsLocation ? str(body.country, "Country", 80, { required: true }) : "";
-  const countryCode = needsLocation ? str(body.countryCode, "Country code", 2).toUpperCase() : "";
-  const state = needsLocation ? str(body.state, "State / province", 80, { required: true }) : "";
+  const countryCode = needsFullLocation || body.type === "sample" ? str(body.countryCode, "Country code", 2).toUpperCase() : "";
+  const state = needsFullLocation ? str(body.state, "State / province", 80, { required: true }) : "";
   const city = needsLocation ? str(body.city, "City", 80, { required: true }) : "";
-  const pincode = needsLocation ? str(body.pincode, "Postal / PIN code", 12, { required: true }) : "";
+  const pincode = needsFullLocation ? str(body.pincode, "Postal / PIN code", 12, { required: true }) : "";
+  if (body.type === "sample") {
+    if (!/^[A-Z]{2}$/.test(countryCode)) throw new HttpError(400, "Select a country from the list.");
+    if (!/^[\p{L}\p{M} .'-]+$/u.test(city.trim())) {
+      throw new HttpError(400, "Use letters, spaces, periods, apostrophes, or hyphens for the city.");
+    }
+  }
   if (pincode && !/^[A-Za-z0-9][A-Za-z0-9 -]{1,11}$/.test(pincode)) {
     throw new HttpError(400, "Enter a valid postal / PIN code.");
   }
@@ -73,51 +93,89 @@ export const POST = handle(async (req) => {
   const lines =
     body.type === "business"
       ? [extra("message", "Requirements", 300, true)]
-      : [
+      : body.type === "sample"
+        ? [`Destination: ${city}, ${country}`]
+        : [
           extra(
             "message",
             body.type === "distributor" ? "Additional information" : "Additional requirements",
             300,
           ),
         ];
-  const note = [`${t.label} · ${company}`, ...lines].filter(Boolean).join("\n").slice(0, 500);
+  const noteLabel =
+    body.type === "sample"
+      ? `${t.label} · ${channel === "export" ? "Export" : "Distributors"} · ${company}`
+      : `${t.label} · ${company}`;
+  const note = [noteLabel, ...lines].filter(Boolean).join("\n").slice(0, 500);
+
+  let sampleItems: { product_id: string; name: string; pack_size: string; qty: number; price: number }[] = [];
+  if (body.type === "sample") {
+    if (!Array.isArray(body.targetProducts) || body.targetProducts.length === 0) {
+      throw new HttpError(400, "Select at least one product.");
+    }
+    if (body.targetProducts.length > MAX_ENQUIRY_ITEMS) {
+      throw new HttpError(400, `A sample request can include up to ${MAX_ENQUIRY_ITEMS} products.`);
+    }
+    const productIds = Array.from(
+      new Set(body.targetProducts.map((id: unknown, index: number) => str(id, `Product ${index + 1}`, 80, { required: true }))),
+    );
+    const catalogue = await getPublicProducts();
+    const productById = new Map(catalogue.map((product) => [product.id, product]));
+    const selectedProducts = productIds.map((id) => {
+      const product = productById.get(id);
+      if (!product) throw new HttpError(400, "One of the selected products is no longer available.");
+      if (!productPages(product).includes(channel)) {
+        throw new HttpError(400, `“${product.name}” isn't listed on the ${channel === "export" ? "Export" : "Distributors"} page.`);
+      }
+      return product;
+    });
+    sampleItems = selectedProducts.map((product) => ({
+      product_id: product.id,
+      name: product.name,
+      pack_size: product.packSize ?? "",
+      qty: 1,
+      price: 0,
+    }));
+  }
 
   // Parse product details for order items
-  const rawItems = Array.isArray(body.items) ? body.items : null;
+  const rawItems = body.type === "sample" ? null : Array.isArray(body.items) ? body.items : null;
   if (rawItems && rawItems.length > MAX_ENQUIRY_ITEMS) {
     throw new HttpError(400, `An enquiry can include up to ${MAX_ENQUIRY_ITEMS} product entries.`);
   }
   const productNames = typeof body.products === "string" ? body.products.split(", ") : [];
   const packSizes = typeof body.packSizes === "string" ? body.packSizes.split(", ") : [];
   const quantities = typeof body.quantity === "string" ? body.quantity.split("; ") : [];
-  const enquiryItems = (rawItems
-    ? rawItems.map((item, index) => {
-        if (typeof item !== "object" || item === null || Array.isArray(item)) throw new HttpError(400, `Product ${index + 1} isn't valid.`);
-        const values = item as Record<string, unknown>;
-        return {
-          name: str(values.product, `Product ${index + 1}`, 120, { required: true }),
-          packSize: str(values.packSize, `Pack size for product ${index + 1}`, 40),
-          quantityText: str(values.quantity, `Quantity for product ${index + 1}`, 300, { required: true }),
-        };
-      })
-    : productNames.filter((name) => name.trim()).map((name, i) => ({
-        name: name.trim(),
-        packSize: packSizes[i]?.trim() ?? "",
-        quantityText: quantities[i] ?? "",
-      })))
-    .map(({ name, packSize, quantityText }) => {
-    const numericQuantity = Number(quantityText.replace(/,/g, "").match(/^\s*(\d+)/)?.[1]);
-    return {
-      product_id: null,
-      name,
-      pack_size: packSize,
-      qty: Number.isSafeInteger(numericQuantity) && numericQuantity > 0 ? numericQuantity : 1,
-      price: 0,
-    };
-  });
+  const enquiryItems =
+    body.type === "sample"
+      ? sampleItems
+      : (rawItems
+          ? rawItems.map((item, index) => {
+              if (typeof item !== "object" || item === null || Array.isArray(item)) throw new HttpError(400, `Product ${index + 1} isn't valid.`);
+              const values = item as Record<string, unknown>;
+              return {
+                name: str(values.product, `Product ${index + 1}`, 120, { required: true }),
+                packSize: str(values.packSize, `Pack size for product ${index + 1}`, 40),
+                quantityText: str(values.quantity, `Quantity for product ${index + 1}`, 300, { required: true }),
+              };
+            })
+          : productNames.filter((name) => name.trim()).map((name, i) => ({
+              name: name.trim(),
+              packSize: packSizes[i]?.trim() ?? "",
+              quantityText: quantities[i] ?? "",
+            })))
+          .map(({ name, packSize, quantityText }) => {
+            const numericQuantity = Number(quantityText.replace(/,/g, "").match(/^\s*(\d+)/)?.[1]);
+            return {
+              product_id: null,
+              name,
+              pack_size: packSize,
+              qty: Number.isSafeInteger(numericQuantity) && numericQuantity > 0 ? numericQuantity : 1,
+              price: 0,
+            };
+          });
 
-  // Distributor and export enquiries must name at least one product (the form also checks this
-  // and outlines the row in red, but the API must not depend on the browser).
+  // Distributor, export, and sample enquiries must name at least one product.
   if (body.type !== "business" && enquiryItems.length === 0) {
     throw new HttpError(400, "Select at least one product.");
   }
@@ -208,7 +266,11 @@ export const POST = handle(async (req) => {
     enquiryItems.map((item) => ({ order_number: number, ...item }))
   );
   if (iErr) throw dbError(iErr);
-  const { error: eErr } = await sb.from("order_events").insert({ order_number: number, label: "Enquiry received", note: "Website enquiry — no payment or stock involved" });
+  const { error: eErr } = await sb.from("order_events").insert({
+    order_number: number,
+    label: "Enquiry received",
+    note: body.type === "sample" ? "Trade sample request — no payment or stock involved" : "Website enquiry — no payment or stock involved",
+  });
   if (eErr) throw dbError(eErr);
 
   // Thank the customer and alert the store. Fail-soft: the enquiry is already saved, and a broken

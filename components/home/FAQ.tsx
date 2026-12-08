@@ -11,7 +11,7 @@ const META: Record<FaqGroup, { label: string; badge: string }> = {
   products: { label: "Products", badge: "bg-sand text-forest/70" },
   kitchen: { label: "Storage & serving", badge: "bg-leaf/10 text-leaf" },
   orders: { label: "Orders & delivery", badge: "bg-honey/25 text-forest-deep" },
-  business: { label: "Wholesale & export", badge: "bg-clay/10 text-clay" },
+  business: { label: "Wholesale & export", badge: "bg-leaf/10 text-leaf" },
 };
 
 /** Start with the first answer open, matching the featured FAQ layout. */
@@ -142,12 +142,12 @@ export default function FAQ() {
 
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <Reveal className="text-center">
-          <span aria-hidden="true" className="mx-auto block h-px w-10 bg-clay/60" />
+          <span aria-hidden="true" className="mx-auto block h-px w-10 bg-leaf/60" />
           <h2
             id="faq-title"
             className="mt-4 font-display text-[2rem] leading-[1.1] tracking-tight text-forest sm:text-4xl md:text-5xl"
           >
-            Frequently asked <span className="italic text-clay">questions</span>
+            Frequently asked <span className="italic text-leaf">questions</span>
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-ink/60 sm:text-base">
             Straight answers about our products, storage, orders and wholesale supply.

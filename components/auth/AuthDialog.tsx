@@ -212,14 +212,14 @@ export default function AuthDialog() {
               <PasswordField id="auth-password" label="Password" value={password} onChange={setPassword} autoComplete={mode === "signin" ? "current-password" : "new-password"} hint={mode === "signup" ? "At least 8 characters." : undefined} />
             )}
           </div>
-          {error && <p role="alert" className="mt-4 text-sm font-medium text-clay">{error}</p>}
+          {error && <p role="alert" className="mt-4 text-sm font-medium text-red-700">{error}</p>}
           {notice && <p role="status" className="mt-4 rounded-2xl bg-leaf/10 p-3 text-sm text-forest">{notice}</p>}
           <button type="submit" disabled={busy} className="btn-primary mt-6 w-full disabled:opacity-60">
             {busy ? "Please wait…" : mode === "signin" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link"}
           </button>
           <div className="mt-4 text-center text-sm">
-            {mode === "signin" && <button type="button" className="focus-ring rounded font-semibold text-forest underline-offset-4 hover:text-clay hover:underline" onClick={() => switchMode("forgot")}>Forgot password?</button>}
-            {mode === "forgot" && <button type="button" className="focus-ring rounded font-semibold text-forest underline-offset-4 hover:text-clay hover:underline" onClick={() => switchMode("signin")}>Back to sign in</button>}
+            {mode === "signin" && <button type="button" className="focus-ring rounded font-semibold text-forest underline-offset-4 hover:text-leaf hover:underline" onClick={() => switchMode("forgot")}>Forgot password?</button>}
+            {mode === "forgot" && <button type="button" className="focus-ring rounded font-semibold text-forest underline-offset-4 hover:text-leaf hover:underline" onClick={() => switchMode("signin")}>Back to sign in</button>}
           </div>
         </form>
       )}

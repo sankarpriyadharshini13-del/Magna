@@ -140,7 +140,7 @@ export default function Header() {
             >
               <span className="relative grid place-items-center">
                 <UserIcon />
-                {user && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-clay" aria-hidden="true" />}
+                {user && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-leaf" aria-hidden="true" />}
               </span>
               {user && (
                 <ChevronIcon
@@ -184,7 +184,7 @@ export default function Header() {
           <button type="button" className="icon-btn relative" aria-label={`Open cart, ${hydrated ? count : 0} ${count === 1 ? "item" : "items"}`} onClick={() => openPanel("cart")}>
             <BagIcon />
             {hydrated && count > 0 && (
-              <span data-testid="cart-count" className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-clay px-1 text-[11px] font-bold text-white">
+              <span data-testid="cart-count" className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-leaf px-1 text-[11px] font-bold text-white">
                 {count}
               </span>
             )}

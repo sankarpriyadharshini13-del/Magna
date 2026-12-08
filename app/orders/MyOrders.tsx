@@ -153,7 +153,7 @@ function OrderCard({ o, defaultOpen, onReviewed }: { o: MyOrder; defaultOpen: bo
                 </span>
                 <div className="min-w-0 flex-1">
                   {p ? (
-                    <Link href={`/products/${p.slug}`} className="focus-ring rounded font-display text-base leading-tight text-forest hover:text-clay sm:text-lg">{i.name}</Link>
+                    <Link href={`/products/${p.slug}`} className="focus-ring rounded font-display text-base leading-tight text-forest hover:text-leaf sm:text-lg">{i.name}</Link>
                   ) : (
                     <p className="font-display text-base leading-tight text-forest sm:text-lg">{i.name}</p>
                   )}
@@ -199,14 +199,14 @@ function OrderCard({ o, defaultOpen, onReviewed }: { o: MyOrder; defaultOpen: bo
           })}
         </ul>
 
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="focus-ring inline-flex items-center gap-1.5 rounded text-sm font-semibold text-forest underline-offset-4 hover:text-clay hover:underline">
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="focus-ring inline-flex items-center gap-1.5 rounded text-sm font-semibold text-forest underline-offset-4 hover:text-leaf hover:underline">
           {open ? "Hide details" : isEnquiry ? "View enquiry details" : "View delivery & payment details"} <ArrowIcon width={14} height={14} className={`transition-transform ${open ? "-rotate-90" : "rotate-90"}`} />
         </button>
 
         {open && (
           <div className="grid gap-5 rounded-2xl bg-sand/40 p-4 text-sm sm:grid-cols-2 sm:p-5">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-clay">{isEnquiry ? "Contact & location" : "Delivery location"}</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-leaf">{isEnquiry ? "Contact & location" : "Delivery location"}</p>
               <p className="mt-1.5 leading-relaxed text-ink/80">
                 {o.shipName && <b className="text-forest">{o.shipName}</b>}{o.shipPhone && <> · {o.shipPhone}</>}
                 <br />
@@ -228,7 +228,7 @@ function OrderCard({ o, defaultOpen, onReviewed }: { o: MyOrder; defaultOpen: bo
                     <p>{[o.tracking.status, o.tracking.dispatchDate && `dispatched ${fmtDate(o.tracking.dispatchDate)}`].filter(Boolean).join(" · ")}</p>
                   )}
                   {o.tracking.url && (
-                    <a href={o.tracking.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block font-semibold text-clay underline-offset-2 hover:underline">
+                    <a href={o.tracking.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block font-semibold text-forest underline-offset-2 hover:underline">
                       Track shipment
                     </a>
                   )}
@@ -236,7 +236,7 @@ function OrderCard({ o, defaultOpen, onReviewed }: { o: MyOrder; defaultOpen: bo
               )}
             </div>
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-clay">{isEnquiry ? "Enquiry" : "Payment"}</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-leaf">{isEnquiry ? "Enquiry" : "Payment"}</p>
               {isEnquiry ? (
                 <p className="mt-1.5 leading-relaxed text-ink/80">
                   No payment is needed for an enquiry. Our team will reply with pricing and the next steps.
@@ -247,14 +247,14 @@ function OrderCard({ o, defaultOpen, onReviewed }: { o: MyOrder; defaultOpen: bo
                   <p className="flex justify-between"><span>Delivery</span><span>{o.shipping ? formatInr(o.shipping) : "Free"}</span></p>
                   {!!o.discount && <p className="flex justify-between text-leaf"><span>Discount</span><span>−{formatInr(o.discount)}</span></p>}
                   <p className="flex justify-between font-semibold text-forest"><span>Total</span><span>{formatInr(o.total)}</span></p>
-                  {o.refunded > 0 && <p className="flex justify-between text-clay"><span>Refunded</span><span>{formatInr(o.refunded)}</span></p>}
+                  {o.refunded > 0 && <p className="flex justify-between text-red-700"><span>Refunded</span><span>{formatInr(o.refunded)}</span></p>}
                   <p className="pt-1 text-xs text-ink/55">{paymentText(o)}</p>
                 </div>
               )}
             </div>
             {o.timeline.length > 0 && (
               <div className="sm:col-span-2">
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-clay">Updates</p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-leaf">Updates</p>
                 <ol className="mt-2 space-y-2">
                   {o.timeline.map((e, i) => (
                     <li key={i} className="flex gap-3 text-ink/75">

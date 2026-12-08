@@ -39,7 +39,7 @@ export const GET = handle(async (req) => {
     c.from("products").select(columns).order("created_at", { ascending: true }).order("name", { ascending: true });
   const loadProducts = async () => {
     let result = await selectProducts(
-      "id,name,sku,price,original_price,pack_prices,stock,pack_size,pack_sizes,pack_stock,channel,show_ecommerce,show_distributors,show_export,sort_order,category,tag,description,barcode,visible,images,media,video,color,pack_enabled,pack_ingredients,pack_benefits,pack_who_can_eat,pack_who_should_be_careful,pack_customized",
+      "id,name,sku,price,original_price,pack_prices,stock,pack_size,pack_sizes,pack_stock,channel,show_ecommerce,show_distributors,show_export,sort_order,category,tag,description,barcode,visible,images,media,video,color,pack_enabled,pack_ingredients,pack_benefits,pack_how_to_use,pack_who_can_eat,pack_who_should_be_careful,pack_customized",
     );
     if (result.error && ["42703", "PGRST204"].includes(result.error.code ?? "")) {
       result = await selectProducts("*");

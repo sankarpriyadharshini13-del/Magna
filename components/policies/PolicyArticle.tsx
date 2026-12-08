@@ -22,7 +22,7 @@ export default function PolicyArticle({
 }) {
   return (
     <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-14 md:py-20 lg:px-8">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-clay sm:text-xs">Policies</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-leaf sm:text-xs">Policies</p>
       <h1 className="mt-3 font-display text-4xl text-forest md:text-5xl">{title}</h1>
       <p className="mt-4 text-sm text-ink/60">Last Updated: {updated}</p>
 
@@ -44,7 +44,7 @@ export default function PolicyArticle({
                     <ul key={i} className="space-y-2.5">
                       {b.items.map((item, j) => (
                         <li key={j} className="flex items-start gap-3 text-sm leading-relaxed text-ink/75 sm:text-base">
-                          <span aria-hidden="true" className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-clay" />
+                          <span aria-hidden="true" className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-leaf" />
                           <span>{item}</span>
                         </li>
                       ))}

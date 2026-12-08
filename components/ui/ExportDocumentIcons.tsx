@@ -1,22 +1,15 @@
 import type { SVGProps } from "react";
 
 /**
- * Flat, full-colour document icons for the export page's
- * "Registrations and consignment documents" grid.
- *
- * Drawn in the same style as the reference artwork from pngegg / FlatPNG
- * (gradient fills, soft outlines, layered shading) instead of the thin
- * line-art ticks the grid used before. They are self-contained SVG so they
- * stay crisp at any size and never hotlink a third-party CDN.
- *
- * The two Indian statutory marks (FSSAI, MSME) do not use these — those
- * cards show their official logo artwork, see `components/ui/CertificationMarks`.
+ * Official-style statutory & consignment certification emblems for the Export page
+ * ("Registrations and consignment documents"), sized and styled to match the FSSAI
+ * and MSME registration marks in `components/ui/CertificationMarks.tsx`.
  */
 
 const base: SVGProps<SVGSVGElement> = {
-  width: 48,
-  height: 48,
-  viewBox: "0 0 48 48",
+  width: 56,
+  height: 56,
+  viewBox: "0 0 64 64",
   fill: "none",
   xmlns: "http://www.w3.org/2000/svg",
   "aria-hidden": true,
@@ -24,111 +17,115 @@ const base: SVGProps<SVGSVGElement> = {
 };
 type P = SVGProps<SVGSVGElement>;
 
-/** Health Certificate — paper certificate with a green medical badge. */
+/** Health Certificate — official emerald & gold food-safety health certification seal. */
 export const HealthCertificateIcon = (p: P) => (
   <svg {...base} {...p}>
-    <defs>
-      <linearGradient id="meb-health-doc" x1="14" y1="4" x2="36" y2="42" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#FFFDF8" />
-        <stop offset="1" stopColor="#F3ECDD" />
-      </linearGradient>
-      <linearGradient id="meb-health-badge" x1="24" y1="24" x2="42" y2="43" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#3C744C" />
-        <stop offset="1" stopColor="#1B3D2A" />
-      </linearGradient>
-    </defs>
-    <rect x="12.5" y="4" width="27" height="38" rx="4.5" fill="url(#meb-health-doc)" stroke="#D8CBA8" strokeWidth="1.2" />
-    <path d="M18 12.5h16M18 18.5h16M18 24.5h9" stroke="#C9BA96" strokeWidth="2.4" strokeLinecap="round" />
-    <circle cx="33" cy="33" r="10" fill="url(#meb-health-badge)" stroke="#FFFDF8" strokeWidth="2.2" />
-    <path d="M31.4 27.6h3.2v4.4h4.4v3.2h-4.4v4.8h-3.2v-4.8h-4.4v-3.2h4.4Z" fill="#FBF7EF" />
+    <circle cx="32" cy="32" r="29" fill="#F2F8F4" stroke="#1B5E3A" strokeWidth="2.2" />
+    <circle cx="32" cy="32" r="25" fill="#FFFFFF" stroke="#C99A3B" strokeWidth="1.1" strokeDasharray="2 1.8" />
+    <path
+      d="M32 14l12 4.6v10.2c0 8.2-5.1 15.2-12 19.2-6.9-4-12-11-12-19.2V18.6L32 14Z"
+      fill="#1B5E3A"
+    />
+    <path
+      d="M32 16.5l9.6 3.7v8.4c0 6.8-4.1 12.6-9.6 16-5.5-3.4-9.6-9.2-9.6-16v-8.4L32 16.5Z"
+      fill="#267349"
+    />
+    <path d="M30 23.5h4v4.5h4.5v4H34v4.5h-4V32h-4.5v-4H30v-4.5Z" fill="#FFFFFF" />
+    <rect x="13" y="45.5" width="38" height="9" rx="4.5" fill="#1B5E3A" stroke="#FFFFFF" strokeWidth="1.2" />
+    <text
+      x="32"
+      y="51.6"
+      textAnchor="middle"
+      fill="#F7E5B7"
+      fontSize="5.4"
+      fontWeight="800"
+      fontFamily="Arial, Helvetica, sans-serif"
+      letterSpacing="0.5"
+    >
+      HEALTH CERT
+    </text>
   </svg>
 );
 
-/** IEC (Import Export Code) — statutory document with a globe and trade arrows. */
+/** IEC (Import Export Code) — DGFT Government of India official-style blue & gold seal. */
 export const ImportExportCodeIcon = (p: P) => (
   <svg {...base} {...p}>
-    <defs>
-      <linearGradient id="meb-iec-card" x1="8" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#FFFDF8" />
-        <stop offset="1" stopColor="#F3ECDD" />
-      </linearGradient>
-      <linearGradient id="meb-iec-header" x1="8" y1="6" x2="40" y2="16" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#3C744C" />
-        <stop offset="1" stopColor="#1B3D2A" />
-      </linearGradient>
-      <linearGradient id="meb-iec-globe" x1="12" y1="20" x2="26" y2="36" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#5CB0D3" />
-        <stop offset="1" stopColor="#1C5F80" />
-      </linearGradient>
-    </defs>
-    <rect x="5.5" y="6.5" width="37" height="35" rx="5" fill="url(#meb-iec-card)" stroke="#D8CBA8" strokeWidth="1.2" />
-    <path d="M10.5 6.5h27a5 5 0 0 1 5 5v4.5h-37V11.5a5 5 0 0 1 5-5Z" fill="url(#meb-iec-header)" />
-    <circle cx="11.5" cy="11.2" r="1" fill="#FBF7EF" opacity=".75" />
-    <circle cx="15" cy="11.2" r="1" fill="#FBF7EF" opacity=".75" />
-    <circle cx="18.5" cy="11.2" r="1" fill="#FBF7EF" opacity=".75" />
-
-    <circle cx="18" cy="28" r="8" fill="url(#meb-iec-globe)" stroke="#164C68" strokeWidth="1" />
-    <ellipse cx="18" cy="28" rx="3.4" ry="8" stroke="#EAF6FB" strokeWidth="1.1" opacity=".65" />
-    <path d="M10 28h16" stroke="#EAF6FB" strokeWidth="1.1" opacity=".65" strokeLinecap="round" />
-
-    <path d="M29.5 23h8" stroke="#E8672A" strokeWidth="2.4" strokeLinecap="round" />
-    <path d="m34.4 19.6 3.6 3.4-3.6 3.4" stroke="#E8672A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M38 33.5h-8" stroke="#D9A441" strokeWidth="2.4" strokeLinecap="round" />
-    <path d="m33.1 30.1-3.6 3.4 3.6 3.4" stroke="#D9A441" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="32" cy="32" r="29" fill="#EEF4FB" stroke="#123C73" strokeWidth="2.2" />
+    <circle cx="32" cy="32" r="25" fill="#FFFFFF" stroke="#123C73" strokeWidth="1.1" />
+    <circle cx="32" cy="27" r="12.5" fill="#184E91" />
+    <ellipse cx="32" cy="27" rx="5.5" ry="12.5" stroke="#CFE2FA" strokeWidth="1.2" fill="none" />
+    <path d="M19.5 27h25M21.5 21.5h21M21.5 32.5h21" stroke="#CFE2FA" strokeWidth="1.1" />
+    {/* Tricolor / export ribbon */}
+    <rect x="13" y="38.5" width="38" height="12.5" rx="3" fill="#123C73" stroke="#FFFFFF" strokeWidth="1.2" />
+    <path d="M15 40h34v1.6H15z" fill="#E87A24" />
+    <path d="M15 49.4h34V51H15z" fill="#1F7A3E" />
+    <text
+      x="32"
+      y="47.4"
+      textAnchor="middle"
+      fill="#FFFFFF"
+      fontSize="7"
+      fontWeight="800"
+      fontFamily="Arial, Helvetica, sans-serif"
+      letterSpacing="0.7"
+    >
+      DGFT · IEC
+    </text>
   </svg>
 );
 
-
-/** APEDA — agricultural produce crate with a fresh sprout. */
+/** APEDA Registration — official-style green & gold agricultural export authority emblem. */
 export const AgriculturalExportIcon = (p: P) => (
   <svg {...base} {...p}>
-    <defs>
-      <linearGradient id="meb-apeda-crate" x1="8" y1="24" x2="40" y2="42" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#EFC169" />
-        <stop offset="1" stopColor="#D9A441" />
-      </linearGradient>
-      <linearGradient id="meb-apeda-leaf-left" x1="14" y1="10" x2="24" y2="19" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#4A8A5C" />
-        <stop offset="1" stopColor="#2F5A3C" />
-      </linearGradient>
-      <linearGradient id="meb-apeda-leaf-right" x1="24" y1="7" x2="33" y2="15" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#74B383" />
-        <stop offset="1" stopColor="#3C744C" />
-      </linearGradient>
-    </defs>
-    <path d="M9 26.5h30v13a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3Z" fill="url(#meb-apeda-crate)" stroke="#B98A2E" strokeWidth="1.2" />
-    <rect x="6.5" y="22.5" width="35" height="5.5" rx="2.75" fill="#F5D28F" stroke="#B98A2E" strokeWidth="1.2" />
-    <path d="M17 29v12M24 29v12M31 29v12" stroke="#BC8C2D" strokeWidth="1.2" strokeLinecap="round" opacity=".55" />
-
-    <path d="M24 23c0-5.4 0-9.4 0-14" stroke="#2F5A3C" strokeWidth="2.4" strokeLinecap="round" />
-    <path d="M24 17.6c-5.4 0-8.5-2.4-9.6-6.6 5.4-.6 8.7 1.6 9.6 6.6Z" fill="url(#meb-apeda-leaf-left)" stroke="#1B3D2A" strokeWidth=".8" />
-    <path d="M24 13.8c4.3 0 7.3-2.2 8.4-6-5-.6-8.1 1.4-8.4 6Z" fill="url(#meb-apeda-leaf-right)" stroke="#1B3D2A" strokeWidth=".8" />
+    <circle cx="32" cy="32" r="29" fill="#F2F8EE" stroke="#1E6B3B" strokeWidth="2.2" />
+    <circle cx="32" cy="32" r="24.8" fill="#FFFFFF" stroke="#D19A2E" strokeWidth="1.2" />
+    {/* Stylized wheat / grain & green leaf crest */}
+    <path d="M32 13v22" stroke="#1E6B3B" strokeWidth="2" strokeLinecap="round" />
+    <path d="M32 28c-6.5 0-11-3.4-12.5-9.2 6.6-.7 10.8 2.4 12.5 9.2Z" fill="#2B8449" />
+    <path d="M32 23c6-0.2 10-3.3 11.4-8.5-6-.6-10 2.1-11.4 8.5Z" fill="#4CA364" />
+    <path d="M32 18.5c-4.4 0-7.4-2.2-8.4-6 4.5-.5 7.4 1.5 8.4 6Z" fill="#D9A441" />
+    <path d="M22 33.5c3 1.8 6.4 2.7 10 2.7s7-.9 10-2.7" stroke="#D19A2E" strokeWidth="1.6" strokeLinecap="round" />
+    <rect x="13" y="39" width="38" height="12" rx="6" fill="#1E6B3B" stroke="#FFFFFF" strokeWidth="1.2" />
+    <text
+      x="32"
+      y="47.3"
+      textAnchor="middle"
+      fill="#FFFFFF"
+      fontSize="8"
+      fontWeight="800"
+      fontFamily="Arial, Helvetica, sans-serif"
+      letterSpacing="0.9"
+    >
+      APEDA
+    </text>
   </svg>
 );
 
-/** Phytosanitary / fumigation / Certificate of Origin — leaf inside an official seal. */
+/** Phytosanitary, Fumigation & Certificate of Origin (CoO) — official gold & navy export seal. */
 export const PhytosanitarySealIcon = (p: P) => (
   <svg {...base} {...p}>
-    <defs>
-      <linearGradient id="meb-phyto-seal" x1="10" y1="10" x2="38" y2="40" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#EFC169" />
-        <stop offset="1" stopColor="#C9922F" />
-      </linearGradient>
-      <linearGradient id="meb-phyto-leaf" x1="21" y1="16" x2="31" y2="29" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#5DA36F" />
-        <stop offset="1" stopColor="#22492F" />
-      </linearGradient>
-    </defs>
-    <circle cx="24" cy="24" r="20" fill="#D9A441" opacity=".16" />
-    <circle cx="24" cy="24" r="18" stroke="#D9A441" strokeWidth="1.6" strokeDasharray="1.4 3.2" opacity=".9" />
-    <circle cx="24" cy="24" r="15.4" fill="url(#meb-phyto-seal)" stroke="#B98A2E" strokeWidth="1.2" />
-    <circle cx="24" cy="24" r="12.2" fill="#FFFDF8" stroke="#D9A441" strokeWidth="1.1" />
+    <circle cx="32" cy="32" r="29" fill="#FDF7EA" stroke="#B68222" strokeWidth="2.2" />
+    <circle cx="32" cy="32" r="25" fill="#FFFFFF" stroke="#B68222" strokeWidth="1.1" strokeDasharray="2.2 1.6" />
+    <circle cx="32" cy="27" r="13" fill="#FFF8E8" stroke="#1E4D36" strokeWidth="1.4" />
     <path
-      d="M30.6 16.6c.9 6.6-3.3 11.6-10.2 12.4-.9-6.6 3.3-11.6 10.2-12.4Z"
-      fill="url(#meb-phyto-leaf)"
+      d="M39.5 18.5c1.1 7.8-3.9 13.8-12 14.8-1.1-7.8 3.9-13.8 12-14.8Z"
+      fill="#2A6B46"
       stroke="#1B3D2A"
-      strokeWidth=".8"
+      strokeWidth="0.9"
     />
-    <path d="M21.2 28.2c2.4-3.2 5.2-5.8 8.4-7.6" stroke="#FBF7EF" strokeWidth="1.2" strokeLinecap="round" opacity=".75" />
+    <path d="M28.2 32.2c2.8-3.8 6.2-6.8 10-9" stroke="#FBF7EF" strokeWidth="1.4" strokeLinecap="round" />
+    <rect x="12" y="42" width="40" height="11" rx="5.5" fill="#1B3D2A" stroke="#D9A441" strokeWidth="1.2" />
+    <text
+      x="32"
+      y="49.5"
+      textAnchor="middle"
+      fill="#F7E5B7"
+      fontSize="6"
+      fontWeight="800"
+      fontFamily="Arial, Helvetica, sans-serif"
+      letterSpacing="0.5"
+    >
+      PHYTO · CoO
+    </text>
   </svg>
 );

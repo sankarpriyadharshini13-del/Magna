@@ -5,6 +5,7 @@ export const emptyPack = (): ProductPack => ({
   enabled: true,
   ingredients: "",
   benefits: "",
+  howToUse: "",
   whoCanEat: "",
   whoShouldBeCareful: "",
 });
@@ -20,7 +21,7 @@ export function packPoints(text: string | null | undefined): string[] {
 /** True when the admin has written anything in the block (the on/off switch alone doesn't count). */
 export function packHasContent(pack: ProductPack | null | undefined): boolean {
   if (!pack) return false;
-  return [pack.ingredients, pack.benefits, pack.whoCanEat, pack.whoShouldBeCareful].some((text) => text.trim() !== "");
+  return [pack.ingredients, pack.benefits, pack.howToUse, pack.whoCanEat, pack.whoShouldBeCareful].some((text) => text.trim() !== "");
 }
 
 /**
