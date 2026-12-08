@@ -6,7 +6,7 @@ import { getPageVisibility } from "@/lib/server/pageVisibility";
 import { getPublicProducts } from "@/lib/server/publicProducts";
 import { HttpError, handle } from "@/lib/server/http";
 import { productPages } from "@/lib/channels";
-import { groupProductsByCategory } from "@/lib/productCategories";
+import { groupProductsForBrochure } from "@/lib/productCategories";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -195,7 +195,7 @@ export const GET = handle(async (request) => {
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const [cover] = await pdf.copyPages(template, [0]);
   pdf.addPage(cover);
-  const groups = groupProductsByCategory(exportProducts);
+  const groups = groupProductsForBrochure(exportProducts);
   let productNumber = 1;
   for (const group of groups) {
     for (let start = 0; start < group.products.length; start += PRODUCTS_PER_PAGE) {
