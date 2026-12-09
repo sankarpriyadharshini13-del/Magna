@@ -47,7 +47,7 @@ export interface AdminProduct {
   images: string[];
   /** Ordered photos + video exactly as shown in the product-page slider. */
   media: ProductMedia[];
-  /** Optional product video clip shown in the product-page gallery after the photos. */
+  /** First product video clip for compatibility; use media for all ordered photos and videos. */
   video: string;
   /** Tile colour used when there is no photo. */
   color: string;

@@ -4,6 +4,7 @@ import { EMAIL_TEMPLATE_KEYS, htmlToText } from "@/lib/admin/emailTemplates";
 import { titleCase } from "@/lib/format";
 import { TRACKING_STATUSES } from "@/lib/admin/types";
 import { cleanPackSizes, emptyPack } from "@/lib/pack";
+import { MAX_PRODUCT_PHOTOS, MAX_PRODUCT_VIDEOS } from "@/types";
 import type { ProductChannel, ProductMedia, ProductOfferItem, ProductPage, ProductPack } from "@/types";
 import type {
   AdminProduct,
@@ -431,7 +432,7 @@ export interface ProductInput {
   images: string[];
   /** Ordered photos + video exactly as shown in the product-page slider. */
   media: ProductMedia[];
-  /** Optional product video clip (stored in the admin-assets bucket). */
+  /** First product video clip for compatibility; the ordered media list can contain more. */
   video: string;
   pack: ProductPack;
 }
@@ -455,13 +456,15 @@ function parseMedia(body: Row, images: string[], video: string): ProductMedia[] 
     ];
   }
   if (!Array.isArray(body.media)) throw bad("Product media must be a list.");
-  if (body.media.length > 6) throw bad("A product can have at most 5 photos and 1 video.");
+  if (body.media.length > MAX_PRODUCT_PHOTOS + MAX_PRODUCT_VIDEOS) {
+    throw bad(`A product can have at most ${MAX_PRODUCT_PHOTOS} photos and ${MAX_PRODUCT_VIDEOS} videos.`);
+  }
   const media: ProductMedia[] = [];
   const seen = new Set<string>();
   for (const raw of body.media) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw bad("Each product media item must have a type and a URL.");
     const item = raw as Row;
-    if (item.type !== "image" && item.type !== "video") throw bad("Product media must be photos or a video.");
+    if (item.type !== "image" && item.type !== "video") throw bad("Product media must be photos or videos.");
     if (typeof item.url !== "string" || !isAllowedImage(item.url)) throw bad("One of the media files isn't from this store's uploads.");
     if (seen.has(item.url)) continue;
     seen.add(item.url);
@@ -469,8 +472,8 @@ function parseMedia(body: Row, images: string[], video: string): ProductMedia[] 
   }
   const imageCount = media.filter((item) => item.type === "image").length;
   const videoCount = media.filter((item) => item.type === "video").length;
-  if (imageCount > 5) throw bad("A product can have at most 5 photos.");
-  if (videoCount > 1) throw bad("A product can have one video.");
+  if (imageCount > MAX_PRODUCT_PHOTOS) throw bad(`A product can have at most ${MAX_PRODUCT_PHOTOS} photos.`);
+  if (videoCount > MAX_PRODUCT_VIDEOS) throw bad(`A product can have at most ${MAX_PRODUCT_VIDEOS} videos.`);
   return media;
 }
 
@@ -558,7 +561,9 @@ export function parseProduct(body: Row): ProductInput {
   // `channel` keeps its old meaning for stock and checkout: "export" = never sold online.
   const channel: ProductChannel = pages.includes("ecommerce") ? "ecommerce" : "export";
   const images = body.images ?? [];
-  if (!Array.isArray(images) || images.length > 5) throw bad("A product can have at most 5 photos.");
+  if (!Array.isArray(images) || images.length > MAX_PRODUCT_PHOTOS) {
+    throw bad(`A product can have at most ${MAX_PRODUCT_PHOTOS} photos.`);
+  }
   if (!images.every(isAllowedImage)) throw bad("One of the photos isn't from this store's uploads.");
   const video = str(body.video, "Video", 600);
   if (video && !isAllowedImage(video)) throw bad("The video isn't from this store's uploads.");

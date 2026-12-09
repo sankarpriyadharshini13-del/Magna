@@ -67,7 +67,7 @@ export default function ProductGallery({ product }: { product: Product }) {
     <div
       role="region"
       aria-roledescription="carousel"
-      aria-label="Product photos and video"
+      aria-label="Product photos and videos"
       className="mx-auto w-full max-w-[30rem] lg:max-w-none"
     >
       <div className="group relative aspect-square overflow-hidden rounded-[1.75rem] bg-white shadow-lift ring-1 ring-forest/10 sm:rounded-[2rem]">
@@ -130,7 +130,7 @@ export default function ProductGallery({ product }: { product: Product }) {
                 <button
                   key={`dot-${slide.type}-${slide.src}`}
                   type="button"
-                  aria-label={slide.type === "video" ? "Show product video" : `Show photo ${i + 1}`}
+                  aria-label={slide.type === "video" ? `Show product video ${slides.slice(0, i + 1).filter((item) => item.type === "video").length}` : `Show photo ${i + 1}`}
                   aria-pressed={i === active}
                   onClick={() => setActive(i)}
                   className={`focus-ring h-2 rounded-full transition-all ${i === active ? "w-6 bg-forest" : "w-2 bg-forest/30 hover:bg-forest/55"}`}
@@ -149,13 +149,13 @@ export default function ProductGallery({ product }: { product: Product }) {
       )}
 
       {many && (
-        <ul className="-mx-1 mt-2 flex gap-3 overflow-x-auto px-1 py-1" aria-label="Product photos and video">
+        <ul className="-mx-1 mt-2 flex gap-3 overflow-x-auto px-1 py-1" aria-label="Product photos and videos">
           {slides.map((slide, i) => (
             <li key={`${slide.type}-${slide.src}`} className="shrink-0">
               <button
                 type="button"
                 onClick={() => setActive(i)}
-                aria-label={slide.type === "video" ? "Show product video" : `Show photo ${i + 1}`}
+                aria-label={slide.type === "video" ? `Show product video ${slides.slice(0, i + 1).filter((item) => item.type === "video").length}` : `Show photo ${i + 1}`}
                 aria-pressed={i === active}
                 className={`focus-ring relative block h-16 w-16 overflow-hidden rounded-xl border-2 bg-white transition sm:h-24 sm:w-24 ${i === active ? "border-leaf" : "border-forest/10 opacity-75 hover:opacity-100"}`}
               >

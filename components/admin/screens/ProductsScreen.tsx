@@ -12,13 +12,14 @@ import { cleanPackSizes } from "@/lib/pack";
 import { normalizeProductCategory } from "@/lib/productCategories";
 import { availablePackStock, availableStock } from "@/lib/stock";
 import { formatInr } from "@/lib/format";
+import { MAX_PRODUCT_PHOTOS, MAX_PRODUCT_VIDEOS } from "@/types";
 import type { ProductMedia, ProductOfferItem, ProductPage } from "@/types";
 import { Badge, ConfirmModal, Modal, Toggle, Topbar } from "../ui";
 import ProductPreviewCard from "./ProductPreviewCard";
 
-const MAX_PHOTOS = 5;
 const MAX_PACK_SIZES = 8;
 const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
+const MAX_PARALLEL_MEDIA_UPLOADS = 3;
 const PRODUCT_CATEGORY_PRESETS = [
   "COLD PRESSED OILS",
   "SPICES, SEEDS & PULSES",
@@ -153,7 +154,7 @@ export default function ProductsScreen() {
   const { data, mutate, uploadImage, uploadVideo, toast, lastSync } = useAdminData();
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [videoUploading, setVideoUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState({ done: 0, total: 0 });
   /** null = no panel; "new" = Add new product; otherwise the product being edited. */
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /** Which catalogue landing box is open. */
@@ -182,14 +183,14 @@ export default function ProductsScreen() {
     saving: boolean;
   } | null>(null);
   const [over, setOver] = useState(false);
-  const [videoOver, setVideoOver] = useState(false);
+  const [mediaDraggingIndex, setMediaDraggingIndex] = useState<number | null>(null);
+  const [mediaDragOverIndex, setMediaDragOverIndex] = useState<number | null>(null);
   /** Product id being dragged and the row it is currently hovering over. */
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   /** Optimistic order while the drag-and-drop reorder is being saved. */
   const [orderPreview, setOrderPreview] = useState<string[] | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const videoRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const categoryOptions = Array.from(
     new Set([
@@ -424,6 +425,7 @@ export default function ProductsScreen() {
   };
 
   const countImages = (items: ProductMedia[]) => items.filter((item) => item.type === "image").length;
+  const countVideos = (items: ProductMedia[]) => items.filter((item) => item.type === "video").length;
 
   /** Move a photo/video one place earlier or later — this is the slider order on the product page. */
   const moveMedia = (index: number, direction: -1 | 1) => {
@@ -434,53 +436,94 @@ export default function ProductsScreen() {
     set("media", next);
   };
 
-  const addPhotos = async (files: FileList | File[]) => {
-    const list = Array.from(files);
-    const room = MAX_PHOTOS - countImages(draft.media);
-    if (room <= 0) return toast(`You can add up to ${MAX_PHOTOS} photos.`, "error");
-    const added: string[] = [];
-    setUploading(true);
-    for (const f of list.slice(0, room)) {
-      try {
-        const blob = await compressImage(f);
-        const res = await uploadImage(blob, "product");
-        if (res.ok && res.data) added.push(res.data.url);
-      } catch (e) {
-        toast((e as Error).message, "error");
-      }
-    }
-    setUploading(false);
-    if (list.length > room) toast(`Only ${room} more photo${room === 1 ? "" : "s"} fit — the rest were skipped.`, "error");
-    if (added.length) {
-      setDraft((d) => ({
-        ...d,
-        media: [...d.media, ...added.map((url) => ({ type: "image" as const, url }))],
-      }));
-    }
+  const reorderMedia = (fromIndex: number, toIndex: number) => {
+    if (fromIndex === toIndex || fromIndex < 0 || fromIndex >= draft.media.length || toIndex < 0 || toIndex >= draft.media.length) return;
+    const next = [...draft.media];
+    const [item] = next.splice(fromIndex, 1);
+    if (!item) return;
+    next.splice(toIndex, 0, item);
+    set("media", next);
   };
 
-  /** One product video: uploaded as-is (no compression) so it keeps its quality. */
-  const addVideo = async (files: FileList | File[]) => {
-    const file = Array.from(files)[0];
-    if (!file) return;
-    if (draft.media.some((item) => item.type === "video")) {
-      return toast("A product can have one video. Remove the current clip first.", "error");
-    }
-    if (!file.type.startsWith("video/") && !/\.(mp4|m4v|webm|ogv|ogg|mov)$/i.test(file.name)) {
-      return toast("Choose an MP4, WebM, Ogg or QuickTime video.", "error");
-    }
-    if (file.size > MAX_VIDEO_BYTES) return toast("That video is larger than 25 MB. Please use a shorter clip.", "error");
-    setVideoUploading(true);
-    try {
-      const res = await uploadVideo(file);
-      if (res.ok && res.data) {
-        const url = res.data.url;
-        setDraft((d) => ({ ...d, media: [...d.media, { type: "video", url }] }));
+  const addMediaFiles = async (files: FileList | File[]) => {
+    if (uploading) return toast("Wait for the current media upload to finish.", "error");
+    const photoCount = countImages(draft.media);
+    const videoCount = countVideos(draft.media);
+    let queuedPhotos = 0;
+    let queuedVideos = 0;
+    let skippedPhotos = 0;
+    let skippedVideos = 0;
+    let oversizedVideos = 0;
+    let unsupportedFiles = 0;
+    const queue: Array<{ file: File; type: ProductMedia["type"] }> = [];
+
+    for (const file of Array.from(files)) {
+      const isVideo = file.type.startsWith("video/") || /\.(mp4|m4v|webm|ogv|ogg|mov)$/i.test(file.name);
+      if (file.type.startsWith("image/")) {
+        if (photoCount + queuedPhotos >= MAX_PRODUCT_PHOTOS) skippedPhotos += 1;
+        else {
+          queue.push({ file, type: "image" });
+          queuedPhotos += 1;
+        }
+      } else if (isVideo) {
+        if (file.size > MAX_VIDEO_BYTES) oversizedVideos += 1;
+        else if (videoCount + queuedVideos >= MAX_PRODUCT_VIDEOS) skippedVideos += 1;
+        else {
+          queue.push({ file, type: "video" });
+          queuedVideos += 1;
+        }
+      } else {
+        unsupportedFiles += 1;
       }
-    } catch (e) {
-      toast((e as Error).message, "error");
     }
-    setVideoUploading(false);
+
+    const issues = [
+      skippedPhotos || skippedVideos
+        ? `A product can have up to ${MAX_PRODUCT_PHOTOS} photos and ${MAX_PRODUCT_VIDEOS} videos; extra files were skipped.`
+        : "",
+      oversizedVideos ? `${oversizedVideos} video${oversizedVideos === 1 ? " was" : "s were"} over 25 MB and skipped.` : "",
+      unsupportedFiles ? `${unsupportedFiles} unsupported file${unsupportedFiles === 1 ? " was" : "s were"} skipped.` : "",
+    ].filter(Boolean);
+    if (issues.length) toast(issues.join(" "), "error");
+    if (!queue.length) return;
+
+    const uploaded: Array<ProductMedia | undefined> = new Array(queue.length);
+    let nextIndex = 0;
+    let completed = 0;
+    const uploadNext = async () => {
+      while (nextIndex < queue.length) {
+        const index = nextIndex++;
+        const { file, type } = queue[index];
+        try {
+          const result = type === "image"
+            ? await uploadImage(await compressImage(file), "product")
+            : await uploadVideo(file);
+          if (!result.ok) continue;
+          if (!result.data?.url) {
+            toast(`The upload for ${file.name} did not return a file URL.`, "error");
+            continue;
+          }
+          uploaded[index] = { type, url: result.data.url };
+        } catch (error) {
+          toast(error instanceof Error ? error.message : `The upload for ${file.name} failed.`, "error");
+        } finally {
+          completed += 1;
+          setUploadProgress({ done: completed, total: queue.length });
+        }
+      }
+    };
+
+    setUploadProgress({ done: 0, total: queue.length });
+    setUploading(true);
+    try {
+      const workers = Math.min(MAX_PARALLEL_MEDIA_UPLOADS, queue.length);
+      await Promise.all(Array.from({ length: workers }, () => uploadNext()));
+    } finally {
+      setUploading(false);
+    }
+
+    const added = uploaded.filter((item): item is ProductMedia => item !== undefined);
+    if (added.length) setDraft((current) => ({ ...current, media: [...current.media, ...added] }));
   };
 
   /** Product fields the API expects, built from a stored product (used by the quick visibility toggle). */
@@ -557,7 +600,7 @@ export default function ProductsScreen() {
   };
 
   const save = async () => {
-    if (busy || uploading || videoUploading) return;
+    if (busy || uploading) return;
     const errs: typeof errors = {};
     if (!draft.name.trim()) errs.name = "Product name is required.";
     if (!draft.pages.length) errs.pages = "Choose at least one page for this product.";
@@ -714,8 +757,6 @@ export default function ProductsScreen() {
   /** Catalogue cards always use the first photo, wherever it sits in the slider order. */
   const firstImage = draft.media.find((item) => item.type === "image")?.url ?? "";
   const firstImageIndex = draft.media.findIndex((item) => item.type === "image");
-  const videoItem = draft.media.find((item) => item.type === "video") ?? null;
-  const videoIndex = draft.media.findIndex((item) => item.type === "video");
 
   const sizesLabel = (p: AdminProduct) => p.packSizes.filter(Boolean).join(" · ") || p.packSize || "No pack size";
 
@@ -1124,17 +1165,27 @@ export default function ProductsScreen() {
               className={`p-drop${over ? " over" : ""}`}
               role="button"
               tabIndex={0}
-              onClick={() => fileRef.current?.click()}
-              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && fileRef.current?.click()}
+              aria-disabled={uploading}
+              onClick={() => !uploading && fileRef.current?.click()}
+              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && !uploading && fileRef.current?.click()}
               onDragOver={(e) => { e.preventDefault(); setOver(true); }}
               onDragLeave={() => setOver(false)}
-              onDrop={(e) => { e.preventDefault(); setOver(false); addPhotos(e.dataTransfer.files); }}
+              onDrop={(e) => { e.preventDefault(); setOver(false); addMediaFiles(e.dataTransfer.files); }}
             >
               <div>
-                <b>{isOffer ? "Upload offer photos" : "Upload photos"}</b>
-                Up to {MAX_PHOTOS} · {countImages(draft.media)} added · first photo is used in the catalogue
+                <b>{uploading ? `Uploading media ${uploadProgress.done}/${uploadProgress.total}…` : "Upload photos & videos"}</b>
+                Up to {MAX_PRODUCT_PHOTOS} photos and {MAX_PRODUCT_VIDEOS} videos · {countImages(draft.media)} photos, {countVideos(draft.media)} videos added
+                <span className="p-drop-help">Drag files here or click to browse. Videos: up to 25 MB each. First photo is used in the catalogue.</span>
               </div>
-              <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { if (e.target.files) addPhotos(e.target.files); e.target.value = ""; }} />
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*,video/mp4,video/webm,video/ogg,video/quicktime,video/*"
+                multiple
+                hidden
+                disabled={uploading}
+                onChange={(e) => { if (e.target.files) addMediaFiles(e.target.files); e.target.value = ""; }}
+              />
             </div>
           </div>
 
@@ -1142,91 +1193,89 @@ export default function ProductsScreen() {
             <div className="p-media" aria-label="Product media order">
               <div className="p-media-h">
                 <b>Media order</b>
-                <span>This exact order is used by the slider on the product description page.</span>
+                <span>Drag to arrange, or use the arrow buttons. The first photo is used in the catalogue; this order appears on the product page.</span>
               </div>
               <div className="p-media-grid">
-                {draft.media.map((item, i) => (
-                  <div className={`p-media-item${i === firstImageIndex ? " first" : ""}`} key={`${item.type}-${item.url}`}>
-                    <span className="p-media-n">{i + 1}</span>
-                    {item.type === "image" ? (
-                      <img src={item.url} alt={`Photo ${i + 1}`} />
-                    ) : (
-                      <video src={item.url} poster={firstImage || undefined} muted playsInline preload="metadata" />
-                    )}
-                    <span className="p-media-type">
-                      {item.type === "video" ? "Video" : i === firstImageIndex ? "Catalogue photo" : "Photo"}
-                    </span>
-                    <div className="p-media-actions">
-                      <button
-                        type="button"
-                        aria-label={`Move ${item.type === "video" ? "video" : `photo ${i + 1}`} earlier`}
-                        title="Move earlier"
-                        disabled={i === 0}
-                        onClick={() => moveMedia(i, -1)}
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Move ${item.type === "video" ? "video" : `photo ${i + 1}`} later`}
-                        title="Move later"
-                        disabled={i === draft.media.length - 1}
-                        onClick={() => moveMedia(i, 1)}
-                      >
-                        ↓
-                      </button>
-                      <button
-                        type="button"
-                        className="remove"
-                        aria-label={`Remove ${item.type === "video" ? "video" : `photo ${i + 1}`}`}
-                        title="Remove"
-                        onClick={() => set("media", draft.media.filter((_, j) => j !== i))}
-                      >
-                        ×
-                      </button>
+                {draft.media.map((item, i) => {
+                  const videoNumber = item.type === "video"
+                    ? draft.media.slice(0, i + 1).filter((media) => media.type === "video").length
+                    : 0;
+                  const isDragging = mediaDraggingIndex === i;
+                  const isDragTarget = mediaDragOverIndex === i && mediaDraggingIndex !== i;
+                  return (
+                    <div
+                      className={`p-media-item${i === firstImageIndex ? " first" : ""}${isDragging ? " dragging" : ""}${isDragTarget ? " drag-over" : ""}`}
+                      key={`${item.type}-${item.url}`}
+                      draggable={!uploading}
+                      onDragStart={(e) => {
+                        setMediaDraggingIndex(i);
+                        e.dataTransfer.effectAllowed = "move";
+                        e.dataTransfer.setData("text/plain", String(i));
+                      }}
+                      onDragOver={(e) => {
+                        if (mediaDraggingIndex === null) return;
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = "move";
+                        setMediaDragOverIndex(i);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        const rawIndex = e.dataTransfer.getData("text/plain");
+                        const fromIndex = mediaDraggingIndex ?? (rawIndex ? Number(rawIndex) : -1);
+                        if (Number.isInteger(fromIndex)) reorderMedia(fromIndex, i);
+                        setMediaDraggingIndex(null);
+                        setMediaDragOverIndex(null);
+                      }}
+                      onDragEnd={() => {
+                        setMediaDraggingIndex(null);
+                        setMediaDragOverIndex(null);
+                      }}
+                    >
+                      <span className="p-media-n">{i + 1}</span>
+                      <span className="p-media-drag" aria-hidden="true">Drag</span>
+                      {item.type === "image" ? (
+                        <img src={item.url} alt={`Photo ${i + 1}`} />
+                      ) : (
+                        <video src={item.url} poster={firstImage || undefined} muted playsInline preload="metadata" />
+                      )}
+                      <span className="p-media-type">
+                        {item.type === "video" ? `Video ${videoNumber}` : i === firstImageIndex ? "Catalogue photo" : "Photo"}
+                      </span>
+                      <div className="p-media-actions">
+                        <button
+                          type="button"
+                          aria-label={`Move ${item.type === "video" ? `video ${videoNumber}` : `photo ${i + 1}`} earlier`}
+                          title="Move earlier"
+                          disabled={i === 0}
+                          onClick={() => moveMedia(i, -1)}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Move ${item.type === "video" ? `video ${videoNumber}` : `photo ${i + 1}`} later`}
+                          title="Move later"
+                          disabled={i === draft.media.length - 1}
+                          onClick={() => moveMedia(i, 1)}
+                        >
+                          ↓
+                        </button>
+                        <button
+                          type="button"
+                          className="remove"
+                          aria-label={`Remove ${item.type === "video" ? `video ${videoNumber}` : `photo ${i + 1}`}`}
+                          title="Remove"
+                          onClick={() => set("media", draft.media.filter((_, j) => j !== i))}
+                        >
+                          ×
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
-
-          <div className="adm-fg">
-            <span className="adm-fl">{isOffer ? "Offer video" : "Product video"} <span className="p-pack-hint">optional · 1 clip</span></span>
-            {videoItem ? (
-              <p className="adm-muted" style={{ margin: 0, fontSize: 12 }}>
-                Video added at position {videoIndex + 1}. Use the arrows in <b>Media order</b> to move it before or
-                after any photo.
-              </p>
-            ) : (
-              <div
-                className={`p-drop${videoOver ? " over" : ""}`}
-                role="button"
-                tabIndex={0}
-                style={{ minHeight: 72 }}
-                onClick={() => videoRef.current?.click()}
-                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && videoRef.current?.click()}
-                onDragOver={(e) => { e.preventDefault(); setVideoOver(true); }}
-                onDragLeave={() => setVideoOver(false)}
-                onDrop={(e) => { e.preventDefault(); setVideoOver(false); addVideo(e.dataTransfer.files); }}
-              >
-                <div>
-                  <b>{videoUploading ? "Uploading video…" : "Upload video"}</b>
-                  MP4, WebM, Ogg or QuickTime · up to 25 MB
-                </div>
-                <input
-                  ref={videoRef}
-                  type="file"
-                  accept="video/mp4,video/webm,video/ogg,video/quicktime,video/*"
-                  hidden
-                  onChange={(e) => { if (e.target.files) addVideo(e.target.files); e.target.value = ""; }}
-                />
-              </div>
-            )}
-            <p className="adm-muted" style={{ margin: "6px 0 0", fontSize: 12 }}>
-              The video is placed after your photos by default. Move it anywhere with the arrows above.
-            </p>
-          </div>
 
           <div className="adm-fg">
             <label className="adm-fl" htmlFor="pf-name">{isOffer ? "Offer name" : "Product name"}</label>
@@ -1704,7 +1753,7 @@ export default function ProductsScreen() {
           </div>
 
           <div className="p-btns" style={{ marginTop: "auto" }}>
-            <button className="adm-btn pri lg" onClick={save} disabled={busy || uploading || videoUploading}>{busy ? "Saving…" : isNew ? isOffer ? "Create offer" : "Add product" : "Save changes"}</button>
+            <button className="adm-btn pri lg" onClick={save} disabled={busy || uploading}>{busy ? "Saving…" : isNew ? isOffer ? "Create offer" : "Add product" : "Save changes"}</button>
             <button className="adm-btn lg" onClick={() => setModal("preview")} disabled={!draft.name.trim()}>Preview</button>
             {isNew ? (
               <button className="adm-btn lg sp" disabled={busy} onClick={closePanel}>Cancel</button>

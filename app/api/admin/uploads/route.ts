@@ -37,7 +37,7 @@ function detectVideo(buf: Buffer): { ext: string; type: string } | null {
   return null;
 }
 
-/** Product photos, one product video clip, and the invoice logo (kind=branding) share the admin-assets bucket. */
+/** Product photos, video clips, and the invoice logo (kind=branding) share the admin-assets bucket. */
 export const POST = handle(async (req) => {
   const { client } = await requireAdmin(req);
   let form: FormData;

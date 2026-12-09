@@ -38,7 +38,7 @@ export default function ProductCard({
   const off = percentOff(selectedPrice.price, selectedPrice.originalPrice);
 
   return (
-    <article className="group relative flex h-full flex-col rounded-[1.5rem] bg-white p-2.5 shadow-soft ring-1 ring-forest/[0.06] transition-all duration-300 hover:-translate-y-1 hover:shadow-lift focus-within:shadow-lift">
+    <article className="group relative flex h-full flex-col rounded-[1.5rem] bg-white px-2.5 py-1.5 shadow-soft ring-1 ring-forest/[0.06] transition-all duration-300 hover:-translate-y-1 hover:shadow-lift focus-within:shadow-lift">
       <Link href={href} className="focus-ring relative block aspect-square overflow-hidden rounded-[1.1rem] bg-sand" aria-label={`View ${product.name}`}>
         <ProductImage product={product} sizes="(min-width:1280px) 22vw, (min-width:1024px) 30vw, (min-width:640px) 45vw, 80vw" priority={priority} />
         <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
@@ -60,11 +60,11 @@ export default function ProductCard({
         </span>
       </Link>
 
-      <div className="flex flex-1 flex-col px-2.5 pb-2 pt-4">
+      <div className="flex flex-1 flex-col px-2.5 pb-1 pt-2">
         <h3 className="font-display text-xl leading-tight text-forest">
           <Link href={href} className="focus-ring rounded transition-colors hover:text-leaf">{product.name}</Link>
         </h3>
-        <p className="mt-2 line-clamp-2 flex-1 text-sm leading-relaxed text-ink/60">{product.description}</p>
+        <p className="mt-0 line-clamp-2 flex-1 text-sm leading-relaxed text-ink/60">{product.description}</p>
 
         {/* Circular pack size selector */}
         {sizes.length > 0 && (
@@ -90,11 +90,11 @@ export default function ProductCard({
 
         <Link
           href={href}
-          className="focus-ring mt-3 inline-flex items-center gap-1 self-start rounded text-sm font-semibold text-forest underline-offset-4 hover:text-leaf hover:underline"
+          className="focus-ring mt-2 inline-flex items-center gap-1 self-start rounded text-sm font-semibold text-forest underline-offset-4 hover:text-leaf hover:underline"
         >
           View details<span className="sr-only"> for {product.name}</span> <ArrowIcon width={14} height={14} />
         </Link>
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-forest/[0.07] pt-4">
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-forest/[0.07] pt-2">
           <div className="min-w-0">
             {isExport && selectedPrice.price == null ? (
               <span className="text-sm italic text-ink/55">Price on request</span>

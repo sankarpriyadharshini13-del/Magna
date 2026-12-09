@@ -1,6 +1,9 @@
+export const MAX_PRODUCT_PHOTOS = 5;
+export const MAX_PRODUCT_VIDEOS = 5;
+
 /**
- * One photo or the product video inside the ordered product gallery.
- * Photos and the video can be arranged in any order from Admin → Products & Stock.
+ * One photo or video inside the ordered product gallery.
+ * Media can be arranged in any order from Admin → Products & Stock.
  */
 export interface ProductMedia {
   type: "image" | "video";
@@ -84,7 +87,7 @@ export interface Product {
   images?: string[];
   /** Ordered photos + video exactly as shown in the product-page slider. */
   media?: ProductMedia[];
-  /** Optional product video clip shown in the product-page gallery after the photos. */
+  /** First product video clip, retained for compatibility with older consumers; use media for the full ordered list. */
   video?: string | null;
   imageAlt: string;
   featured: boolean;

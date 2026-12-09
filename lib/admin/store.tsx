@@ -51,7 +51,7 @@ interface AdminContextValue {
     success?: string | ((data: T) => string),
   ) => Promise<ApiResult<T>>;
   uploadImage: (file: Blob, kind: "product" | "branding") => Promise<ApiResult<{ url: string }>>;
-  /** Uploads one product video clip directly to Supabase Storage (MP4 / WebM / Ogg / QuickTime, up to 25 MB). */
+  /** Uploads a product video clip directly to Supabase Storage (MP4 / WebM / Ogg / QuickTime, up to 25 MB). */
   uploadVideo: (file: File) => Promise<ApiResult<{ url: string }>>;
   retry: () => void;
 }
