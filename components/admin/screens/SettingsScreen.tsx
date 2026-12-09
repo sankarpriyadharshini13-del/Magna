@@ -200,10 +200,6 @@ export default function SettingsScreen() {
           </div>
         </section>
 
-        <EmailSettingsCard draft={draft} upd={upd} onClearSecret={clearSecret} />
-
-        <EmailLogCard />
-
         <section className="adm-card">
           <div className="adm-card-h"><h2>Invoice &amp; branding</h2></div>
           <div className="s-logo">
@@ -282,6 +278,10 @@ export default function SettingsScreen() {
               : "Admin access is limited to the owner and the people they invite."}
           </div>
         </section>
+
+        <EmailSettingsCard draft={draft} upd={upd} onClearSecret={clearSecret} />
+
+        <EmailLogCard />
       </div>
 
       {invite && (

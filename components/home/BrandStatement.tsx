@@ -70,7 +70,7 @@ export default function BrandStatement() {
               <article
                 className="group flex h-full min-h-24 flex-col justify-center rounded-[1.5rem] border border-forest/[0.07] bg-white p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-clay hover:shadow-lift active:border-clay"
               >
-                <h3 className="type-card-title text-forest transition-colors duration-300 group-hover:text-leaf group-active:text-leaf">{title}</h3>
+                <h3 className="type-card-title text-forest transition-colors duration-300 group-hover:text-clay group-active:text-clay">{title}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-ink/65 sm:text-[15px]">{body}</p>
               </article>
             </Reveal>

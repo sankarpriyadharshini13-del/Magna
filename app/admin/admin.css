@@ -588,6 +588,11 @@
 .settings-credential-status.ready { color: var(--forest); }
 .settings-credentials-body { padding: 0 0 12px; }
 .email-template { border-top: 1px solid var(--line-soft); margin-top: 14px; padding-top: 12px; }
+.email-template > summary { cursor: pointer; list-style: none; }
+.email-template > summary::-webkit-details-marker { display: none; }
+.email-template > summary:focus-visible { outline: 2px solid var(--clay); outline-offset: 3px; border-radius: 4px; }
+.email-template > summary::after { content: "+"; color: var(--forest); font-size: 18px; font-weight: 600; }
+.email-template[open] > summary::after { content: "-"; }
 .email-template-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .email-template-summary > span:first-child { display: grid; gap: 3px; min-width: 0; }
 .email-template-summary strong { color: var(--ink); font-family: var(--font-serif); font-size: 16px; }

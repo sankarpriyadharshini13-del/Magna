@@ -208,8 +208,8 @@ function TemplateEditor({ draft, onChange }: { draft: Settings; onChange: (patch
   );
 
   return (
-    <div className="email-template">
-      <div className="email-template-summary">
+    <details className="email-template">
+      <summary className="email-template-summary">
         <span>
           <strong>Email templates</strong>
           <span className="adm-muted">Customize messages for orders, accounts and reminders</span>
@@ -218,7 +218,7 @@ function TemplateEditor({ draft, onChange }: { draft: Settings; onChange: (patch
           {changed && <Badge tone="yellow">Edited</Badge>}
           <span className="adm-muted">{EMAIL_TEMPLATE_DEFS.length} templates</span>
         </span>
-      </div>
+      </summary>
 
       <div className="email-template-editor">
         <div className="email-template-controls">
@@ -284,6 +284,6 @@ function TemplateEditor({ draft, onChange }: { draft: Settings; onChange: (patch
           <button type="button" className="adm-btn sm" onClick={reset} disabled={!changed}>Reset to default</button>
         </div>
       </div>
-    </div>
+    </details>
   );
 }
