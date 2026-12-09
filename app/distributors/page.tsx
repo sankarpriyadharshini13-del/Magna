@@ -3,8 +3,7 @@ import Image from "next/image";
 import type { SVGProps } from "react";
 import SiteShell from "@/components/layout/SiteShell";
 import ProductCategorySections from "@/components/product/ProductCategorySections";
-import EnquiryForm from "@/components/enquiry/EnquiryForm";
-import TradeSampleRequestForm from "@/components/enquiry/TradeSampleRequestForm";
+import TradeRequestForms from "@/components/enquiry/TradeRequestForms";
 import Reveal from "@/components/home/Reveal";
 import SectionHeading from "@/components/home/SectionHeading";
 import { ArrowIcon, CheckIcon, GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
@@ -215,23 +214,41 @@ export default async function DistributorsPage() {
 
               {/* Primary enquiry action */}
               <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-                <a
-                  href="#enquire"
-                  className="btn-primary"
-                >
-                  Become a Partner
+                <a href="#enquire" className="btn-primary">
+                  Wholesale Enquiry / Sample
                   <ArrowIcon width={16} height={16} />
                 </a>
-                <a href="#sample-request" className="btn-secondary">
-                  Request a Trade Sample Kit
-                  <ArrowIcon width={16} height={16} />
-                </a>
-                <a href="#catalogue" className="btn-secondary">
-                  Browse Products
+                <a href="/api/catalogue?channel=distributors" target="_blank" rel="noreferrer" className="btn-secondary">
+                  Browse Brochure
                 </a>
               </div>
             </div>
           </Reveal>
+        </div>
+      </section>
+
+      <section id="catalogue" className="bg-cream pb-16 md:pb-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <Reveal>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <SectionHeading
+                title={<>Products to <span className="italic text-leaf">stock &amp; sell</span></>}
+              />
+            </div>
+          </Reveal>
+          {!catalogueOpen ? (
+            <p className="mt-8 rounded-[1.5rem] bg-sand/60 p-8 text-center text-ink/65">
+              Our distributor catalogue is being updated. Please contact us for the current range.
+            </p>
+          ) : range.length === 0 ? (
+            <p className="mt-8 rounded-[1.5rem] bg-sand/60 p-8 text-center text-ink/65">
+              No distributor products are listed right now. Please check back soon.
+            </p>
+          ) : (
+            <>
+              <ProductCategorySections products={range} page="distributors" groupByCategory={false} />
+            </>
+          )}
         </div>
       </section>
 
@@ -365,44 +382,6 @@ export default async function DistributorsPage() {
         </div>
       </section>
 
-      {/* Live product range */}
-      <section id="catalogue" className="bg-cream pb-16 md:pb-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <SectionHeading
-                eyebrow="Product Range Available for Bulk & Wholesale Order"
-                title={<>Products you can <span className="italic text-leaf">stock &amp; sell</span></>}
-                lead="Everything customers buy from our shop is available to our distributor partners — tell us the products, pack sizes and quantities you need, and we'll share wholesale pricing."
-              />
-              <span className="self-start rounded-full bg-forest/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-forest sm:self-end">
-                {range.length} Active SKUs
-              </span>
-            </div>
-          </Reveal>
-          {!catalogueOpen ? (
-            <p className="mt-8 rounded-[1.5rem] bg-sand/60 p-8 text-center text-ink/65">
-              The distributor catalogue is being updated. Send us an enquiry below and our team will share the current
-              range and wholesale prices.
-            </p>
-          ) : range.length === 0 ? (
-            <p className="mt-8 rounded-[1.5rem] bg-sand/60 p-8 text-center text-ink/65">Our range is being updated — check back soon.</p>
-          ) : (
-            <>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <a className="btn-secondary" href="/api/catalogue?channel=distributors" target="_blank" rel="noreferrer">
-                  View Brochure
-                </a>
-                <a className="btn-primary" href="/api/catalogue?channel=distributors&download=1">
-                  Download Brochure
-                </a>
-              </div>
-              <ProductCategorySections products={range} page="distributors" groupByCategory={false} />
-            </>
-          )}
-        </div>
-      </section>
-
       {/* Flexible order quantities: quiet editorial cards (no icons, numbers or rules) */}
       <section className="bg-cream py-16 sm:py-20 md:py-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -471,58 +450,37 @@ export default async function DistributorsPage() {
         </div>
       </section>
 
-      <section id="sample-request" className="bg-sand/40 py-16 sm:py-20 md:py-24">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <SectionHeading
-              align="center"
-              eyebrow="Evaluate the range"
-              title={<>Request a Trade <span className="italic text-leaf">Sample Kit</span></>}
-              lead="Tell us which SKUs you would like to try and where to send them. Our distributor team will follow up by WhatsApp or email."
-            />
-          </Reveal>
-          <div className="mt-10 rounded-[2.25rem] bg-white p-7 text-ink shadow-lift sm:p-10 md:p-12">
-            <TradeSampleRequestForm channel="distributors" products={enquiryProducts} />
-          </div>
-        </div>
-      </section>
-
-      {/* Become a partner: High-End Dark Portal */}
-      <section id="enquire" className="relative overflow-hidden bg-forest py-16 text-cream sm:py-20 md:py-24">
-        {/* Decorative background glow rings */}
+      <section id="enquire" className="relative overflow-hidden bg-sand/40 py-16 sm:py-20 md:py-24">
         <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-honey/15 blur-3xl" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-leaf/25 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-leaf/15 blur-3xl" />
 
-        <div className="relative mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <SectionHeading
-              tone="dark"
               align="center"
-              eyebrow="Become a Partner Today"
-              title={<>Join our growing <span className="italic text-honey">trade network</span></>}
-              lead="Join our growing network of trade partners bringing authentic, natural nourishment to homes across India. Send us your business details, location, and product requirements — our B2B sales team will send you our wholesale catalogue and price list within 24 hours."
+              eyebrow="Wholesale enquiries"
+              title={<>Become a partner or <span className="italic text-leaf">request a sample</span></>}
+              lead="Choose the request that suits you. Our team will help with wholesale details or a sample kit."
             />
           </Reveal>
 
-          {/* Quick Contact Chips */}
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm">
-            <div className="inline-flex items-center gap-2 rounded-full border border-cream/15 bg-cream/[0.06] px-4 py-2 backdrop-blur-sm">
-              <MailIcon width={16} height={16} className="text-honey" />
+          <Reveal>
+            <TradeRequestForms channel="distributors" products={enquiryProducts} />
+          </Reveal>
+
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-3 text-xs text-ink/70 sm:text-sm">
+            <div className="inline-flex items-center gap-2 rounded-full border border-forest/10 bg-white/70 px-4 py-2">
+              <MailIcon width={16} height={16} className="text-leaf" />
               <span>bulk@magnaecobites.com</span>
             </div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-cream/15 bg-cream/[0.06] px-4 py-2 backdrop-blur-sm">
-              <GlobeIcon width={16} height={16} className="text-honey" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-forest/10 bg-white/70 px-4 py-2">
+              <GlobeIcon width={16} height={16} className="text-leaf" />
               <span>www.magnaecobites.com</span>
             </div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-cream/15 bg-cream/[0.06] px-4 py-2 backdrop-blur-sm">
-              <PinIcon width={16} height={16} className="text-honey" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-forest/10 bg-white/70 px-4 py-2">
+              <PinIcon width={16} height={16} className="text-leaf" />
               <span>Kolathur, Chennai, Tamil Nadu, India</span>
             </div>
-          </div>
-
-          {/* Form Card Container */}
-          <div className="mt-10 rounded-[2.25rem] bg-white p-7 text-ink shadow-lift sm:p-10 md:p-12">
-            <EnquiryForm type="distributor" products={enquiryProducts} />
           </div>
         </div>
       </section>

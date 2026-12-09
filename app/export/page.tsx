@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import type { ReactElement, SVGProps } from "react";
 import SiteShell from "@/components/layout/SiteShell";
 import ProductCategorySections from "@/components/product/ProductCategorySections";
-import EnquiryForm from "@/components/enquiry/EnquiryForm";
-import TradeSampleRequestForm from "@/components/enquiry/TradeSampleRequestForm";
+import TradeRequestForms from "@/components/enquiry/TradeRequestForms";
 import Reveal from "@/components/home/Reveal";
 import SectionHeading from "@/components/home/SectionHeading";
 import { FssaiMark, MsmeMark } from "@/components/ui/CertificationMarks";
@@ -144,14 +143,10 @@ export default async function ExportPage() {
 
               <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
                 <a href="#enquire" className="btn-primary">
-                  Request an Export Quote
+                  Request a Quote / Sample
                   <ArrowIcon width={16} height={16} />
                 </a>
-                <a href="#sample-request" className="btn-secondary">
-                  Request a Trade Sample Kit
-                  <ArrowIcon width={16} height={16} />
-                </a>
-                <a href="#catalogue" className="btn-secondary">
+                <a href="/api/catalogue" target="_blank" rel="noreferrer" className="btn-secondary">
                   Browse Brochures
                 </a>
               </div>
@@ -160,37 +155,25 @@ export default async function ExportPage() {
         </div>
       </section>
 
-      {/* Live export catalogue */}
       <section id="catalogue" className="bg-cream pb-16 md:pb-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <SectionHeading
-                eyebrow="Live export catalogue"
                 title={<>Products ready to <span className="italic text-leaf">ship</span></>}
-                lead="Every item below is available for export enquiries. Tell us the pack size, quantity and destination — we'll quote from there."
               />
-              <span className="self-start rounded-full bg-forest/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-forest sm:self-end">
-                {exportItems.length} Export SKUs
-              </span>
             </div>
           </Reveal>
           {!catalogueOpen ? (
             <p className="mt-8 rounded-[1.5rem] bg-sand/60 p-8 text-center text-ink/65">
-              Our export catalogue is being updated — send an enquiry below and we&apos;ll share the current range.
+              Our export catalogue is being updated. Please contact us for the current range.
             </p>
           ) : exportItems.length === 0 ? (
-            <p className="mt-8 rounded-[1.5rem] bg-sand/60 p-8 text-center text-ink/65">Our export catalogue is being updated — send an enquiry and we&apos;ll share the current range.</p>
+            <p className="mt-8 rounded-[1.5rem] bg-sand/60 p-8 text-center text-ink/65">
+              No export products are listed right now. Please check back soon.
+            </p>
           ) : (
             <>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <a className="btn-secondary" href="/api/catalogue" target="_blank" rel="noreferrer">
-                  View Brochure
-                </a>
-                <a className="btn-primary" href="/api/catalogue?download=1">
-                  Download Brochure
-                </a>
-              </div>
               <ProductCategorySections products={exportItems} page="export" groupByCategory={false} />
             </>
           )}
@@ -352,57 +335,37 @@ export default async function ExportPage() {
         </div>
       </section>
 
-      <section id="sample-request" className="bg-sand/40 py-16 sm:py-20 md:py-24">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <SectionHeading
-              align="center"
-              eyebrow="Evaluate the range"
-              title={<>Request a Trade <span className="italic text-leaf">Sample Kit</span></>}
-              lead="Tell us which SKUs you would like to try and where to send them. Our export team will follow up by WhatsApp or email."
-            />
-          </Reveal>
-          <div className="mt-10 rounded-[2.25rem] bg-white p-7 text-ink shadow-lift sm:p-10 md:p-12">
-            <TradeSampleRequestForm channel="export" products={enquiryProducts} />
-          </div>
-        </div>
-      </section>
-
-      {/* Request a quote: High-End Dark Portal */}
-      <section id="enquire" className="relative overflow-hidden bg-forest py-16 text-cream sm:py-20 md:py-24">
+      <section id="enquire" className="relative overflow-hidden bg-sand/40 py-16 sm:py-20 md:py-24">
         <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-honey/15 blur-3xl" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-leaf/25 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-leaf/15 blur-3xl" />
 
-        <div className="relative mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <SectionHeading
-              tone="dark"
               align="center"
               eyebrow="Export enquiry"
-              title={<>Request an Export Quote or <span className="italic text-honey">Product Sample</span></>}
-              lead="Partner with a reliable Indian exporter committed to long-term business relationships and uncompromised quality. Share your required product specifications, packaging preferences, and destination port — our export team will respond within 24 hours with competitive FOB/CIF quotations."
+              title={<>Request a <span className="italic text-leaf">Quote or Sample</span></>}
+              lead="Choose the request that suits you. Our export team will follow up with product, packaging, and shipping details."
             />
           </Reveal>
 
-          {/* Quick Contact Chips */}
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm">
-            <div className="inline-flex items-center gap-2 rounded-full border border-cream/15 bg-cream/[0.06] px-4 py-2 backdrop-blur-sm">
-              <MailIcon width={16} height={16} className="text-honey" />
+          <Reveal>
+            <TradeRequestForms channel="export" products={enquiryProducts} />
+          </Reveal>
+
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-3 text-xs text-ink/70 sm:text-sm">
+            <div className="inline-flex items-center gap-2 rounded-full border border-forest/10 bg-white/70 px-4 py-2">
+              <MailIcon width={16} height={16} className="text-leaf" />
               <span>hello@magnaecobites.com</span>
             </div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-cream/15 bg-cream/[0.06] px-4 py-2 backdrop-blur-sm">
-              <GlobeIcon width={16} height={16} className="text-honey" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-forest/10 bg-white/70 px-4 py-2">
+              <GlobeIcon width={16} height={16} className="text-leaf" />
               <span>www.magnaecobites.com</span>
             </div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-cream/15 bg-cream/[0.06] px-4 py-2 backdrop-blur-sm">
-              <PinIcon width={16} height={16} className="text-honey" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-forest/10 bg-white/70 px-4 py-2">
+              <PinIcon width={16} height={16} className="text-leaf" />
               <span>Kolathur, Chennai, Tamil Nadu, India</span>
             </div>
-          </div>
-
-          {/* Form Card Container */}
-          <div className="mt-10 rounded-[2.25rem] bg-white p-7 text-ink shadow-lift sm:p-10 md:p-12">
-            <EnquiryForm type="export" products={enquiryProducts} />
           </div>
         </div>
       </section>
