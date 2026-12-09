@@ -33,7 +33,7 @@ export const POST = handle<{ params: { number: string } }>(async (req, { params 
     phone: order.shipPhone,
     products: itemsPlain(order),
     message: order.note ?? "",
-    reply: message || "Thank you for your enquiry — we can supply the products above. Reply to this email to confirm quantities and we'll send a proforma invoice.",
+    reply: message || "Thank you for your enquiry. We can supply the products above. Reply to this email to confirm quantities and we'll send a proforma invoice.",
   });
 
   const result = await sendTemplate(settings, {

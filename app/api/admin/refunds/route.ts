@@ -49,7 +49,7 @@ export const POST = handle(async (req) => {
   if (res.error) throw dbError(res.error);
   const o = res.data as unknown as RefundOrder | null;
   if (!o) throw new HttpError(404, "That order no longer exists.");
-  if (o.payment_status === "pending") throw new HttpError(409, "This payment is still pending — there is nothing to refund yet.");
+  if (o.payment_status === "pending") throw new HttpError(409, "This payment is still pending. There is nothing to refund yet.");
 
   // The same maths as the Admin Panel invoice: items + shipping + delivery charge − discount.
   const total = Math.max(

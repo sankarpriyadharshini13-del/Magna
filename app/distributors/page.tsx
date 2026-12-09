@@ -77,7 +77,7 @@ const whyPartner = [
     Icon: RepeatIcon,
     title: "Encouraging repeat purchases and brand loyalty",
     bullets: [
-      "South Indian pantry staples — especially stone-ground podis, pure country sugar, and cold-pressed oils — are everyday essentials that customers regularly repurchase for their authentic, homemade flavour.",
+      "South Indian pantry staples, especially stone-ground podis, pure country sugar, and cold-pressed oils, are everyday essentials that customers regularly repurchase for their authentic, homemade flavour.",
     ],
   },
   {
@@ -91,7 +91,7 @@ const whyPartner = [
     Icon: DeliveryIcon,
     title: "Pan-India Logistics & Supply Chain Security",
     bullets: [
-      "Wherever your business is located — in a metro city or a Tier 1, 2, or 3 hub — our logistics partners deliver across South, North, East, West, and Central India.",
+      "Wherever your business is located, whether in a metro city or a Tier 1, 2, or 3 hub, our logistics partners deliver across South, North, East, West, and Central India.",
     ],
   },
 ];
@@ -150,7 +150,7 @@ const flexibleOrder = [
   {
     tag: "Start small",
     title: "Low Minimum Order Quantities (MOQ)",
-    body: "Begin with a trial batch sized to your region and grow the order as demand builds — there is no need to commit to a full truckload on day one.",
+    body: "Begin with a trial batch sized to your region and grow the order as demand builds. There is no need to commit to a full truckload on day one.",
   },
   {
     tag: "Evaluate first",
@@ -204,7 +204,7 @@ export default async function DistributorsPage() {
                 Partner With Magna Eco Bites
               </span>
 
-              <h1 className="mt-6 font-display text-3xl font-medium tracking-tight text-forest sm:text-5xl md:text-6xl lg:text-[4rem] lg:leading-[1.1]">
+              <h1 className="type-page-title mt-6 text-forest">
                 Pan-India <span className="italic text-leaf">distribution &amp; bulk supply</span>
               </h1>
 
@@ -272,7 +272,7 @@ export default async function DistributorsPage() {
                       <w.Icon width={28} height={28} />
                     </span>
                     <div className="min-w-0">
-                      <h3 className="mt-1 font-display text-lg font-semibold leading-snug text-forest sm:text-xl">{w.title}</h3>
+                      <h3 className="type-card-title mt-1 text-forest">{w.title}</h3>
                     </div>
                   </div>
 
@@ -313,7 +313,7 @@ export default async function DistributorsPage() {
                     </span>
                   </div>
                   
-                  <h3 className="mt-5 font-display text-xl font-bold text-forest sm:text-2xl">{s.title}</h3>
+                  <h3 className="type-card-title mt-5 text-forest">{s.title}</h3>
                   <p className="mt-3 text-sm leading-relaxed text-ink/70 sm:text-[15px]">{s.body}</p>
                   
                   {s.bullets.length > 0 && (
@@ -344,7 +344,7 @@ export default async function DistributorsPage() {
                 <span aria-hidden="true" className="h-2 w-2 rounded-full bg-leaf" />
                 Private Labelling
               </p>
-              <h2 className="mt-5 font-display text-[2rem] leading-[1.1] tracking-tight text-forest sm:text-4xl md:text-5xl">
+              <h2 className="type-section-title mt-5 text-forest">
                 Your brand, <span className="italic text-leaf">our authentic recipes</span>
               </h2>
               <p className="mt-4 text-base leading-relaxed text-ink/65 sm:text-lg">
@@ -410,7 +410,7 @@ export default async function DistributorsPage() {
                     <p className={`text-[11px] font-bold uppercase tracking-[0.2em] ${dark ? "text-honey" : "text-leaf"}`}>
                       {tag}
                     </p>
-                    <h3 className={`mt-4 font-display text-2xl font-medium leading-snug ${dark ? "text-cream" : "text-forest"}`}>
+                    <h3 className={`type-card-title mt-4 ${dark ? "text-cream" : "text-forest"}`}>
                       {title}
                     </h3>
                     <p className={`mt-4 text-sm leading-relaxed ${dark ? "text-cream/75" : "text-ink/65"}`}>{body}</p>
@@ -422,7 +422,7 @@ export default async function DistributorsPage() {
 
           <Reveal delay={120}>
             <p className="mx-auto mt-10 max-w-2xl text-center text-sm leading-relaxed text-ink/60">
-              Every partnership begins with a conversation — tell us your target market and we&apos;ll recommend the
+              Every partnership begins with a conversation. Tell us your target market and we&apos;ll recommend the
               right starting quantity for your region.
             </p>
           </Reveal>
@@ -442,7 +442,7 @@ export default async function DistributorsPage() {
           <ol className="mt-10 grid list-none gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {partnershipSteps.map((step) => (
               <li key={step.title} className="rounded-[1.5rem] border border-forest/10 bg-white p-6 shadow-soft">
-                <h3 className="font-display text-lg font-semibold text-forest">{step.title}</h3>
+                <h3 className="type-card-title text-forest">{step.title}</h3>
                 <p className="mt-3 text-sm leading-relaxed text-ink/70">{step.body}</p>
               </li>
             ))}

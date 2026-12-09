@@ -60,7 +60,7 @@ export default function PrivacyPage() {
             blocks: [
               {
                 kind: "paragraph",
-                text: "Any information you voluntarily post in public areas—such as product reviews, public blogs, social media comment threads, or open Q&A forums—is non-confidential and not covered under this Privacy Policy.",
+                text: "Any information you voluntarily post in public areas, such as product reviews, public blogs, social media comment threads, or open Q&A forums, is non-confidential and not covered under this Privacy Policy.",
               },
               {
                 kind: "paragraph",

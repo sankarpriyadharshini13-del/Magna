@@ -73,7 +73,7 @@ export default async function InvoicePage({ params, searchParams }: { params: { 
         />
 
         <p className="mt-4 text-center text-[0.7rem] leading-relaxed text-ink/50 print:hidden">
-          This is a private, signed link — only someone who received it can open this invoice.
+          This is a private, signed link. Only someone who received it can open this invoice.
           <br />
           Questions about this order? Write to {settings.store.email || "us"}.
         </p>

@@ -36,7 +36,7 @@ export default function Dialog({ open, onClose, title, variant = "center", initi
         className={`absolute flex flex-col overflow-hidden bg-cream shadow-lift ${panelClass[variant]}`}
       >
         <div className="flex items-center justify-between gap-4 border-b border-leaf/10 px-6 py-4">
-          <h2 id={titleId} className="font-display text-2xl text-forest">{title}</h2>
+          <h2 id={titleId} className="type-content-title text-forest">{title}</h2>
           <button type="button" onClick={onClose} aria-label={`Close ${title}`} className="icon-btn">
             <CloseIcon />
           </button>

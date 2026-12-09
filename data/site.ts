@@ -16,7 +16,7 @@ export const site = {
 export const differentiators = [
   {
     title: "Sourced & packed in Chennai",
-    body: "Every pack is sourced and packed locally in Chennai — close enough that the founders can trace what goes in.",
+    body: "Every pack is sourced and packed locally in Chennai. The founders can trace what goes in.",
     icon: "pin",
   },
   {

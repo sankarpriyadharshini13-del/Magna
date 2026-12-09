@@ -365,7 +365,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     async (file) => {
       const supabase = getSupabase();
       if (!supabase) {
-        const error = "Video upload isn't set up — Supabase environment variables are missing.";
+        const error = "Video upload isn't set up. Supabase environment variables are missing.";
         toast(error, "error");
         return { ok: false, error };
       }

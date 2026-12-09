@@ -42,7 +42,7 @@ function AccountContent() {
         <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-sand/60 text-forest shadow-sm">
           <UserIcon width={28} height={28} />
         </span>
-        <h2 className="mt-5 font-display text-2xl font-semibold text-forest">Sign In to Your Account</h2>
+        <h2 className="type-content-title mt-5 text-forest">Sign In to Your Account</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           {configured
             ? "Sign in to manage your delivery details, view past orders, and personalize your experience."
@@ -104,7 +104,7 @@ function AccountContent() {
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="font-display text-2xl font-bold text-forest sm:text-3xl">{user.name}</h2>
+                <h2 className="type-content-title text-forest">{user.name}</h2>
                 <span className="rounded-full bg-leaf/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-leaf">
                   Verified Member
                 </span>
@@ -142,7 +142,7 @@ function AccountContent() {
                 <UserIcon width={20} height={20} />
               </span>
               <div>
-                <h3 className="font-display text-xl font-bold text-forest">Personal Information</h3>
+                <h3 className="type-content-title text-forest">Personal Information</h3>
                 <p className="text-xs text-ink/60">Update your account name and contact number</p>
               </div>
             </div>
@@ -234,7 +234,7 @@ function AccountContent() {
                 <PackageIcon width={22} height={22} />
               </span>
               <div>
-                <h4 className="font-display text-lg font-bold text-forest">Order History</h4>
+                <h4 className="type-card-title text-forest">Order History</h4>
                 <p className="text-xs text-ink/60">Live parcels and invoices</p>
               </div>
             </div>
@@ -257,7 +257,7 @@ function AccountContent() {
                 <ShieldIcon width={22} height={22} />
               </span>
               <div>
-                <h4 className="font-display text-lg font-bold text-forest">Security & Password</h4>
+                <h4 className="type-card-title text-forest">Security & Password</h4>
                 <p className="text-xs text-ink/60">Manage login credentials</p>
               </div>
             </div>
@@ -296,7 +296,7 @@ export default function AccountPage() {
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-leaf sm:text-xs">
               Customer Portal
             </p>
-            <h1 className="mt-2 font-display text-3xl font-medium tracking-tight text-forest sm:text-4xl md:text-5xl">
+            <h1 className="type-page-title mt-2 text-forest">
               Manage Your <span className="italic text-leaf">Account</span>
             </h1>
           </div>

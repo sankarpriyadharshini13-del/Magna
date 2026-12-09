@@ -9,7 +9,7 @@
 
 export const story = {
   inspiration:
-    "Magna Eco Bites draws inspiration from traditional South Indian cooking — authentic recipes, quality ingredients and the care that goes into every step.",
+    "Magna Eco Bites draws inspiration from traditional South Indian cooking, with authentic recipes, quality ingredients and care at every step.",
   roots:
     "We are family-run from Chennai, close to where our ingredients come from and to the people we cook for.",
   family:
@@ -112,7 +112,7 @@ export const faqs: Faq[] = [
   {
     q: "How do I use the malt mixes and Moringa Powder?",
     group: "kitchen",
-    a: "Whisk a spoonful or two of ABC Malt, Beetroot Malt or Carrot Malt into hot or cold milk (or water) for an everyday drink, and adjust the amount to taste. Moringa Powder can be stirred into smoothies, juices, soups, dal or rice — start with a small amount and add more as you like.",
+    a: "Whisk a spoonful or two of ABC Malt, Beetroot Malt or Carrot Malt into hot or cold milk (or water) for an everyday drink, and adjust the amount to taste. Moringa Powder can be stirred into smoothies, juices, soups, dal or rice. Start with a small amount and add more as you like.",
   },
   {
     q: "How do I place an order and pay for it?",
@@ -128,7 +128,7 @@ export const faqs: Faq[] = [
   {
     q: "When will my order arrive, and how do I track it?",
     group: "orders",
-    a: "Orders are packed within 1–3 business days, and we do not pack on Sundays or national holidays. After dispatch, please allow 2–3 business days within Tamil Nadu, 3–5 business days for Kerala and Karnataka, and 3–9 business days for the rest of India. Tracking details are sent by email or SMS, and the latest status is always available on your My orders page.",
+    a: "Orders are packed within 1 to 3 business days, and we do not pack on Sundays or national holidays. After dispatch, please allow 2 to 3 business days within Tamil Nadu, 3 to 5 business days for Kerala and Karnataka, and 3 to 9 business days for the rest of India. Tracking details are sent by email or SMS, and the latest status is always available on your My orders page.",
     link: { href: "/shipping", label: "Read the shipping policy" },
   },
   {
@@ -140,7 +140,7 @@ export const faqs: Faq[] = [
   {
     q: "Do you supply cafés, restaurants, stores and distributors?",
     group: "business",
-    a: "Yes. We supply cafés, restaurants, retail stores, caterers and distributors with wholesale quantities and pricing — from a small test batch to regular bulk orders, with pan-India logistics. Tell us what your kitchen or shelf needs, and we will quote from there.",
+    a: "Yes. We supply cafés, restaurants, retail stores, caterers and distributors with wholesale quantities and pricing, from a small test batch to regular bulk orders, with pan-India logistics. Tell us what your kitchen or shelf needs, and we will quote from there.",
     link: { href: "/distributors", label: "Business & wholesale" },
   },
   {

@@ -88,7 +88,7 @@ export default function SettingsScreen() {
         </section>
 
         <section className="adm-card">
-          <div className="adm-card-h"><h2>Payments — Razorpay</h2></div>
+          <div className="adm-card-h"><h2>Payments: Razorpay</h2></div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
             <b style={{ color: "var(--ink)" }}>Mode</b>
             <button type="button" className={`s-pill ${rz.mode === "Live" ? "green" : "gray"}`} onClick={() => upd("razorpay", { mode: rz.mode === "Live" ? "Test" : "Live" })} aria-label={`Razorpay mode: ${rz.mode}. Click to switch.`}>
@@ -100,7 +100,7 @@ export default function SettingsScreen() {
           <ToggleRow label="NetBanking" checked={rz.netbanking} onChange={(v) => upd("razorpay", { netbanking: v })} />
           <ToggleRow label="Cash on delivery" checked={rz.cod} onChange={(v) => upd("razorpay", { cod: v })} />
           <p className="adm-muted" style={{ margin: "-4px 0 10px", fontSize: 12, lineHeight: 1.5 }}>
-            Adds a “Cash on delivery” choice at checkout. Those orders arrive unpaid (Payment pending) — mark
+            Adds a “Cash on delivery” choice at checkout. Those orders arrive unpaid (Payment pending). Mark
             them Paid from Orders once you have the cash.
           </p>
           <div className="settings-payment-live">
@@ -135,7 +135,7 @@ export default function SettingsScreen() {
                   className="adm-in"
                   type="password"
                   autoComplete="off"
-                  placeholder={rz.hasKeySecret ? "Saved — type a new secret to replace it" : "Key secret (kept on the server)"}
+                  placeholder={rz.hasKeySecret ? "Saved. Type a new secret to replace it." : "Key secret (kept on the server)"}
                   value={rz.keySecret}
                   onChange={(e) => upd("razorpay", { keySecret: e.target.value, hasKeySecret: e.target.value ? true : rz.hasKeySecret })}
                 />
@@ -160,7 +160,7 @@ export default function SettingsScreen() {
                   className="adm-in"
                   type="password"
                   autoComplete="off"
-                  placeholder={rz.hasWebhookSecret ? "Saved — type a new secret to replace it" : "From Razorpay → Webhooks"}
+                  placeholder={rz.hasWebhookSecret ? "Saved. Type a new secret to replace it." : "From Razorpay → Webhooks"}
                   value={rz.webhookSecret}
                   onChange={(e) => upd("razorpay", { webhookSecret: e.target.value, hasWebhookSecret: e.target.value ? true : rz.hasWebhookSecret })}
                 />
@@ -196,7 +196,7 @@ export default function SettingsScreen() {
           <ToggleRow label="WhatsApp updates to customer" checked={n.whatsapp} onChange={(v) => upd("notifications", { whatsapp: v })} />
           <div className="adm-note">
             These switches choose which emails go out; the EmailJS card below holds the keys and the
-            wording. Reminders also need their spot in the schedule — see README → Email automation.
+            wording. Reminders also need their spot in the schedule. See README → Email automation.
           </div>
         </section>
 

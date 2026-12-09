@@ -86,7 +86,7 @@ export default function EmailCustomerModal({
       </div>
       {err && <p className="adm-err">{err}</p>}
       <p className="adm-muted" style={{ marginTop: 8, fontSize: 12, lineHeight: 1.5 }}>
-        The wording comes from Admin → Settings → Emails. Send it again any time — manual sends are never
+        The wording comes from Admin → Settings → Emails. Send it again any time. Manual sends are never
         de-duplicated.
       </p>
     </Modal>

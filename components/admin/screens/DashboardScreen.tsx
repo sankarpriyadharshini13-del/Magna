@@ -223,7 +223,7 @@ export default function DashboardScreen() {
         >
           <div className="adm-seg" role="group" aria-label="Custom date type" style={{ marginBottom: 14 }}>
             <button type="button" className={customMode === "single" ? "on" : ""} aria-pressed={customMode === "single"} onClick={() => setCustomMode("single")}>Specific date</button>
-            <button type="button" className={customMode === "range" ? "on" : ""} aria-pressed={customMode === "range"} onClick={() => setCustomMode("range")}>From – To</button>
+            <button type="button" className={customMode === "range" ? "on" : ""} aria-pressed={customMode === "range"} onClick={() => setCustomMode("range")}>Date range</button>
           </div>
           {customMode === "single" ? (
             <div className="adm-date-field">

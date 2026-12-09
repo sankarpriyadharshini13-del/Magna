@@ -67,9 +67,9 @@ type Stage = "form" | "paying" | "dummy" | "verifying" | "done";
 type DummyMethod = "UPI" | "Card" | "NetBanking";
 
 const DUMMY_METHODS: { id: DummyMethod; label: string; hint: string }[] = [
-  { id: "UPI", label: "UPI", hint: "Any UPI app — simulated" },
-  { id: "Card", label: "Credit / debit card", hint: "No card details needed — simulated" },
-  { id: "NetBanking", label: "Netbanking", hint: "Any bank — simulated" },
+  { id: "UPI", label: "UPI", hint: "Any UPI app. Simulated payment." },
+  { id: "Card", label: "Credit / debit card", hint: "No card details needed. Simulated payment." },
+  { id: "NetBanking", label: "Netbanking", hint: "Any bank. Simulated payment." },
 ];
 
 export default function CheckoutDialog() {
@@ -314,8 +314,8 @@ export default function CheckoutDialog() {
         )}
         <p className="mt-2 text-center text-xs text-ink/50">
           {howToPay === "cod"
-            ? "Cash on delivery — pay the delivery partner when your order arrives."
-            : provider === "razorpay" ? "Payments are processed by Razorpay — UPI, cards and netbanking." : "Test mode — payments are simulated and no money is charged."}
+            ? "Cash on delivery. Pay the delivery partner when your order arrives."
+            : provider === "razorpay" ? "Payments are processed by Razorpay, using UPI, cards or netbanking." : "Test mode. Payments are simulated and no money is charged."}
         </p>
       </div>
     );
@@ -329,7 +329,7 @@ export default function CheckoutDialog() {
             <p className="mt-4 font-display text-2xl text-forest">Thank you!</p>
             <p className="mt-1 text-ink/70">Order <b>#{placed.label}</b> is confirmed.</p>
             {placed.cod && (
-              <p className="mt-1 text-sm font-medium text-forest">Keep {formatInr(placed.due ?? 0)} ready in cash — you pay when it arrives.</p>
+              <p className="mt-1 text-sm font-medium text-forest">Keep {formatInr(placed.due ?? 0)} ready in cash. You pay when it arrives.</p>
             )}
             <p className="mt-1 text-sm text-ink/60">A confirmation email is on its way to {placed.email}.</p>
           </div>
@@ -371,11 +371,11 @@ export default function CheckoutDialog() {
         stage === "dummy" || (stage === "verifying" && dummyOrder) ? (
           <div className="space-y-5">
             <p className="rounded-2xl border border-honey/40 bg-honey/15 p-4 text-sm leading-relaxed text-forest-deep">
-              <b>Test payment.</b> This is a simulated payment step — no money is charged. Your order is saved and emailed exactly like a real one.
+              <b>Test payment.</b> This is a simulated payment step, so no money is charged. Your order is saved and emailed exactly like a real one.
             </p>
             <section aria-label="Paying for" className="rounded-2xl bg-sand/50 p-4 text-sm">
               <div className="flex justify-between"><span className="text-ink/65">Amount</span><b className="text-forest">{dummyOrder && formatInr(dummyOrder.amount)}</b></div>
-              <div className="mt-1 flex justify-between gap-3"><span className="text-ink/65">Deliver to</span><span className="text-right text-ink/80">{d.name}, {d.city} – {d.pincode}</span></div>
+              <div className="mt-1 flex justify-between gap-3"><span className="text-ink/65">Deliver to</span><span className="text-right text-ink/80">{d.name}, {d.city}, {d.pincode}</span></div>
             </section>
             <fieldset>
               <legend className="mb-2 text-sm font-semibold text-forest">Choose a payment method</legend>
@@ -415,7 +415,7 @@ export default function CheckoutDialog() {
           <div>
             <label htmlFor="co-email" className="mb-1.5 block text-sm font-semibold text-forest">Email</label>
             <input id="co-email" className="field opacity-75" value={user.email} readOnly aria-describedby="co-email-hint" />
-            <p id="co-email-hint" className="mt-1 text-xs text-ink/50">From your account — your confirmation and delivery emails go here.</p>
+            <p id="co-email-hint" className="mt-1 text-xs text-ink/50">Your confirmation and delivery emails will be sent to your account email address.</p>
           </div>
           <div>
             <label htmlFor="co-phone" className="mb-1.5 block text-sm font-semibold text-forest">Mobile number</label>
@@ -509,7 +509,7 @@ export default function CheckoutDialog() {
                     <input type="radio" name="co-pay" value="online" checked={howToPay === "online"} onChange={() => setHowToPay("online")} className="h-4 w-4 accent-forest" />
                     <span>
                       <span className="block font-semibold text-forest">Pay now</span>
-                      <span className="block text-xs text-ink/55">{provider === "razorpay" ? "UPI, cards and netbanking — processed by Razorpay" : "Test mode — no money is charged"}</span>
+                      <span className="block text-xs text-ink/55">{provider === "razorpay" ? "UPI, cards and netbanking, processed by Razorpay" : "Test mode. No money is charged."}</span>
                     </span>
                   </label>
                 )}

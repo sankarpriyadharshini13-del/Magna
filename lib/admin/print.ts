@@ -117,10 +117,14 @@ export function invoiceNumber(orderNo: string) {
 /** The street part of the address (city, state and PIN are printed on their own line). */
 function streetOf(o: Order) {
   const { city, state, pincode } = o.location;
-  const suffix = [city, state].filter(Boolean).join(", ") + (pincode ? ` – ${pincode}` : "");
-  if (!suffix) return o.address;
-  if (o.address === suffix) return "";
-  return o.address.endsWith(`, ${suffix}`) ? o.address.slice(0, -(suffix.length + 2)) : o.address;
+  const suffix = [city, state, pincode].filter(Boolean).join(", ");
+  const legacySuffix = [city, state].filter(Boolean).join(", ") + (pincode ? ` – ${pincode}` : "");
+  const matchedSuffix = [suffix, legacySuffix].find((candidate) =>
+    candidate && (o.address === candidate || o.address.endsWith(`, ${candidate}`)),
+  );
+  if (!matchedSuffix) return o.address;
+  if (o.address === matchedSuffix) return "";
+  return o.address.slice(0, -(matchedSuffix.length + 2));
 }
 
 const STATUS_TEXT: Record<Order["status"], string> = { New: "Processing", Packed: "Packed", Dispatched: "Dispatched", Delivered: "Delivered", Cancelled: "Cancelled" };

@@ -38,11 +38,11 @@ export default function FeaturedProducts() {
                 <span aria-hidden="true" className="h-px w-6 bg-leaf/60" />
                 Our Shop
               </p>
-              <h2 id="featured-title" className="mt-3 font-display text-[2rem] leading-[1.1] tracking-tight text-forest sm:text-4xl md:text-5xl">
+              <h2 id="featured-title" className="type-section-title mt-3 text-forest">
                 Straight from our kitchen, <span className="italic text-leaf">to yours</span>
               </h2>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-ink/65 sm:text-lg">
-                Ground and packed in our own kitchen in Chennai — pick a favourite, or try the whole range.
+                Ground and packed in our own kitchen in Chennai. Pick a favourite, or try the whole range.
               </p>
             </div>
             <div className="flex min-w-0 flex-col gap-4 lg:col-span-5 lg:items-end">
@@ -73,7 +73,7 @@ export default function FeaturedProducts() {
         </Reveal>
 
         {items.length === 0 ? (
-          <p className="mt-10 rounded-[1.75rem] bg-sand/60 p-10 text-center text-ink/65">Our new batch is being packed — check back very soon.</p>
+          <p className="mt-10 rounded-[1.75rem] bg-sand/60 p-10 text-center text-ink/65">Our new batch is being packed. Check back very soon.</p>
         ) : (
           <div className="mt-10 sm:mt-12">
             <ul
@@ -91,7 +91,7 @@ export default function FeaturedProducts() {
 
         <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-[1.5rem] bg-forest px-6 py-5 text-cream sm:mt-12 sm:flex-row sm:px-8">
           <p className="text-center text-sm text-cream/80 sm:text-left sm:text-base">
-            <span className="font-display text-lg text-cream">{catalogue.length} product{catalogue.length === 1 ? "" : "s"}</span> — sourced, prepared and packed in our own kitchen.
+            <span className="font-display text-lg text-cream">{catalogue.length} product{catalogue.length === 1 ? "" : "s"}</span>, sourced, prepared and packed in our own kitchen.
           </p>
           <Link href="/shop" className="focus-ring group inline-flex shrink-0 items-center gap-2 rounded-full bg-cream px-5 py-2.5 text-sm font-semibold text-forest transition-colors hover:bg-honey">
             View all products <ArrowIcon width={16} height={16} className="transition-transform group-hover:translate-x-0.5" />

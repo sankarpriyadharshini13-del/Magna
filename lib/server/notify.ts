@@ -118,7 +118,7 @@ function describeFailure(status: number, text: string): string {
   }
   if (status === 401 || status === 403) return "EmailJS rejected the credentials. Check the public key, private key and service ID in Admin → Settings.";
   if (status === 429) return "EmailJS rate limit reached (200 emails/month on the free plan). Try again shortly or upgrade the plan.";
-  if (status === 400 && /template/i.test(text)) return "EmailJS couldn't find that template ID — check Admin → Settings.";
+  if (status === 400 && /template/i.test(text)) return "EmailJS couldn't find that template ID. Check Admin → Settings.";
   return text ? `EmailJS error ${status}: ${text}` : `EmailJS error ${status}.`;
 }
 

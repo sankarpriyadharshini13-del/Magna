@@ -77,7 +77,7 @@ export default function SearchDialog() {
         : `No products are listed ${place} yet.`
       : typed
         ? `${total} ${total === 1 ? "product" : "products"} found ${place}`
-        : `All ${total} ${total === 1 ? "product" : "products"} ${place} — type to narrow the list`;
+        : `All ${total} ${total === 1 ? "product" : "products"} ${place}. Type to narrow the list`;
   // Examples come from this page's own products, so a hint always returns something.
   const hints = useMemo(() => searchHints(catalogue), [catalogue]);
   const placeholder =

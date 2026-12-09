@@ -55,7 +55,7 @@ export const POST = handle(async (req) => {
       });
     }
     if (authErr?.message.toLowerCase().includes("email not confirmed")) {
-      throw new HttpError(401, "Please confirm your email first — check your inbox for the link.");
+      throw new HttpError(401, "Please confirm your email first. Check your inbox for the link.");
     }
   }
 

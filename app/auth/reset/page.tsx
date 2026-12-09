@@ -23,7 +23,7 @@ function ResetForm() {
         <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-leaf/10 text-leaf shadow-sm">
           <CheckIcon width={28} height={28} />
         </span>
-        <h2 className="mt-5 font-display text-2xl font-bold text-forest sm:text-3xl">Password Updated!</h2>
+        <h2 className="type-content-title mt-5 text-forest">Password Updated!</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink/70">
           Your account password has been successfully reset. You can now continue shopping and manage your orders.
         </p>
@@ -55,7 +55,7 @@ function ResetForm() {
         <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-leaf/10 text-leaf shadow-sm">
           <LockIcon width={28} height={28} />
         </span>
-        <h2 className="mt-5 font-display text-2xl font-bold text-forest">Link Expired or Invalid</h2>
+        <h2 className="type-content-title mt-5 text-forest">Link Expired or Invalid</h2>
         <p className="mt-2.5 text-sm leading-relaxed text-ink/70">
           This password reset link has expired or has already been used. Please request a fresh reset link from the sign-in window.
         </p>
@@ -92,7 +92,7 @@ function ResetForm() {
           <ShieldIcon width={22} height={22} />
         </span>
         <div>
-          <h2 className="font-display text-xl font-bold text-forest sm:text-2xl">Create New Password</h2>
+          <h2 className="type-content-title text-forest">Create New Password</h2>
           <p className="text-xs text-ink/60">Choose a strong, memorable password</p>
         </div>
       </div>
@@ -146,7 +146,7 @@ export default function ResetPage() {
             <span className="inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-leaf shadow-sm ring-1 ring-leaf/20">
               Account Security
             </span>
-            <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-forest sm:text-4xl">
+            <h1 className="type-page-title mt-4 text-forest">
               Reset Your <span className="italic text-leaf">Password</span>
             </h1>
             <p className="mt-2 text-sm text-ink/70">

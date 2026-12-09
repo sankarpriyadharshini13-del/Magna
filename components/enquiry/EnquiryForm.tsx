@@ -483,7 +483,7 @@ export default function EnquiryForm({ type, products = [] }: { type: EnquiryType
                   className={fieldClass("pincode")}
                 />
                 {lookup === "loading" && <p className={hint}>Looking up your city…</p>}
-                {lookup === "found" && <p className={hint}>City and state filled in — change them if needed.</p>}
+                {lookup === "found" && <p className={hint}>City and state filled in. Change them if needed.</p>}
                 {lookup === "missing" && <p className={hint}>No match found. Please enter the city and state yourself.</p>}
                 <FieldError message={errors.pincode} />
               </div>

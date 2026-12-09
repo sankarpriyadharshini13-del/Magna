@@ -62,7 +62,7 @@ const logistics = [
 
 const trust = [
   "Direct Farm-to-Port Traceability: We procure directly from trusted farmers and FPOs across Tamil Nadu and India, eliminating unnecessary middlemen and ensuring consistent crop quality.",
-  "100% Natural Integrity: Zero synthetic colours, zero chemical preservatives, and zero adulteration — every batch undergoes strict moisture, purity, and grading checks prior to stuffing.",
+  "100% Natural Integrity: Zero synthetic colours, zero chemical preservatives, and zero adulteration. Every batch undergoes strict moisture, purity, and grading checks prior to stuffing.",
   "Strategic Port Connectivity: Located in Chennai, offering rapid access to major international sea ports and air cargo terminals for timely global dispatch.",
   "Dedicated Export Desk: End-to-end documentation support and responsive communication from sample approval to final delivery.",
 ];
@@ -130,15 +130,15 @@ export default async function ExportPage() {
                 Global Exports
               </span>
 
-              <h1 className="mt-6 font-display text-3xl font-medium tracking-tight text-forest sm:text-5xl md:text-6xl lg:text-[4rem] lg:leading-[1.1]">
+              <h1 className="type-page-title mt-6 text-forest">
                 Delivering India&apos;s finest <span className="italic text-leaf">GI-tagged and natural agricultural treasures</span> to the world
               </h1>
 
               <p className="mx-auto mt-6 max-w-3xl text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
-                At <strong>Magna Eco Bites</strong>, we bridge the gap between India&apos;s richest agricultural heartlands and international markets. Based in Chennai, Tamil Nadu — one of India&apos;s premier maritime trade hubs — we are a trusted, certified exporter of authentic Geographical Indication (GI) products, cold-pressed oils, traditional spices, superfoods, and wholesome grains.
+                At <strong>Magna Eco Bites</strong>, we bridge the gap between India&apos;s richest agricultural heartlands and international markets. Based in Chennai, Tamil Nadu, one of India&apos;s premier maritime trade hubs, we are a trusted, certified exporter of authentic Geographical Indication (GI) products, cold-pressed oils, traditional spices, superfoods, and wholesome grains.
               </p>
               <p className="mx-auto mt-4 max-w-3xl text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
-                Every shipment reflects our unwavering commitment to purity, farm-level traceability, and international quality standards — 100% natural, unrefined, and packed to preserve peak freshness across global transit.
+                Every shipment reflects our unwavering commitment to purity, farm-level traceability, and international quality standards. Our products are 100% natural, unrefined, and packed to preserve peak freshness across global transit.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
@@ -265,7 +265,7 @@ export default async function ExportPage() {
                     </span>
                   </div>
 
-                  <h3 className="mt-5 font-display text-xl font-bold text-forest sm:text-2xl">{l.title}</h3>
+                  <h3 className="type-card-title mt-5 text-forest">{l.title}</h3>
                   <p className="mt-3 text-sm leading-relaxed text-ink/70 sm:text-[15px]">{l.body}</p>
                 </article>
               </Reveal>

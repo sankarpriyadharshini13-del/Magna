@@ -44,7 +44,7 @@ export default function About({ aboutLink = true, titleAs = "h2" }: { aboutLink?
                 <Reveal delay={i * 70} className="h-full">
                   <div className="h-full rounded-[1.5rem] bg-white p-6 shadow-soft ring-1 ring-forest/[0.06]">
                     <span className="grid h-11 w-11 place-items-center rounded-xl bg-leaf/10 text-leaf"><v.icon width={21} height={21} /></span>
-                    <h3 className="mt-4 font-display text-lg text-forest">{v.title}</h3>
+                    <h3 className="type-card-title mt-4 text-forest">{v.title}</h3>
                     <p className="mt-1.5 text-sm leading-relaxed text-ink/65">{v.body}</p>
                   </div>
                 </Reveal>
@@ -55,7 +55,7 @@ export default function About({ aboutLink = true, titleAs = "h2" }: { aboutLink?
 
         <div id="team" className="mt-16 sm:mt-20">
           <Reveal>
-            <h3 className="font-display text-2xl text-forest sm:text-3xl">The people behind Magna Bites</h3>
+            <h3 className="type-section-title text-forest">The people behind Magna Bites</h3>
           </Reveal>
           <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {team.map((m, i) => (
@@ -66,7 +66,7 @@ export default function About({ aboutLink = true, titleAs = "h2" }: { aboutLink?
                       {m.name.charAt(0)}
                     </span>
                     <div className="min-w-0">
-                      <h4 className="font-display text-lg leading-tight text-forest">{m.name}</h4>
+                      <h4 className="type-card-title text-forest">{m.name}</h4>
                       <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-leaf">{m.role}</p>
                     </div>
                   </article>

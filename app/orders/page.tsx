@@ -15,7 +15,7 @@ export default function OrdersPage() {
           <span aria-current="page" className="text-forest">My orders</span>
         </nav>
         <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.2em] text-leaf sm:text-xs">Your account</p>
-        <h1 className="mt-2 mb-8 font-display text-3xl text-forest sm:mt-3 sm:text-4xl md:text-5xl">My <span className="italic text-leaf">orders</span></h1>
+        <h1 className="type-page-title mt-2 mb-8 text-forest sm:mt-3">My <span className="italic text-leaf">orders</span></h1>
         <MyOrders />
       </section>
     </SiteShell>

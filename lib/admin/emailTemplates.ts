@@ -44,7 +44,7 @@ export const EMAIL_TEMPLATE_DEFS: EmailTemplateDef[] = [
     subject: "Welcome to {{store_name}}, {{customer_name}}!",
     text: `Hi {{customer_name}},
 
-Welcome to {{store_name}} — thank you for creating an account. Your orders, invoices and delivery updates now live in one place.
+Welcome to {{store_name}}. Thank you for creating an account. Your orders, invoices and delivery updates now live in one place.
 
 Start shopping: {{shop_url}}
 
@@ -56,7 +56,7 @@ Questions about a product or an order? Just reply to this email or write to {{st
     description: "Sent to the customer the moment a paid (or COD) order is confirmed, with the full invoice.",
     audience: "customer",
     variables: ["customer_name", "order_number", "invoice_number", "order_date", "payment_line", "items_table", "tax_line", "delivery_address", "invoice_url", "order_note"],
-    subject: "Order {{order_number}} confirmed — {{store_name}}",
+    subject: "Order {{order_number}} confirmed: {{store_name}}",
     text: `Hi {{customer_name}},
 
 Thank you for your order. We've received {{payment_line}} and your items are being packed with care.
@@ -73,12 +73,12 @@ Delivering to
 
 View your invoice online: {{invoice_url}}
 
-Keep this email — it is your invoice for order {{order_number}}.`,
+Keep this email. It is your invoice for order {{order_number}}.`,
   },
   {
     key: "invoice",
     label: "Invoice for an order",
-    description: "Sent when you press Email invoice in Admin → Orders — the same invoice the panel prints.",
+    description: "Sent when you press Email invoice in Admin → Orders. It is the same invoice the panel prints.",
     audience: "customer",
     variables: ["customer_name", "customer_email", "customer_phone", "business_name", "gst_number", "invoice_number", "order_number", "order_date", "payment_line", "items_table", "tax_line", "delivery_address", "invoice_url", "order_note"],
     subject: "Invoice {{invoice_number}} for order {{order_number}}",
@@ -99,12 +99,12 @@ Delivering to
 
 Open your invoice online: {{invoice_url}}
 
-Keep this email — it is your invoice for order {{order_number}}. Any questions, just reply.`,
+Keep this email. It is your invoice for order {{order_number}}. Any questions, just reply.`,
   },
   {
     key: "orderUpdated",
     label: "Order updated (amended invoice)",
-    description: "Sent when you change an order in Admin → Orders and save — items, prices, address or notes.",
+    description: "Sent when you change an order in Admin → Orders and save. This includes items, prices, address or notes.",
     audience: "customer",
     variables: ["customer_name", "order_number", "invoice_number", "order_status", "items_table", "tax_line", "order_total", "delivery_address", "invoice_url", "order_note"],
     subject: "Order {{order_number}} has been updated",
@@ -127,7 +127,7 @@ If anything here looks wrong, reply to this email and we'll fix it before dispat
     description: "Sent to the store's own inbox whenever an order comes in.",
     audience: "store",
     variables: ["order_number", "order_date", "order_total", "customer_name", "customer_contact", "order_items_plain", "items_table", "delivery_address", "payment_line", "order_note", "admin_url"],
-    subject: "New order {{order_number}} — {{order_total}}",
+    subject: "New order {{order_number}}: {{order_total}}",
     text: `A new order just came in.
 
 Order {{order_number}}
@@ -152,7 +152,7 @@ Open in Admin → Orders: {{admin_url}}`,
     subject: "Order {{order_number}} is packed and ready",
     text: `Hi {{customer_name}},
 
-Good news — order {{order_number}} is packed and waiting for the courier. We'll email you again with tracking details the moment it leaves our unit.
+Good news. Order {{order_number}} is packed and waiting for the courier. We'll email you again with tracking details the moment it leaves our unit.
 
 In this parcel
 {{order_items_plain}}
@@ -184,7 +184,7 @@ Items: {{order_items_plain}}`,
     description: "Sent when you mark an order as Delivered, with the invoice and a review link.",
     audience: "customer",
     variables: ["customer_name", "order_number", "items_table", "invoice_url", "review_url"],
-    subject: "Order {{order_number}} delivered — enjoy!",
+    subject: "Order {{order_number}} delivered. Enjoy!",
     text: `Hi {{customer_name}},
 
 Order {{order_number}} has been delivered. We hope everything reached you in perfect condition.
@@ -202,7 +202,7 @@ Rate the products you received: {{review_url}}`,
   {
     key: "cancelled",
     label: "Order cancelled",
-    description: "Sent when an order is cancelled — by you or by the customer.",
+    description: "Sent when an order is cancelled by you or by the customer.",
     audience: "customer",
     variables: ["customer_name", "order_number", "cancel_reason", "cancel_reason_sentence", "order_total", "store_email"],
     subject: "Order {{order_number}} has been cancelled",
@@ -211,7 +211,7 @@ Rate the products you received: {{review_url}}`,
 Order {{order_number}} has been cancelled{{cancel_reason_sentence}} and no further payment will be taken.
 
 What happens next
-If any amount was already paid, our team will refund it to the original payment method within 5–7 working days.
+If any amount was already paid, our team will refund it to the original payment method within 5 to 7 working days.
 
 Need help? Write to {{store_email}} and quote order {{order_number}}.`,
   },
@@ -231,7 +231,7 @@ Total refunded so far: {{refund_total}} of {{order_total}}
 
 {{refund_reason_block}}
 
-The money goes back to the original payment method and usually appears within 5–7 working days, depending on your bank.
+The money goes back to the original payment method and usually appears within 5 to 7 working days, depending on your bank.
 
 Your invoice, with the refund shown, is here: {{invoice_url}}
 
@@ -261,7 +261,7 @@ For anything urgent, call or WhatsApp {{store_phone}}.`,
     description: "Sent to the store when an enquiry arrives, with the customer's contact details.",
     audience: "store",
     variables: ["order_number", "customer_name", "customer_contact", "enquiry_products", "enquiry_message_block", "admin_url"],
-    subject: "New enquiry {{order_number}} — {{customer_name}}",
+    subject: "New enquiry {{order_number}}: {{customer_name}}",
     text: `A new enquiry just arrived through the website.
 
 Contact
@@ -280,7 +280,7 @@ Open in Admin → Orders: {{admin_url}}`,
     description: "Sent when you approve an enquiry in Admin → Orders and add your quote or reply.",
     audience: "customer",
     variables: ["customer_name", "order_number", "invoice_number", "order_date", "order_total", "items_table", "tax_line", "delivery_address", "invoice_url", "quote_block", "enquiry_products", "store_phone", "store_email"],
-    subject: "Your quote for enquiry {{order_number}} — {{store_name}}",
+    subject: "Your quote for enquiry {{order_number}} from {{store_name}}",
     text: `Hi {{customer_name}},
 
 Thank you for your patience. Here is our response to enquiry {{order_number}}.
@@ -290,7 +290,7 @@ Thank you for your patience. Here is our response to enquiry {{order_number}}.
 What you enquired about
 {{enquiry_products}}
 
-Reply to this email or call {{store_phone}} to go ahead — we'll reserve stock once you confirm.`,
+Reply to this email or call {{store_phone}} to go ahead. We'll reserve stock once you confirm.`,
   },
   {
     key: "reviewReminder",
@@ -307,7 +307,7 @@ Your order {{order_number}} was delivered {{review_reminder_days}} days ago. Wou
 
 Leave a quick review: {{review_url}}
 
-Already reviewed? Thank you — you can ignore this email.`,
+Already reviewed? Thank you, you can ignore this email.`,
   },
   {
     key: "lowStock",
@@ -315,7 +315,7 @@ Already reviewed? Thank you — you can ignore this email.`,
     description: "Sent to the store after a sale drops a product to its reorder level.",
     audience: "store",
     variables: ["low_stock_table", "low_stock_names", "order_number", "admin_url"],
-    subject: "Low stock after order {{order_number}} — {{store_name}}",
+    subject: "Low stock after order {{order_number}}: {{store_name}}",
     text: `These products are running low after order {{order_number}}:
 
 {{low_stock_table}}
@@ -337,7 +337,7 @@ The items below are still in your {{store_name}} cart. Small-batch stocks move q
 
 Finish my order: {{resume_cart_url}}
 
-Changed your mind? No problem — your cart will clear itself. Questions? Write to {{store_email}}.`,
+Changed your mind? No problem. Your cart will clear itself. Questions? Write to {{store_email}}.`,
   },
 ];
 

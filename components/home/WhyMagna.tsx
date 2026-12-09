@@ -36,7 +36,7 @@ export default function WhyMagna({ learnMore = true }: { learnMore?: boolean }) 
                       </span>
                       <span className="font-display text-sm font-semibold uppercase tracking-[0.2em] text-honey">Step 0{i + 1}</span>
                     </div>
-                    <h3 className="mt-6 font-display text-xl leading-snug sm:text-2xl">{d.title}</h3>
+                    <h3 className="type-card-title mt-6 text-cream">{d.title}</h3>
                     <p className="mt-3 text-sm leading-relaxed text-cream/70 sm:text-base">{d.body}</p>
                   </article>
                 </Reveal>

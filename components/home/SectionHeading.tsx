@@ -27,7 +27,7 @@ export default function SectionHeading({ eyebrow, title, lead, align = "left", t
             {eyebrow}
           </p>
         )}
-        <Heading id={id} className={`mt-3 font-display text-[2rem] leading-[1.1] tracking-tight sm:text-4xl md:text-5xl ${dark ? "text-cream" : "text-forest"}`}>
+        <Heading id={id} className={`mt-3 ${as === "h1" ? "type-page-title" : "type-section-title"} ${dark ? "text-cream" : "text-forest"}`}>
           {title}
         </Heading>
         {lead && <p className={`mt-4 text-base leading-relaxed sm:text-lg ${dark ? "text-cream/70" : "text-ink/65"}`}>{lead}</p>}

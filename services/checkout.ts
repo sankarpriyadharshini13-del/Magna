@@ -15,7 +15,7 @@ export function buildOrderMailto(items: CartItem[], user: UserProfile | null, lo
     if (!p) return "";
     const packSize = i.packSize || defaultPackSize(p);
     const packPrice = priceForPack(p, packSize);
-    const price = packPrice.price != null ? ` — ${formatInr(packPrice.price * i.quantity)}` : "";
+    const price = packPrice.price != null ? `: ${formatInr(packPrice.price * i.quantity)}` : "";
     const size = packSize ? ` (${packSize})` : "";
     return `• ${p.name}${size} × ${i.quantity}${price}`;
   });

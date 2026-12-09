@@ -125,7 +125,7 @@ ${t.discount ? `<tr><td>Discount</td><td class="num">−${money(t.discount)}</td
 
 /** The same items as plain lines, for one-paragraph emails and previews. */
 export const itemsPlain = (order: EmailOrder) =>
-  order.items.map((i) => `${i.name}${i.packSize ? ` (${i.packSize})` : ""} × ${i.qty} — ${money(i.price * i.qty)}`).join("\n");
+  order.items.map((i) => `${i.name}${i.packSize ? ` (${i.packSize})` : ""} × ${i.qty}: ${money(i.price * i.qty)}`).join("\n");
 
 const paymentLine = (order: EmailOrder) => {
   const method = order.method || "Payment";
@@ -152,7 +152,7 @@ const deliveryAddress = (order: EmailOrder) =>
 const trackingLine = (order: EmailOrder) => {
   const parts = [order.transporter, order.trackingNumber].filter(Boolean).map((p) => esc(String(p)));
   const label = parts.length ? parts.join(" · ") : "Our courier partner will share tracking details shortly.";
-  return order.trackingUrl ? `${label} — <a href="${esc(order.trackingUrl)}" style="color:#1b3d2a">track your parcel</a>` : label;
+  return order.trackingUrl ? `${label}. <a href="${esc(order.trackingUrl)}" style="color:#1b3d2a">Track your parcel</a>` : label;
 };
 
 /** A quoted grey block for free text (order notes, quotes, enquiry messages). */
@@ -249,7 +249,7 @@ export function lowStockVars(products: { name: string; packSize: string; stock: 
   return {
     order_number: orderNumber,
     low_stock_table: `<table class="meb-table" role="presentation" cellpadding="0" cellspacing="0"><thead><tr><th>Product</th><th class="num">Left</th></tr></thead><tbody>${rows}</tbody></table>`,
-    low_stock_names: products.map((p) => `${p.name}${p.packSize ? ` (${p.packSize})` : ""} — ${p.stock <= 0 ? "out of stock" : `${p.stock} left`}`).join(", "),
+    low_stock_names: products.map((p) => `${p.name}${p.packSize ? ` (${p.packSize})` : ""}: ${p.stock <= 0 ? "out of stock" : `${p.stock} left`}`).join(", "),
   };
 }
 

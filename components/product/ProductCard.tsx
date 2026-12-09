@@ -61,7 +61,7 @@ export default function ProductCard({
       </Link>
 
       <div className="flex flex-1 flex-col px-2.5 pb-1 pt-2">
-        <h3 className="font-display text-xl leading-tight text-forest">
+        <h3 className="type-card-title text-forest">
           <Link href={href} className="focus-ring rounded transition-colors hover:text-leaf">{product.name}</Link>
         </h3>
         <p className="mt-0 line-clamp-2 flex-1 text-sm leading-relaxed text-ink/60">{product.description}</p>

@@ -73,9 +73,7 @@ export default function FAQ() {
                 {meta.label}
               </span>
               <span
-                className={`block font-display leading-snug text-forest ${
-                  featured ? "text-xl sm:text-2xl" : "text-[15px] sm:text-[17px]"
-                }`}
+                className="type-card-title block text-forest"
               >
                 {f.q}
               </span>
@@ -145,7 +143,7 @@ export default function FAQ() {
           <span aria-hidden="true" className="mx-auto block h-px w-10 bg-leaf/60" />
           <h2
             id="faq-title"
-            className="mt-4 font-display text-[2rem] leading-[1.1] tracking-tight text-forest sm:text-4xl md:text-5xl"
+            className="type-section-title mt-4 text-forest"
           >
             Frequently asked <span className="italic text-leaf">questions</span>
           </h2>

@@ -164,7 +164,7 @@ export default function TradeSampleRequestForm({
             inputMode="numeric"
             maxLength={15}
             autoComplete="tel"
-            placeholder="10–15 digits, including country code"
+            placeholder="10 to 15 digits, including country code"
             value={whatsapp}
             onChange={(event) => {
               setWhatsapp(event.target.value.replace(/\D/g, "").slice(0, 15));

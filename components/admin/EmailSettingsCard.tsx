@@ -48,7 +48,7 @@ export default function EmailSettingsCard({ draft, upd, onClearSecret }: Props) 
   return (
     <section className="adm-card email-settings-card" style={{ gridColumn: "1 / -1" }}>
       <div className="adm-card-h">
-        <h2>Emails — EmailJS</h2>
+        <h2>Emails: EmailJS</h2>
         <span className="adm-muted">{email.enabled ? "Sending is on" : "Sending is off"}</span>
       </div>
 
@@ -103,7 +103,7 @@ export default function EmailSettingsCard({ draft, upd, onClearSecret }: Props) 
               className="adm-in"
               type="password"
               autoComplete="off"
-              placeholder={ej.hasPrivateKey ? "Saved — type a new key to replace it" : "Private key (kept on the server)"}
+              placeholder={ej.hasPrivateKey ? "Saved. Type a new key to replace it." : "Private key (kept on the server)"}
               value={ej.privateKey}
               onChange={(e) => setEmailJs({ privateKey: e.target.value, hasPrivateKey: e.target.value ? true : ej.hasPrivateKey })}
             />
@@ -165,7 +165,7 @@ export default function EmailSettingsCard({ draft, upd, onClearSecret }: Props) 
           </button>
         </div>
         <p className="adm-muted" style={{ marginTop: 8, fontSize: 12, lineHeight: 1.5 }}>
-          The test uses the <b>saved</b> keys — save your changes first. It goes out even while automation
+          The test uses the <b>saved</b> keys. Save your changes first. It goes out even while automation
           is switched off, so you can check the inbox before going live.
         </p>
       </div>

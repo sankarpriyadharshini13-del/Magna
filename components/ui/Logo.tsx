@@ -16,7 +16,7 @@ export default function Logo({ onDark = false, priority = false }: { onDark?: bo
   return (
     <Link
       href="/"
-      aria-label="Magna Eco Bites — home"
+      aria-label="Magna Eco Bites, home"
       className={`brand-lockup focus-ring rounded-xl${onDark ? " brand-lockup--dark" : ""}`}
     >
       <Image

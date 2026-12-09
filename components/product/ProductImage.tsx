@@ -16,10 +16,10 @@ export default function ProductImage({
 }) {
   if (!product.image) {
     return (
-      <div role="img" aria-label={`${product.name} — photo coming soon`} className="grid h-full w-full place-items-center bg-gradient-to-br from-sand to-husk/50 p-6 text-center">
+      <div role="img" aria-label={`${product.name}, photo coming soon`} className="grid h-full w-full place-items-center bg-gradient-to-br from-sand to-husk/50 p-6 text-center">
         <div>
           <LeafIcon className="mx-auto text-leaf/60" width={30} height={30} />
-          <p className="mt-3 font-display text-lg text-forest">{product.name}</p>
+          <p className="type-card-title mt-3 text-forest">{product.name}</p>
           <p className="mt-1 text-xs uppercase tracking-[0.18em] text-ink/50">Product photo coming soon</p>
         </div>
       </div>

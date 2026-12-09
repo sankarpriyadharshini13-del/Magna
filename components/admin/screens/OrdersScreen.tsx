@@ -49,12 +49,12 @@ export default function OrdersScreen() {
 
   const pack = (numbers: number[]) =>
     mutate<{ packed: number; skipped: number }>("/api/admin/orders/pack", "POST", { numbers }, (r) =>
-      r.packed ? `${r.packed} order${r.packed > 1 ? "s" : ""} marked packed.${r.skipped ? ` ${r.skipped} skipped.` : ""}` : "Nothing to pack — those orders are already packed.",
+      r.packed ? `${r.packed} order${r.packed > 1 ? "s" : ""} marked packed.${r.skipped ? ` ${r.skipped} skipped.` : ""}` : "Nothing to pack. Those orders are already packed.",
     );
   const deliver = (numbers: number[]) =>
     mutate<{ delivered: number; skipped: number }>("/api/admin/orders/deliver", "POST", { numbers }, (r) =>
       r.delivered
-        ? `${r.delivered} order${r.delivered > 1 ? "s" : ""} marked delivered — confirmation emailed.${r.skipped ? ` ${r.skipped} skipped (not dispatched yet).` : ""}`
+        ? `${r.delivered} order${r.delivered > 1 ? "s" : ""} marked delivered. Confirmation emailed.${r.skipped ? ` ${r.skipped} skipped (not dispatched yet).` : ""}`
         : "Only dispatched orders can be marked delivered.",
     );
   const dispatch = (numbers: number[]) =>
@@ -66,8 +66,8 @@ export default function OrdersScreen() {
   const cancel = (numbers: number[], reason = "") =>
     mutate<{ cancelled: number; skipped: number }>("/api/admin/orders/cancel", "POST", { numbers, reason }, (r) =>
       r.cancelled
-        ? `${r.cancelled} order${r.cancelled > 1 ? "s" : ""} cancelled — stock returned to the shop.${r.skipped ? ` ${r.skipped} skipped (already delivered or cancelled).` : ""}`
-        : "Nothing to cancel — those orders are already delivered or cancelled.",
+        ? `${r.cancelled} order${r.cancelled > 1 ? "s" : ""} cancelled. Stock returned to the shop.${r.skipped ? ` ${r.skipped} skipped (already delivered or cancelled).` : ""}`
+        : "Nothing to cancel. Those orders are already delivered or cancelled.",
     );
   const qParam = useQueryParam("q");
   const orderParam = useQueryParam("order");
@@ -534,7 +534,7 @@ export default function OrdersScreen() {
 
           <div className="o-page">
             <span>
-              {filtered.length ? `Showing ${(curPage - 1) * PAGE + 1}–${Math.min(curPage * PAGE, filtered.length)} of ${filtered.length} orders` : "Showing 0 orders"}
+              {filtered.length ? `Showing ${(curPage - 1) * PAGE + 1} to ${Math.min(curPage * PAGE, filtered.length)} of ${filtered.length} orders` : "Showing 0 orders"}
             </span>
             <div className="o-pg">
               <button type="button" disabled={curPage === 1} onClick={() => setPage(curPage - 1)}>‹ Prev</button>
@@ -588,7 +588,7 @@ export default function OrdersScreen() {
                   <p>
                     {isTradeSampleRequest(active)
                       ? "Review the requested SKUs and destination, then contact the buyer to arrange the sample kit. No payment or stock was involved in this request."
-                      : "This is an enquiry from the Business, Distributors or Export page — no payment was taken and no stock was reserved. Reply to the customer, then move it through Packed → Dispatched → Delivered (or cancel it) to close it."}
+                      : "This is an enquiry from the Business, Distributors or Export page. No payment was taken and no stock was reserved. Reply to the customer, then move it through Packed → Dispatched → Delivered (or cancel it) to close it."}
                   </p>
                   <div className="adm-box-a">
                     <button className="adm-btn pri sm" onClick={() => setQuoteFor(active.number)} disabled={!active.email}>
@@ -633,8 +633,8 @@ export default function OrdersScreen() {
                   <div className="adm-box-h">Dispatched · out for delivery</div>
                   <p>
                     {active.tracking.url
-                      ? "Follow the tracking link, then mark it delivered once the customer has received it — they get a delivery confirmation email."
-                      : "Track the parcel with Professional Courier, then mark it delivered once the customer has received it — they get a delivery confirmation email."}
+                      ? "Follow the tracking link, then mark it delivered once the customer has received it. They get a delivery confirmation email."
+                      : "Track the parcel with Professional Courier, then mark it delivered once the customer has received it. They get a delivery confirmation email."}
                   </p>
                   <div className="adm-box-a">
                     <button className="adm-btn pri sm" onClick={() => deliver([active.number])}>Mark delivered</button>

@@ -131,7 +131,7 @@ export default function PaymentsScreen() {
 
   return (
     <>
-      <Topbar title="Payments & Refunds" subtitle="Money in, fees, payouts and refunds — powered by Razorpay">
+      <Topbar title="Payments & Refunds" subtitle="Money in, fees, payouts and refunds, powered by Razorpay">
         <input className="adm-search" placeholder="Search payment ID or order..." aria-label="Search payments" value={query} onChange={(e) => setQuery(e.target.value)} />
         <button type="button" className="adm-btn lg" onClick={exportExcel} disabled={!rows.length}>Export Excel</button>
       </Topbar>
@@ -229,13 +229,13 @@ export default function PaymentsScreen() {
               </div>
               <div className="adm-note" style={{ marginBottom: 14 }}>
                 {throughGateway ? (
-                  <>Razorpay sends the money back to the original {destination(sel.method)} in about 5–7 working days.</>
+                  <>Razorpay sends the money back to the original {destination(sel.method)} in about 5 to 7 working days.</>
                 ) : (
-                  <>Recorded only — nothing is sent to Razorpay. Hand the {formatInr(amount > 0 ? amount : 0)} back to the customer yourself (cash or bank transfer).</>
+                  <>Recorded only. Nothing is sent to Razorpay. Hand the {formatInr(amount > 0 ? amount : 0)} back to the customer yourself (cash or bank transfer).</>
                 )}{" "}
                 {data.settings.notifications.orderEmail ? "Customer gets an email automatically." : "Customer emails are switched off in Settings."}
               </div>
-              {sel.payment.status === "pending" && <p className="adm-err" style={{ marginBottom: 10 }}>This payment is still pending — there is nothing to refund yet.</p>}
+              {sel.payment.status === "pending" && <p className="adm-err" style={{ marginBottom: 10 }}>This payment is still pending. There is nothing to refund yet.</p>}
               {sel.payment.status !== "pending" && max <= 0 && <p className="adm-err" style={{ marginBottom: 10 }}>This order has already been refunded in full.</p>}
               <div className="p-btns">
                 <button
@@ -276,7 +276,7 @@ export default function PaymentsScreen() {
           body={
             throughGateway
               ? `${formatInr(amount)} will be sent back to ${selCustomer?.name}'s ${destination(sel.method)} for order #${label(sel.number)} through Razorpay. This can't be undone.`
-              : `${formatInr(amount)} will be recorded as refunded on order #${label(sel.number)}. Nothing is sent to Razorpay — return the money to ${selCustomer?.name} yourself. This can't be undone.`
+              : `${formatInr(amount)} will be recorded as refunded on order #${label(sel.number)}. Nothing is sent to Razorpay. Return the money to ${selCustomer?.name} yourself. This can't be undone.`
           }
           confirmLabel={`Refund ${formatInr(amount)}`}
           onConfirm={async () => {

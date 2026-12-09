@@ -97,7 +97,7 @@ export default function InviteContent() {
           ) : (
             <>
               <p className="mt-3 text-sm text-ink/60">
-                Sign in (or create an account) with that email address, then accept. New accounts get a confirmation email first — its link brings you back here.
+                Sign in (or create an account) with that email address, then accept. New accounts get a confirmation email first. Its link brings you back here.
               </p>
               <button type="button" className="btn-primary mt-6" onClick={() => open("account")}>Sign in to accept</button>
             </>

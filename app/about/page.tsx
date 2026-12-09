@@ -9,7 +9,7 @@ const AVATAR = ["from-honey to-leaf", "from-leaf to-forest", "from-forest to-hon
 
 export const metadata: Metadata = {
   title: "About Us | Magna Eco Bites",
-  description: "Magna Eco Bites crafts authentic, stone-ground South Indian pantry staples in small batches in Kolathur, Chennai — pure, natural and made the traditional way.",
+  description: "Magna Eco Bites crafts authentic, stone-ground South Indian pantry staples in small batches in Kolathur, Chennai. Pure, natural and made the traditional way.",
 };
 
 const principles = [
@@ -26,7 +26,7 @@ const principles = [
   {
     Icon: ShieldIcon,
     title: "100% Natural & Pure",
-    body: "Zero artificial preservatives, zero synthetic colours, and zero hidden fillers — just clean, natural ingredients.",
+    body: "Zero artificial preservatives, zero synthetic colours, and zero hidden fillers. Just clean, natural ingredients.",
   },
 ];
 
@@ -44,7 +44,7 @@ export default function AboutPage() {
               as="h1"
               eyebrow="About Magna Eco Bites"
               title={<>Pure Nature. <span className="italic text-leaf">Powerful You.</span></>}
-              lead="At Magna Eco Bites, we believe that great food starts with patience, honesty, and respect for tradition. Rooted in Kolathur, Chennai, we craft authentic South Indian pantry staples — stone-ground podis, unrefined sweeteners, cold-pressed oils, and wholesome grain mixes — the exact way our grandmothers made them in their own kitchens."
+              lead="At Magna Eco Bites, we believe that great food starts with patience, honesty, and respect for tradition. Rooted in Kolathur, Chennai, we craft authentic South Indian pantry staples, including stone-ground podis, unrefined sweeteners, cold-pressed oils, and wholesome grain mixes, the exact way our grandmothers made them in their own kitchens."
             />
           </Reveal>
         </div>
@@ -68,7 +68,7 @@ export default function AboutPage() {
                   <span className="grid h-12 w-12 place-items-center rounded-xl bg-leaf/10 text-leaf">
                     <p.Icon width={22} height={22} />
                   </span>
-                  <h3 className="mt-4 font-display text-lg font-semibold text-forest">{p.title}</h3>
+                  <h3 className="type-card-title mt-4 text-forest">{p.title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-ink/65">{p.body}</p>
                 </article>
               </Reveal>
@@ -123,7 +123,7 @@ export default function AboutPage() {
                       {m.name.charAt(0)}
                     </span>
                     <div className="min-w-0">
-                      <h3 className="font-display text-lg leading-tight text-forest">{m.name}</h3>
+                      <h3 className="type-card-title text-forest">{m.name}</h3>
                       <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-leaf">{m.role}</p>
                     </div>
                   </article>

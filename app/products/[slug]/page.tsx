@@ -69,7 +69,7 @@ export default async function ProductPage({
                 </span>
               )}
             </div>
-            <h1 className="mt-3 font-display text-3xl leading-tight text-forest sm:text-4xl md:text-5xl">{product.name}</h1>
+            <h1 className="type-page-title mt-3 text-forest">{product.name}</h1>
             <div className="mt-5"><AddToCartPanel product={product} disabled={out} enquiryOnly={isEnquiryOnly} /></div>
             <p className="mt-5 text-base leading-relaxed text-ink/70 sm:text-lg">{product.longDescription}</p>
             {isEnquiryOnly ? (
@@ -99,7 +99,7 @@ export default async function ProductPage({
 
         {product.offerItems && product.offerItems.length > 0 && (
           <section aria-labelledby="combo-includes-title" className="mt-10 rounded-2xl border border-forest/10 bg-sand/40 p-6 sm:mt-12 sm:p-8">
-            <h2 id="combo-includes-title" className="font-display text-2xl text-forest">This combo includes</h2>
+            <h2 id="combo-includes-title" className="type-content-title text-forest">This combo includes</h2>
             <ul className="mt-4 grid gap-3 sm:grid-cols-2">
               {product.offerItems.map((item) => (
                 <li key={item.productId} className="rounded-xl bg-white/80 p-4 text-sm text-ink/75">
@@ -116,7 +116,7 @@ export default async function ProductPage({
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-leaf sm:text-xs">Know your pack</p>
-                <h2 id="ingredient-title" className="mt-2 font-display text-2xl text-forest sm:text-3xl">Product Details</h2>
+                <h2 id="ingredient-title" className="type-section-title mt-2 text-forest">Product Details</h2>
               </div>
             </div>
 
@@ -182,7 +182,7 @@ export default async function ProductPage({
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-leaf sm:text-xs">Recommended products</p>
-                <h2 id="related-title" className="mt-2 font-display text-3xl text-forest sm:text-4xl">You may <span className="italic text-leaf">also like</span></h2>
+                <h2 id="related-title" className="type-section-title mt-2 text-forest">You may <span className="italic text-leaf">also like</span></h2>
               </div>
               <Link href={isExport ? "/export" : isDistributorEnquiry ? "/distributors" : "/shop"} className="focus-ring group inline-flex items-center gap-2 self-start rounded-full border border-forest/15 px-5 py-2.5 text-sm font-semibold text-forest transition-colors hover:border-forest hover:bg-forest hover:text-cream sm:self-auto">
                 {isExport ? "View export range" : isDistributorEnquiry ? "View distributor range" : "View all products"} <ArrowIcon width={16} height={16} />

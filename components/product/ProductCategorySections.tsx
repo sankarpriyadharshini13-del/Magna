@@ -18,7 +18,7 @@ export default function ProductCategorySections({
       {groups.map(({ category, products: categoryProducts }) => (
         <section key={category || "products"} aria-label={groupByCategory ? category : undefined}>
           {groupByCategory && (
-            <h2 className="mb-5 border-b border-forest/15 pb-3 font-display text-2xl font-semibold text-forest sm:text-3xl">
+            <h2 className="type-section-title mb-5 border-b border-forest/15 pb-3 text-forest">
               {category}
             </h2>
           )}

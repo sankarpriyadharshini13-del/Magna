@@ -47,7 +47,7 @@ export default function AdminLogin({ notice }: { notice?: string }) {
     setInfo("");
     const id = identifier.trim();
     if (!EMAIL_RE.test(id)) {
-      return setError("Password resets go to your email — type your admin email address first, then choose “Forgot password?”.");
+      return setError("Password resets go to your email. Type your admin email address first, then choose “Forgot password?”.");
     }
     const r = await sendPasswordReset(id);
     if (r.error) setError(r.error);
@@ -121,7 +121,7 @@ export default function AdminLogin({ notice }: { notice?: string }) {
                     />
                   </div>
                   <p className="adm-auth-hint" id="al-user-hint">
-                    Your admin email, or the store phone number saved in Settings — with the same password.
+                    Your admin email or the store phone number saved in Settings, with the same password.
                   </p>
                 </div>
 

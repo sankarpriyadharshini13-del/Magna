@@ -19,7 +19,7 @@ export default function Contact() {
               tone="dark"
               eyebrow="Get in touch"
               title={<>Have a question about <span className="italic text-honey">an order?</span></>}
-              lead="Bulk orders, custom packing or anything else — we're happy to help."
+              lead="Bulk orders, custom packing or anything else. We're happy to help."
             />
             <ul className="mt-8 space-y-3">
               <li className="flex items-center gap-4 rounded-2xl bg-cream/[0.06] p-4">

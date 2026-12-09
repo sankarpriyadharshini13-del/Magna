@@ -108,7 +108,7 @@ export default function RateProducts() {
                 Rate the products <span className="italic text-leaf">you bought</span>
               </>
             }
-            lead="These packs were delivered to you. A star rating — with a line or two, if you like — helps other home cooks choose."
+            lead="These packs were delivered to you. A star rating, with a line or two if you like, helps other home cooks choose."
             action={{ href: "/orders", label: "My orders" }}
           />
         </Reveal>
@@ -183,7 +183,7 @@ export default function RateProducts() {
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <p className="flex items-start gap-2 text-xs leading-relaxed text-ink/55">
             <CheckIcon width={14} height={14} className="mt-0.5 shrink-0 text-leaf" />
-            Only you can see this list — it is shown to your account alone.
+            Only you can see this list. It is shown to your account alone.
           </p>
           <button
             type="button"

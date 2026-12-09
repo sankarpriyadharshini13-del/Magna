@@ -24,7 +24,7 @@ const pillars = [
 /** The brand promise and its two supporting ideas in one lead paragraph. */
 const promise = (
   <>
-    The soil is the great connector of lives — the healer and restorer of our world.{" "}
+    The soil is the great connector of lives, the healer and restorer of our world.{" "}
     <strong className="font-semibold text-forest">Conscious Choices:</strong>{" "}
     The way we grow, choose and consume food matters. Today, growing awareness of food quality,
     natural farming, and environmental sustainability is inspiring people to make mindful food
@@ -70,7 +70,7 @@ export default function BrandStatement() {
               <article
                 className="group flex h-full min-h-24 flex-col justify-center rounded-[1.5rem] border border-forest/[0.07] bg-white p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-clay hover:shadow-lift active:border-clay"
               >
-                <h3 className="font-display text-lg font-semibold leading-snug text-forest transition-colors duration-300 group-hover:text-leaf group-active:text-leaf sm:text-xl">{title}</h3>
+                <h3 className="type-card-title text-forest transition-colors duration-300 group-hover:text-leaf group-active:text-leaf">{title}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-ink/65 sm:text-[15px]">{body}</p>
               </article>
             </Reveal>

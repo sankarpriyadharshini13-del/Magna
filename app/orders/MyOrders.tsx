@@ -118,7 +118,7 @@ function OrderCard({ o, defaultOpen, onReviewed }: { o: MyOrder; defaultOpen: bo
     <article className="overflow-hidden rounded-[1.75rem] bg-white shadow-soft ring-1 ring-forest/[0.06]">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-forest/[0.07] p-5 sm:p-6">
         <div>
-          <h2 className="font-display text-xl text-forest sm:text-2xl">{isEnquiry ? "Enquiry" : "Order"} #{o.label}</h2>
+          <h2 className="type-content-title text-forest">{isEnquiry ? "Enquiry" : "Order"} #{o.label}</h2>
           <p className="mt-0.5 text-sm text-ink/55">
             {isEnquiry ? "Sent" : "Placed"} {fmtDate(o.placedAt)} · {isEnquiry ? "no payment or stock involved" : `${count} item${count === 1 ? "" : "s"}`}
           </p>
@@ -135,7 +135,7 @@ function OrderCard({ o, defaultOpen, onReviewed }: { o: MyOrder; defaultOpen: bo
             <Progress status="Cancelled" reason={o.cancelReason} />
           ) : (
             <p className="rounded-2xl bg-sand/50 p-4 text-sm leading-relaxed text-ink/75">
-              <b className="font-semibold text-forest">Enquiry received.</b> Our team will get back to you soon — open the details below to follow its progress.
+              <b className="font-semibold text-forest">Enquiry received.</b> Our team will get back to you soon. Open the details below to follow its progress.
             </p>
           )
         ) : (
@@ -340,7 +340,7 @@ export default function MyOrders() {
     <div className="space-y-5">
       {pending > 0 && (
         <p role="status" className="rounded-2xl bg-honey/20 p-4 text-sm leading-relaxed text-forest-deep ring-1 ring-honey/50">
-          ⭐ {pending} delivered product{pending === 1 ? "" : "s"} still waiting for your rating — tap{" "}
+          ⭐ {pending} delivered product{pending === 1 ? "" : "s"} still waiting for your rating. Tap{" "}
           <b className="font-semibold">Rate your product</b> under {pending === 1 ? "it" : "each one"}. Your review goes
           to the shop and can appear on our reviews wall.
         </p>

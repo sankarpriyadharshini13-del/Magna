@@ -38,13 +38,17 @@ let nextKey = 1;
 const blankLine = (): Line => ({ key: nextKey++, productId: null, name: "", packSize: "", qty: 1, price: "" });
 const digits = (v: string) => v.replace(/\D/g, "");
 
-/** Splits "14 Main St, Chennai, Tamil Nadu – 600099" back into the street line (city/state/PIN are their own fields). */
+/** Splits a saved address's city, state and PIN back into their own fields. */
 function streetLine(o: Order) {
   const { city, state, pincode } = o.location;
-  const suffix = [city, state].filter(Boolean).join(", ") + (pincode ? ` – ${pincode}` : "");
-  if (!suffix) return o.address;
-  if (o.address === suffix) return "";
-  return o.address.endsWith(`, ${suffix}`) ? o.address.slice(0, -(suffix.length + 2)) : o.address;
+  const suffix = [city, state, pincode].filter(Boolean).join(", ");
+  const legacySuffix = [city, state].filter(Boolean).join(", ") + (pincode ? ` – ${pincode}` : "");
+  const matchedSuffix = [suffix, legacySuffix].find((candidate) =>
+    candidate && (o.address === candidate || o.address.endsWith(`, ${candidate}`)),
+  );
+  if (!matchedSuffix) return o.address;
+  if (o.address === matchedSuffix) return "";
+  return o.address.slice(0, -(matchedSuffix.length + 2));
 }
 
 /**
@@ -252,7 +256,7 @@ export default function OrderFormModal({
     if (!isEnquiry && filledLines.some((l) => !l.productId && !editing)) e.items = "Choose a product on every line.";
     // For non-enquiry lines, validate prices
     if (!isEnquiry && !e.items && filledLines.some((l) => l.productId && (!Number.isInteger(priceOf(l)) || priceOf(l) < 0))) {
-      e.items = kind === "normal" ? "One of the products has no price yet — set it in Products & Stock, or use a bulk order." : "Enter a price for every product.";
+      e.items = kind === "normal" ? "One of the products has no price yet. Set it in Products & Stock, or use a bulk order." : "Enter a price for every product.";
     }
     // Only check stock for non-enquiry lines with valid products
     if (!isEnquiry && !e.items && filledLines.some((l) => shortOf(l) != null)) e.items = "Some quantities are more than the stock available.";
@@ -403,7 +407,7 @@ export default function OrderFormModal({
         {(["normal", "bulk"] as const).map((k) => (
           <button key={k} type="button" role="radio" aria-checked={kind === k} className={kind === k ? "on" : ""} onClick={() => switchKind(k)}>
             <b>{k === "normal" ? "Normal order" : "Bulk order"}</b>
-            <span>{k === "normal" ? "One customer · 1–5 items · shop prices" : "Shops, events, large quantity · you add the tracking"}</span>
+            <span>{k === "normal" ? "One customer · 1 to 5 items · shop prices" : "Shops, events, large quantity · you add the tracking"}</span>
           </button>
         ))}
       </div>
@@ -679,7 +683,7 @@ export default function OrderFormModal({
               {onlinePaid ? (
                 <div className="mo-info">
                   {order!.payment.refunded > 0
-                    ? `Refunded ${formatInr(order!.payment.refunded)} — payment details can't be changed here.`
+                    ? `Refunded ${formatInr(order!.payment.refunded)}. Payment details can't be changed here.`
                     : `Paid on the website via ${order!.method}${order!.payment.id.startsWith("dummy_") ? " (test payment)" : ""}. Use Payments & Refunds for refunds.`}
                 </div>
               ) : (

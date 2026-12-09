@@ -181,7 +181,7 @@ export const POST = handle(async (req) => {
       .update({ payment_mode: "cod", payment_status: "pending", method: "Cash" })
       .eq("number", orderNumber);
     if (mErr) {
-      throw dbError(mErr, `Order #${orderNumber} was saved but couldn't be marked as cash on delivery — please contact us with this order number.`);
+      throw dbError(mErr, `Order #${orderNumber} was saved but couldn't be marked as cash on delivery. Please contact us with this order number.`);
     }
     await sb
       .from("order_events")

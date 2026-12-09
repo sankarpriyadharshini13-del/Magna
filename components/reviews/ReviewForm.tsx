@@ -110,7 +110,7 @@ export default function ReviewForm({
             type="button"
             role="radio"
             aria-checked={rating === n}
-            aria-label={`${n} star${n > 1 ? "s" : ""} — ${LABELS[n]}`}
+            aria-label={`${n} star${n > 1 ? "s" : ""}, ${LABELS[n]}`}
             onClick={() => { setRating(n); setError(""); }}
             onMouseEnter={() => setHover(n)}
             className="focus-ring rounded-lg p-1 text-honey transition-transform hover:scale-110"

@@ -43,9 +43,9 @@ export default function ShippingPage() {
               {
                 kind: "bullets",
                 items: [
-                  "Within Tamil Nadu: 2 – 3 business days",
-                  "Kerala & Karnataka: 3 – 5 business days",
-                  "Rest of India: 3 – 9 business days",
+                  "Within Tamil Nadu: 2 to 3 business days",
+                  "Kerala & Karnataka: 3 to 5 business days",
+                  "Rest of India: 3 to 9 business days",
                 ],
               },
               { kind: "subheading", text: "Expedited & Overnight Delivery" },

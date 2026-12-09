@@ -65,7 +65,7 @@ export const POST = handle(async (req) => {
 
     const message = authErr?.message.toLowerCase() ?? "";
     if (message.includes("email not confirmed")) {
-      throw new HttpError(401, "Please confirm your email first — check your inbox for the link.");
+      throw new HttpError(401, "Please confirm your email first. Check your inbox for the link.");
     }
     if (message.includes("rate limit") || message.includes("too many")) {
       throw new HttpError(429, "Too many attempts. Please wait a minute and try again.");

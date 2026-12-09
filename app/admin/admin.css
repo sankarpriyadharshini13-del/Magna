@@ -12,13 +12,12 @@
   --clay-deep: #b25222;
   --forest: #2f5a3c;
   --field: #fbf6e8;
-  --font-body: var(--font-admin), "Inter", system-ui, sans-serif;
   --font-serif: var(--font-display), Georgia, serif;
 
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-body);
+  font-family: var(--font-body), "Manrope", system-ui, sans-serif;
   font-size: 13px;
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;

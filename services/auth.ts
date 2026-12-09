@@ -39,7 +39,7 @@ export interface Result<T = void> {
 function friendly(message: string): string {
   const m = message.toLowerCase();
   if (m.includes("invalid login")) return "Incorrect email or password.";
-  if (m.includes("email not confirmed")) return "Please confirm your email first — check your inbox for the link.";
+  if (m.includes("email not confirmed")) return "Please confirm your email first. Check your inbox for the link.";
   if (m.includes("already registered") || m.includes("already been registered")) return "An account with this email already exists. Try signing in.";
   if (m.includes("password should be") || m.includes("weak")) return "Password must be at least 8 characters.";
   if (m.includes("rate limit") || m.includes("too many")) return "Too many attempts. Please wait a minute and try again.";

@@ -87,7 +87,7 @@ export default function TermsPage() {
             blocks: [
               {
                 kind: "paragraph",
-                text: "All content on this website—including logos, product descriptions, images, and branding—is protected by copyright laws and belongs to Magna Eco Bites. Unauthorised use is prohibited.",
+                text: "All content on this website, including logos, product descriptions, images, and branding, is protected by copyright laws and belongs to Magna Eco Bites. Unauthorised use is prohibited.",
               },
             ],
           },

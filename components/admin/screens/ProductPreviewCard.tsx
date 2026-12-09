@@ -320,7 +320,7 @@ export default function ProductPreviewCard({
               color: "rgba(27, 26, 21, 0.6)",
             }}
           >
-            Hidden — customers won&apos;t see this until you switch on "Visible on website".
+            Hidden. Customers won&apos;t see this until you switch on "Visible on website".
           </p>
         )}
       </div>

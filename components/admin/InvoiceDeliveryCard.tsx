@@ -44,7 +44,7 @@ export default function InvoiceDeliveryCard({ order }: { order: Order }) {
     <div className="o-sec">
       <div className="adm-fl">Delivery on the invoice</div>
       <p className="adm-muted" style={{ margin: "0 0 10px", fontSize: 12.5, lineHeight: 1.5 }}>
-        Distributor and Export orders only. Free delivery prints “Delivery — Free”; a delivery charge is
+        Distributor and Export orders only. Free delivery prints “Delivery: Free”; a delivery charge is
         added to the invoice total.
       </p>
 
@@ -94,7 +94,7 @@ export default function InvoiceDeliveryCard({ order }: { order: Order }) {
 
       <p className="adm-muted" style={{ margin: "2px 0 10px", fontSize: 12 }}>
         {charge === 0
-          ? "Invoice: Delivery — Free."
+          ? "Invoice: Delivery: Free."
           : show
             ? `Invoice: Subtotal + ${formatInr(charge)} delivery = Total.`
             : `Invoice total includes ${formatInr(charge)} delivery; the delivery line stays hidden.`}

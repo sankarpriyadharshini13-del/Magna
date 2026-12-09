@@ -81,7 +81,7 @@ export default async function ReviewsPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {stats.total === 0 ? (
             <div className="rounded-[2rem] bg-white p-10 text-center shadow-soft ring-1 ring-forest/[0.06]">
-              <h2 className="font-display text-2xl text-forest">No reviews yet</h2>
+              <h2 className="type-content-title text-forest">No reviews yet</h2>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink/65">
                 Reviews appear here after customers receive their orders. Bought from us already? Share your experience
                 from My orders.
@@ -107,7 +107,7 @@ export default async function ReviewsPage() {
                   Your words help another home kitchen choose.
                 </p>
                 <p className="mt-2 max-w-xl text-sm leading-relaxed text-cream/65">
-                  Every delivered order can be reviewed from My orders — it takes a minute and helps us cook better.
+                  Every delivered order can be reviewed from My orders. It takes a minute and helps us cook better.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3 md:justify-end">

@@ -34,7 +34,7 @@ const PAGES: { id: ProductPage; title: string; blurb: string }[] = [
   {
     id: "ecommerce",
     title: "Ecommerce",
-    blurb: "The shop — sold online with stock and prices.",
+    blurb: "The shop, sold online with stock and prices.",
   },
   {
     id: "distributors",
@@ -44,7 +44,7 @@ const PAGES: { id: ProductPage; title: string; blurb: string }[] = [
   {
     id: "export",
     title: "Export",
-    blurb: "The export enquiry catalogue on /export — no online checkout.",
+    blurb: "The export enquiry catalogue on /export, with no online checkout.",
   },
 ];
 
@@ -719,7 +719,7 @@ export default function ProductsScreen() {
             ? `“${r.product.name}” is now live on the website.`
             : `“${r.product.name}” was added. Switch on “Visible on website” when it's ready.`;
         }
-        return `Saved — “${r.product.name}” is up to date.`;
+        return `Saved. “${r.product.name}” is up to date.`;
       },
     );
     setBusy(false);
@@ -820,7 +820,7 @@ export default function ProductsScreen() {
             ? "Manage export products, pack sizes and prices"
             : channel === "distributors"
               ? "Manage the products shown on the distributor page"
-              : "Add, edit or hide products — changes are saved instantly"
+              : "Add, edit or hide products. Changes are saved instantly."
         }
       >
         <input
@@ -893,7 +893,7 @@ export default function ProductsScreen() {
                     <span style={{ display: "block", fontSize: 12, color: "var(--muted)", lineHeight: 1.45 }}>
                       {c.blurb}
                       <br />
-                      {pageOn ? `${liveCount} live on the website` : "Hidden — page-wide switch is off"}
+                      {pageOn ? `${liveCount} live on the website` : "Hidden. Page-wide switch is off."}
                     </span>
                   </button>
                 );
@@ -1123,7 +1123,7 @@ export default function ProductsScreen() {
             <p className="adm-muted" style={{ margin: "-4px 0 8px" }}>Stock drops automatically with every purchase. You&apos;re emailed when a product reaches {LOW_STOCK} units or fewer.</p>
             {alerts.length ? [...alerts].sort((a, b) => stockOf(a) - stockOf(b)).map((p) => (
               <div className="p-alert" key={p.id}>
-                <span><b style={{ color: "var(--ink)" }}>{p.name} {sizesLabel(p)}</b> — {stockOf(p) <= 0 ? <span className="out">out of stock</span> : `${stockOf(p)} left`}</span>
+                <span><b style={{ color: "var(--ink)" }}>{p.name} {sizesLabel(p)}</b>. {stockOf(p) <= 0 ? <span className="out">out of stock</span> : `${stockOf(p)} left`}</span>
                 <button className="adm-btn pri sm" onClick={() => openEdit(p.id)}>Update pack stock</button>
               </div>
             )) : <div className="adm-empty" style={{ padding: "10px 0" }}>Everything is well stocked.</div>}
@@ -1687,7 +1687,7 @@ export default function ProductsScreen() {
                     className="adm-ta"
                     rows={3}
                     maxLength={1200}
-                    placeholder="What the ingredients bring — protein, fibre, warmth…"
+                    placeholder="What the ingredients bring, such as protein, fibre or warmth…"
                     value={draft.packBenefits}
                     onChange={(e) => set("packBenefits", e.target.value)}
                   />
@@ -1712,7 +1712,7 @@ export default function ProductsScreen() {
                     id="pf-pack-eat"
                     className="adm-ta"
                     rows={4}
-                    placeholder="One point per line — e.g. Adults and older children."
+                    placeholder="One point per line, such as adults and older children."
                     value={draft.packWhoCanEat}
                     onChange={(e) => set("packWhoCanEat", e.target.value)}
                   />
@@ -1725,7 +1725,7 @@ export default function ProductsScreen() {
                     id="pf-pack-careful"
                     className="adm-ta"
                     rows={4}
-                    placeholder="One point per line — e.g. People with a chilli allergy."
+                    placeholder="One point per line, such as people with a chilli allergy."
                     value={draft.packWhoShouldBeCareful}
                     onChange={(e) => set("packWhoShouldBeCareful", e.target.value)}
                   />
@@ -1746,7 +1746,7 @@ export default function ProductsScreen() {
             <span>
               Visible on website
               <small className="adm-muted" style={{ display: "block", fontSize: 11.5, fontWeight: 400 }}>
-                Master switch — off hides it from every page.
+                Master switch. Off hides it from every page.
               </small>
             </span>
             <Toggle checked={draft.visible} label="Visible on every page" onChange={(v) => set("visible", v)} />

@@ -12,7 +12,7 @@ const manrope = Manrope({ subsets: ["latin"], variable: "--font-body", display: 
 
 export const metadata: Metadata = {
   title: "Magna Eco Bites | A Little Tradition.",
-  description: "Traditional podis, cold-pressed oils and kitchen staples — carefully prepared and packed in Chennai.",
+  description: "Traditional podis, cold-pressed oils and kitchen staples, carefully prepared and packed in Chennai.",
 };
 export const viewport: Viewport = { themeColor: "#1b3d2a", width: "device-width", initialScale: 1 };
 

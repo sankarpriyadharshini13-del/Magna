@@ -61,7 +61,7 @@ export default function TradeRequestForms({
 
       <div className="mt-5 rounded-[2rem] bg-white p-6 text-ink shadow-lift sm:p-8 md:p-10">
         <div hidden={requestType !== "quote"}>
-          <h2 className="font-display text-2xl font-semibold text-forest sm:text-3xl">{quoteTitle}</h2>
+          <h2 className="type-content-title text-forest">{quoteTitle}</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink/65">
             {isExport
               ? "Share your destination, product requirements, and quantities to receive an export quotation."
@@ -70,7 +70,7 @@ export default function TradeRequestForms({
           <EnquiryForm type={isExport ? "export" : "distributor"} products={products} />
         </div>
         <div hidden={requestType !== "sample"}>
-          <h2 className="font-display text-2xl font-semibold text-forest sm:text-3xl">Request a sample kit</h2>
+          <h2 className="type-content-title text-forest">Request a sample kit</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink/65">
             Tell us which products you would like to try and where to send them.
           </p>

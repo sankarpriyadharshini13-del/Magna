@@ -96,7 +96,7 @@ export default function NaturalSourcing({ learnMore = true }: { learnMore?: bool
                         <Icon width={26} height={26} />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <h3 className="font-display text-lg font-semibold leading-snug text-forest sm:text-xl">{p.title}</h3>
+                        <h3 className="type-card-title text-forest">{p.title}</h3>
                         <p className="mt-1.5 text-sm leading-relaxed text-ink/70 sm:text-[15px]">{p.body}</p>
                       </div>
                     </div>

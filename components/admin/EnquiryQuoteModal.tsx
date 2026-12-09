@@ -62,7 +62,7 @@ export default function EnquiryQuoteModal({
       </div>
       {err && <p className="adm-err">{err}</p>}
       <p className="adm-muted" style={{ marginTop: 8, fontSize: 12, lineHeight: 1.5 }}>
-        Remove anything private before sending — the customer sees this word for word.
+        Remove anything private before sending. The customer sees this word for word.
       </p>
     </Modal>
   );

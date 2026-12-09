@@ -77,7 +77,7 @@ export default async function Hero() {
             <span className="h-2 w-2 rounded-full bg-leaf" aria-hidden="true" />
             Goodness in every ingredient
           </p>
-          <h1 id="hero-title" className="hero-title mt-6 font-display text-[2.25rem] font-medium leading-[1.1] tracking-[-0.015em] text-forest sm:mt-8 sm:text-[3rem] lg:text-[4.1rem] xl:text-[4.7rem]">
+          <h1 id="hero-title" className="type-hero-title mt-6 text-forest sm:mt-8">
             Natural food, the way your{" "}
             <span className="relative inline-block pb-1 italic text-leaf">
               grandmother
@@ -87,7 +87,7 @@ export default async function Hero() {
           </h1>
 
           <p className="mt-6 max-w-[31rem] text-[0.95rem] leading-[1.7] text-ink/60 sm:mt-8 sm:text-[1.06rem] sm:leading-[1.75]">
-            Magna Eco Bites brings you traditional malts, cold-pressed oils and everyday kitchen staples — made with care from thoughtfully selected ingredients.
+            Magna Eco Bites brings you traditional malts, cold-pressed oils and everyday kitchen staples, made with care from thoughtfully selected ingredients.
           </p>
 
           <div className="mt-7 sm:mt-9">

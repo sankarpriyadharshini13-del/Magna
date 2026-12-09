@@ -149,7 +149,7 @@ export default function ReviewsScreen() {
           </div>
           {list.length === 0 ? (
             <div className="adm-empty">
-              {stats.total ? "No reviews match these filters." : "No reviews yet. A customer can rate each product in a delivered order — from My orders or the home page — and every new review lands here straight away. Switch one on to show it on the website."}
+              {stats.total ? "No reviews match these filters." : "No reviews yet. A customer can rate each product in a delivered order from My orders or the home page. Every new review lands here straight away. Switch one on to show it on the website."}
             </div>
           ) : (
             <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
@@ -163,7 +163,7 @@ export default function ReviewsScreen() {
                       <span className="adm-muted">{fmtDate(r.createdAt)}</span>
                     </div>
                     <p style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.55, color: r.message ? "var(--text)" : "var(--muted)", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                      {r.message || "Rating only — no message."}
+                      {r.message || "Rating only, no message."}
                     </p>
                     <p className="adm-muted" style={{ marginTop: 6 }}>
                       <Link href={`/admin/orders?order=${r.orderNumber}`} style={{ color: "var(--forest)", fontWeight: 600 }}>Order #{label(r.orderNumber)}</Link>

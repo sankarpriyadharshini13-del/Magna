@@ -82,7 +82,7 @@ export const POST = handle(async (req) => {
     throw new HttpError(400, "Enter a valid 6-digit PIN code.");
   }
   const place = [city, state].filter(Boolean).join(", ");
-  const address = place + (pincode ? `${place ? " – " : ""}${pincode}` : "");
+  const address = place + (pincode ? `${place ? ", " : ""}${pincode}` : "");
 
   // Type-specific free-text details, kept inside the order's 500-char note. Products, pack
   // sizes and quantities become order items, so they no longer need room in the note.
@@ -269,7 +269,7 @@ export const POST = handle(async (req) => {
   const { error: eErr } = await sb.from("order_events").insert({
     order_number: number,
     label: "Enquiry received",
-    note: body.type === "sample" ? "Trade sample request — no payment or stock involved" : "Website enquiry — no payment or stock involved",
+    note: body.type === "sample" ? "Trade sample request. No payment or stock involved" : "Website enquiry. No payment or stock involved",
   });
   if (eErr) throw dbError(eErr);
 

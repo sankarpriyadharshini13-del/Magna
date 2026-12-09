@@ -60,7 +60,7 @@ export default function ReviewsBrowser({
       <aside className="min-w-0 lg:col-span-4 xl:col-span-3">
         <div className="rounded-[1.75rem] bg-white p-5 shadow-soft ring-1 ring-forest/[0.06] sm:p-6 lg:sticky lg:top-28">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="font-display text-xl leading-tight text-forest">Rating overview</h2>
+            <h2 className="type-content-title text-forest">Rating overview</h2>
             {rating && (
               <button
                 type="button"
@@ -116,7 +116,7 @@ export default function ReviewsBrowser({
               <span aria-hidden="true" className="text-honey">★</span>
               {rating}-star only
               <span aria-hidden="true" className="text-ink/40">×</span>
-              <span className="sr-only"> — show all ratings</span>
+              <span className="sr-only">, show all ratings</span>
             </button>
           )}
         </div>
@@ -132,7 +132,7 @@ export default function ReviewsBrowser({
             <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink/60">
               {error ||
                 (rating
-                  ? `Nobody has rated us ${rating} star${rating === 1 ? "" : "s"} yet — the other reviews are still worth a read.`
+                  ? `Nobody has rated us ${rating} star${rating === 1 ? "" : "s"} yet. The other reviews are still worth a read.`
                   : "Reviews appear here as soon as customers share them after delivery.")}
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-3">
