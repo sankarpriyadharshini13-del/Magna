@@ -63,7 +63,7 @@ export default function SettingsScreen() {
       </Topbar>
 
       <div className="s-grid">
-        <section className="adm-card">
+        <section className="adm-card settings-store">
           <div className="adm-card-h"><h2>Store profile</h2></div>
           <div className="adm-row2 adm-fg">
             <div><label className="adm-fl" htmlFor="st-name">Store name</label><input id="st-name" className="adm-in" value={draft.store.name} onChange={(e) => upd("store", { name: e.target.value })} /></div>
@@ -103,75 +103,87 @@ export default function SettingsScreen() {
             Adds a “Cash on delivery” choice at checkout. Those orders arrive unpaid (Payment pending) — mark
             them Paid from Orders once you have the cash.
           </p>
-          <div style={{ borderTop: "1px solid var(--line-soft)", paddingTop: 10 }}>
-            <label className="adm-fl" htmlFor="rz-acct">Payout account</label>
-            <input id="rz-acct" className="adm-in" placeholder="e.g. HDFC •••• 4821" value={rz.payoutAccount} onChange={(e) => upd("razorpay", { payoutAccount: e.target.value })} />
-          </div>
-          <div style={{ borderTop: "1px solid var(--line-soft)", marginTop: 10, paddingTop: 10 }}>
+          <div className="settings-payment-live">
             <ToggleRow label="Take real payments with Razorpay" checked={rz.enabled} onChange={(v) => upd("razorpay", { enabled: v })} />
             <p className="adm-muted" style={{ margin: "2px 0 10px", fontSize: 12, lineHeight: 1.5 }}>
-              Off = the website checkout is simulated for testing. On = customers pay through Razorpay
-              and the money lands in the account above.
+              Turn on after adding your Razorpay credentials.
             </p>
-            <div className="adm-fg">
-              <label className="adm-fl" htmlFor="rz-key">Key ID</label>
-              <input id="rz-key" className="adm-in" placeholder="rzp_live_xxxxxxxxxxxx" value={rz.keyId} onChange={(e) => upd("razorpay", { keyId: e.target.value })} />
-            </div>
-            <div className="adm-fg">
-              <label className="adm-fl" htmlFor="rz-secret">Key secret {rz.hasKeySecret && <span className="adm-muted">· saved</span>}</label>
-              <input
-                id="rz-secret"
-                className="adm-in"
-                type="password"
-                autoComplete="off"
-                placeholder={rz.hasKeySecret ? "Saved — type a new secret to replace it" : "Key secret (kept on the server)"}
-                value={rz.keySecret}
-                onChange={(e) => upd("razorpay", { keySecret: e.target.value, hasKeySecret: e.target.value ? true : rz.hasKeySecret })}
-              />
-              {rz.hasKeySecret && (
-                <button
-                  type="button"
-                  className="adm-btn sm"
-                  style={{ marginTop: 8 }}
-                  onClick={() => {
-                    upd("razorpay", { keySecret: "", hasKeySecret: false });
-                    clearSecret("razorpayKeySecret");
-                  }}
-                >
-                  Remove saved secret
-                </button>
-              )}
-            </div>
-            <div className="adm-fg" style={{ marginBottom: 0 }}>
-              <label className="adm-fl" htmlFor="rz-webhook">Webhook secret (optional) {rz.hasWebhookSecret && <span className="adm-muted">· saved</span>}</label>
-              <input
-                id="rz-webhook"
-                className="adm-in"
-                type="password"
-                autoComplete="off"
-                placeholder={rz.hasWebhookSecret ? "Saved — type a new secret to replace it" : "From Razorpay → Webhooks"}
-                value={rz.webhookSecret}
-                onChange={(e) => upd("razorpay", { webhookSecret: e.target.value, hasWebhookSecret: e.target.value ? true : rz.hasWebhookSecret })}
-              />
-              {rz.hasWebhookSecret && (
-                <button
-                  type="button"
-                  className="adm-btn sm"
-                  style={{ marginTop: 8 }}
-                  onClick={() => {
-                    upd("razorpay", { webhookSecret: "", hasWebhookSecret: false });
-                    clearSecret("razorpayWebhookSecret");
-                  }}
-                >
-                  Remove saved secret
-                </button>
-              )}
-            </div>
-            <div className="adm-note" style={{ marginTop: 10 }}>
-              Both keys come from Razorpay → Account &amp; Settings → API keys. The secret never leaves the
-              server: it signs each payment so a customer can&apos;t edit the amount.
-            </div>
           </div>
+          <details className="settings-credentials">
+            <summary>
+              <span>
+                <b>Payout &amp; API credentials</b>
+                <small>Required for live payments</small>
+              </span>
+              <span className={`settings-credential-status${rz.keyId && rz.hasKeySecret ? " ready" : ""}`}>
+                {rz.keyId && rz.hasKeySecret ? "Configured" : "Setup required"}
+              </span>
+            </summary>
+            <div className="settings-credentials-body">
+              <div className="adm-fg">
+                <label className="adm-fl" htmlFor="rz-acct">Payout account</label>
+                <input id="rz-acct" className="adm-in" placeholder="e.g. HDFC •••• 4821" value={rz.payoutAccount} onChange={(e) => upd("razorpay", { payoutAccount: e.target.value })} />
+              </div>
+              <div className="adm-fg">
+                <label className="adm-fl" htmlFor="rz-key">Key ID</label>
+                <input id="rz-key" className="adm-in" placeholder="rzp_live_xxxxxxxxxxxx" value={rz.keyId} onChange={(e) => upd("razorpay", { keyId: e.target.value })} />
+              </div>
+              <div className="adm-fg">
+                <label className="adm-fl" htmlFor="rz-secret">Key secret {rz.hasKeySecret && <span className="adm-muted">· saved</span>}</label>
+                <input
+                  id="rz-secret"
+                  className="adm-in"
+                  type="password"
+                  autoComplete="off"
+                  placeholder={rz.hasKeySecret ? "Saved — type a new secret to replace it" : "Key secret (kept on the server)"}
+                  value={rz.keySecret}
+                  onChange={(e) => upd("razorpay", { keySecret: e.target.value, hasKeySecret: e.target.value ? true : rz.hasKeySecret })}
+                />
+                {rz.hasKeySecret && (
+                  <button
+                    type="button"
+                    className="adm-btn sm"
+                    style={{ marginTop: 8 }}
+                    onClick={() => {
+                      upd("razorpay", { keySecret: "", hasKeySecret: false });
+                      clearSecret("razorpayKeySecret");
+                    }}
+                  >
+                    Remove saved secret
+                  </button>
+                )}
+              </div>
+              <div className="adm-fg" style={{ marginBottom: 0 }}>
+                <label className="adm-fl" htmlFor="rz-webhook">Webhook secret (optional) {rz.hasWebhookSecret && <span className="adm-muted">· saved</span>}</label>
+                <input
+                  id="rz-webhook"
+                  className="adm-in"
+                  type="password"
+                  autoComplete="off"
+                  placeholder={rz.hasWebhookSecret ? "Saved — type a new secret to replace it" : "From Razorpay → Webhooks"}
+                  value={rz.webhookSecret}
+                  onChange={(e) => upd("razorpay", { webhookSecret: e.target.value, hasWebhookSecret: e.target.value ? true : rz.hasWebhookSecret })}
+                />
+                {rz.hasWebhookSecret && (
+                  <button
+                    type="button"
+                    className="adm-btn sm"
+                    style={{ marginTop: 8 }}
+                    onClick={() => {
+                      upd("razorpay", { webhookSecret: "", hasWebhookSecret: false });
+                      clearSecret("razorpayWebhookSecret");
+                    }}
+                  >
+                    Remove saved secret
+                  </button>
+                )}
+              </div>
+              <div className="adm-note" style={{ marginTop: 10 }}>
+                Both keys come from Razorpay → Account &amp; Settings → API keys. The secret never leaves the
+                server: it signs each payment so a customer can&apos;t edit the amount.
+              </div>
+            </div>
+          </details>
         </section>
 
         <section className="adm-card">

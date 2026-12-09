@@ -567,8 +567,37 @@
 .y-types { display: flex; gap: 8px; }
 
 /* ---------------- settings ---------------- */
-.s-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.s-grid .adm-card { min-height: 360px; }
+.s-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.s-grid .adm-card { min-height: 0; }
+.s-grid .settings-store { grid-column: 1 / -1; }
+.settings-payment-live { margin-top: 10px; padding-top: 2px; border-top: 1px solid var(--line-soft); }
+.settings-credentials { margin-top: 10px; border-top: 1px solid var(--line-soft); }
+.settings-credentials summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; cursor: pointer; list-style: none; }
+.settings-credentials summary::-webkit-details-marker { display: none; }
+.settings-credentials summary:focus-visible { outline: 2px solid var(--clay); outline-offset: 3px; border-radius: 4px; }
+.settings-credentials summary::after { content: "+"; color: var(--forest); font-size: 18px; font-weight: 600; }
+.settings-credentials[open] summary::after { content: "-"; }
+.settings-credentials summary > span:first-child { display: grid; gap: 2px; color: var(--ink); }
+.settings-credentials summary small { color: var(--muted); font-size: 11.5px; font-weight: 400; }
+.settings-credential-status { color: var(--clay-deep); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.settings-credential-status.ready { color: var(--forest); }
+.settings-credentials-body { padding: 0 0 12px; }
+.email-template { border-top: 1px solid var(--line-soft); margin-top: 14px; padding-top: 12px; }
+.email-template-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.email-template-summary > span:first-child { display: grid; gap: 3px; min-width: 0; }
+.email-template-summary strong { color: var(--ink); font-family: var(--font-serif); font-size: 16px; }
+.email-template-summary .adm-muted { font-size: 12px; }
+.email-template-meta { display: flex; align-items: center; gap: 8px; flex: none; }
+.email-template-editor { border-top: 1px solid var(--line-soft); margin-top: 12px; padding-top: 12px; }
+.email-template-controls { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(220px, .8fr); gap: 12px; align-items: end; }
+.email-template-toggle { border-top: 0; padding: 0 0 12px; }
+.email-template-description { margin: 0 0 10px; font-size: 12px; line-height: 1.5; }
+.email-template-hint { margin: 5px 0 0; font-size: 12px; }
+.email-template-variables { margin-bottom: 12px; }
+.email-template-variables summary { color: var(--forest); cursor: pointer; font-size: 12px; font-weight: 600; }
+.email-template-variable-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.email-template-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.email-template-footer .adm-muted { font-size: 12px; }
 .s-pill { border: 0; font-size: 11.5px; font-weight: 600; border-radius: 99px; padding: 3px 11px; }
 .s-pill.green { background: #dcebd9; color: #2b6a3a; }
 .s-pill.gray { background: #e8e8dd; color: #5d6258; }
@@ -730,7 +759,6 @@
   .d-kpis { grid-template-columns: repeat(3, 1fr); }
   .d-row2 { grid-template-columns: 1fr 1fr; }
   .d-row2 > :first-child { grid-column: 1 / -1; }
-  .s-grid { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 1100px) {
   .o-wrap, .p-wrap, .c-wrap, .y-wrap, .d-row3 { grid-template-columns: minmax(0, 1fr) !important; }
@@ -748,6 +776,11 @@
   .d-row2, .s-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
+  .email-template-summary { align-items: flex-start; }
+  .email-template-meta { flex-direction: column; align-items: flex-end; gap: 4px; }
+  .email-template-controls { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .email-template-toggle { padding-bottom: 8px; }
+  .s-grid .adm-row2 { grid-template-columns: minmax(0, 1fr); }
   .o-bulk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 8px; padding: 10px 12px; }
   .o-bulk b { grid-column: 1 / -1; margin-right: 0 !important; font-size: 12.5px; }
   .o-bulk .sp { margin-left: 0; }

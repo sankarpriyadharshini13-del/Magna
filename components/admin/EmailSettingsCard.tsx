@@ -27,6 +27,7 @@ export default function EmailSettingsCard({ draft, upd, onClearSecret }: Props) 
   const { api, toast } = useAdminData();
   const email = draft.email;
   const ej = email.emailjs;
+  const emailJsConfigured = Boolean(ej.serviceId && ej.templateId && ej.publicKey && ej.hasPrivateKey);
   const [to, setTo] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -45,7 +46,7 @@ export default function EmailSettingsCard({ draft, upd, onClearSecret }: Props) 
   };
 
   return (
-    <section className="adm-card" style={{ gridColumn: "1 / -1" }}>
+    <section className="adm-card email-settings-card" style={{ gridColumn: "1 / -1" }}>
       <div className="adm-card-h">
         <h2>Emails — EmailJS</h2>
         <span className="adm-muted">{email.enabled ? "Sending is on" : "Sending is off"}</span>
@@ -61,54 +62,67 @@ export default function EmailSettingsCard({ draft, upd, onClearSecret }: Props) 
         <Toggle label="Send automated email" checked={email.enabled} onChange={(v) => settings({ enabled: v })} />
       </div>
 
-      <div className="adm-row2 adm-fg">
-        <div>
-          <label className="adm-fl" htmlFor="ej-service">Service ID</label>
-          <input id="ej-service" className="adm-in" placeholder="service_xxxxxxx" value={ej.serviceId} onChange={(e) => setEmailJs({ serviceId: e.target.value })} />
-        </div>
-        <div>
-          <label className="adm-fl" htmlFor="ej-template">Template ID</label>
-          <input id="ej-template" className="adm-in" placeholder="template_xxxxxxx" value={ej.templateId} onChange={(e) => setEmailJs({ templateId: e.target.value })} />
-        </div>
-      </div>
-      <div className="adm-row2 adm-fg">
-        <div>
-          <label className="adm-fl" htmlFor="ej-public">Public key</label>
-          <input id="ej-public" className="adm-in" placeholder="Public key from EmailJS → Account" value={ej.publicKey} onChange={(e) => setEmailJs({ publicKey: e.target.value })} />
-        </div>
-        <div>
-          <label className="adm-fl" htmlFor="ej-from">Sender name</label>
-          <input id="ej-from" className="adm-in" placeholder={draft.store.name} value={ej.fromName} onChange={(e) => setEmailJs({ fromName: e.target.value })} />
-        </div>
-      </div>
+      <details className="settings-credentials">
+        <summary>
+          <span>
+            <b>EmailJS credentials</b>
+            <small>Required for sending automated emails</small>
+          </span>
+          <span className={`settings-credential-status${emailJsConfigured ? " ready" : ""}`}>
+            {emailJsConfigured ? "Configured" : "Setup required"}
+          </span>
+        </summary>
+        <div className="settings-credentials-body">
+          <div className="adm-row2 adm-fg">
+            <div>
+              <label className="adm-fl" htmlFor="ej-service">Service ID</label>
+              <input id="ej-service" className="adm-in" placeholder="service_xxxxxxx" value={ej.serviceId} onChange={(e) => setEmailJs({ serviceId: e.target.value })} />
+            </div>
+            <div>
+              <label className="adm-fl" htmlFor="ej-template">Template ID</label>
+              <input id="ej-template" className="adm-in" placeholder="template_xxxxxxx" value={ej.templateId} onChange={(e) => setEmailJs({ templateId: e.target.value })} />
+            </div>
+          </div>
+          <div className="adm-row2 adm-fg">
+            <div>
+              <label className="adm-fl" htmlFor="ej-public">Public key</label>
+              <input id="ej-public" className="adm-in" placeholder="Public key from EmailJS → Account" value={ej.publicKey} onChange={(e) => setEmailJs({ publicKey: e.target.value })} />
+            </div>
+            <div>
+              <label className="adm-fl" htmlFor="ej-from">Sender name</label>
+              <input id="ej-from" className="adm-in" placeholder={draft.store.name} value={ej.fromName} onChange={(e) => setEmailJs({ fromName: e.target.value })} />
+            </div>
+          </div>
 
-      <div className="adm-fg">
-        <label className="adm-fl" htmlFor="ej-private">
-          Private key {ej.hasPrivateKey && <span className="adm-muted">· saved</span>}
-        </label>
-        <input
-          id="ej-private"
-          className="adm-in"
-          type="password"
-          autoComplete="off"
-          placeholder={ej.hasPrivateKey ? "Saved — type a new key to replace it" : "Private key (kept on the server)"}
-          value={ej.privateKey}
-          onChange={(e) => setEmailJs({ privateKey: e.target.value, hasPrivateKey: e.target.value ? true : ej.hasPrivateKey })}
-        />
-        {ej.hasPrivateKey && (
-          <button
-            type="button"
-            className="adm-btn sm"
-            style={{ marginTop: 8 }}
-            onClick={() => {
-              setEmailJs({ privateKey: "", hasPrivateKey: false });
-              onClearSecret("emailjsPrivateKey");
-            }}
-          >
-            Remove saved key
-          </button>
-        )}
-      </div>
+          <div className="adm-fg">
+            <label className="adm-fl" htmlFor="ej-private">
+              Private key {ej.hasPrivateKey && <span className="adm-muted">· saved</span>}
+            </label>
+            <input
+              id="ej-private"
+              className="adm-in"
+              type="password"
+              autoComplete="off"
+              placeholder={ej.hasPrivateKey ? "Saved — type a new key to replace it" : "Private key (kept on the server)"}
+              value={ej.privateKey}
+              onChange={(e) => setEmailJs({ privateKey: e.target.value, hasPrivateKey: e.target.value ? true : ej.hasPrivateKey })}
+            />
+            {ej.hasPrivateKey && (
+              <button
+                type="button"
+                className="adm-btn sm"
+                style={{ marginTop: 8 }}
+                onClick={() => {
+                  setEmailJs({ privateKey: "", hasPrivateKey: false });
+                  onClearSecret("emailjsPrivateKey");
+                }}
+              >
+                Remove saved key
+              </button>
+            )}
+          </div>
+        </div>
+      </details>
 
       <div className="adm-row2 adm-fg">
         <div>
@@ -194,86 +208,81 @@ function TemplateEditor({ draft, onChange }: { draft: Settings; onChange: (patch
   );
 
   return (
-    <div style={{ borderTop: "1px solid var(--line-soft)", marginTop: 14, paddingTop: 12 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <h3 style={{ fontFamily: "var(--font-serif)", fontSize: 16, color: "var(--ink)" }}>Email templates</h3>
-        {changed && <Badge tone="yellow">Edited</Badge>}
+    <div className="email-template">
+      <div className="email-template-summary">
+        <span>
+          <strong>Email templates</strong>
+          <span className="adm-muted">Customize messages for orders, accounts and reminders</span>
+        </span>
+        <span className="email-template-meta">
+          {changed && <Badge tone="yellow">Edited</Badge>}
+          <span className="adm-muted">{EMAIL_TEMPLATE_DEFS.length} templates</span>
+        </span>
       </div>
 
-      <div className="adm-row2 adm-fg">
-        <div>
-          <label className="adm-fl" htmlFor="tpl-key">Template</label>
-          <select id="tpl-key" className="adm-sel" value={key} onChange={(e) => setKey(e.target.value as EmailTemplateKey)}>
-            {EMAIL_TEMPLATE_DEFS.map((d) => (
-              <option key={d.key} value={d.key}>
-                {d.label}
-                {draft.email.templates[d.key].enabled ? "" : " (off)"}
-              </option>
+      <div className="email-template-editor">
+        <div className="email-template-controls">
+          <div>
+            <label className="adm-fl" htmlFor="tpl-key">Template</label>
+            <select id="tpl-key" className="adm-sel" value={key} onChange={(e) => setKey(e.target.value as EmailTemplateKey)}>
+              {EMAIL_TEMPLATE_DEFS.map((d) => (
+                <option key={d.key} value={d.key}>
+                  {d.label}
+                  {draft.email.templates[d.key].enabled ? "" : " (off)"}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="adm-tg-row email-template-toggle">
+            <span>Send this email</span>
+            <Toggle label={`Send ${def.label}`} checked={template.enabled} onChange={(v) => patch({ enabled: v })} />
+          </div>
+        </div>
+
+        <p className="adm-muted email-template-description">
+          {def.description} Goes to <b>{def.audience === "store" ? "your store inbox" : "the customer"}</b>.
+        </p>
+
+        <div className="adm-fg">
+          <label className="adm-fl" htmlFor="tpl-subject">Subject</label>
+          <input
+            id="tpl-subject"
+            className="adm-in"
+            maxLength={200}
+            placeholder={def.subject}
+            value={template.subject}
+            onChange={(e) => patch({ subject: e.target.value })}
+          />
+        </div>
+
+        <div className="adm-fg">
+          <label className="adm-fl" htmlFor="tpl-text">Message</label>
+          <textarea
+            id="tpl-text"
+            ref={bodyRef}
+            className="adm-ta"
+            rows={5}
+            value={template.text}
+            onChange={(e) => patch({ text: e.target.value })}
+          />
+          <p className="adm-muted email-template-hint">Plain text is fine; blank lines start a new paragraph.</p>
+        </div>
+
+        <details className="email-template-variables">
+          <summary>Insert order or customer details</summary>
+          <div className="email-template-variable-list">
+            {offered.map((v) => (
+              <button key={v.key} type="button" className="adm-btn sm" title={`Insert ${v.label.toLowerCase()} at the cursor`} onClick={() => insert(v.key)}>
+                {v.label}
+              </button>
             ))}
-          </select>
+          </div>
+        </details>
+
+        <div className="email-template-footer">
+          <span className="adm-muted">Changes are saved with the page&apos;s Save changes button.</span>
+          <button type="button" className="adm-btn sm" onClick={reset} disabled={!changed}>Reset to default</button>
         </div>
-        <div className="adm-tg-row" style={{ borderTop: "none", alignSelf: "end" }}>
-          <span>Send this email</span>
-          <Toggle label={`Send ${def.label}`} checked={template.enabled} onChange={(v) => patch({ enabled: v })} />
-        </div>
-      </div>
-
-      <p className="adm-muted" style={{ margin: "-4px 0 10px", fontSize: 12.5, lineHeight: 1.5 }}>
-        {def.description} Goes to <b>{def.audience === "store" ? "your store inbox" : "the customer"}</b>.
-      </p>
-
-      <div className="adm-fg">
-        <label className="adm-fl" htmlFor="tpl-subject">Subject</label>
-        <input
-          id="tpl-subject"
-          className="adm-in"
-          maxLength={200}
-          placeholder={def.subject}
-          value={template.subject}
-          onChange={(e) => patch({ subject: e.target.value })}
-        />
-        <p className="adm-muted" style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.5 }}>
-          The line the customer sees in their inbox — write it like a normal subject. Placeholders such as{" "}
-          <code>{"{{order_number}}"}</code> are filled in when the email goes out.
-        </p>
-      </div>
-
-      <div className="adm-fg">
-        <label className="adm-fl" htmlFor="tpl-text">Message</label>
-        <textarea
-          id="tpl-text"
-          ref={bodyRef}
-          className="adm-ta"
-          rows={12}
-          style={{ fontSize: 13.5, lineHeight: 1.65 }}
-          value={template.text}
-          onChange={(e) => patch({ text: e.target.value })}
-        />
-        <p className="adm-muted" style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.5 }}>
-          Type the email the way you would write it by hand. A blank line starts a new paragraph and line breaks are
-          kept. It is sent inside your store&apos;s branded layout (header, message, address in the footer), so there is
-          no formatting — and no code — to worry about.
-        </p>
-      </div>
-
-      <details style={{ marginBottom: 12 }}>
-        <summary className="adm-fl" style={{ cursor: "pointer" }}>Insert order or customer details</summary>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
-          {offered.map((v) => (
-            <button key={v.key} type="button" className="adm-btn sm" title={`Insert ${v.label.toLowerCase()} at the cursor`} onClick={() => insert(v.key)}>
-              {v.label}
-            </button>
-          ))}
-        </div>
-        <p className="adm-muted" style={{ marginTop: 8, fontSize: 12, lineHeight: 1.5 }}>
-          Each button drops a placeholder like <code>{"{{customer_name}}"}</code> where the cursor is; it is swapped for the
-          real value (name, order number, invoice table, …) every time the email is sent. Leave the placeholder out if you
-          don&apos;t need it.
-        </p>
-      </details>
-
-      <div style={{ display: "flex", justifyContent: "flex-end" }}>
-        <button type="button" className="adm-btn sm" onClick={reset} disabled={!changed}>Reset to default</button>
       </div>
     </div>
   );
