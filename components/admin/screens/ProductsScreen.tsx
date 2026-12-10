@@ -82,20 +82,36 @@ interface OfferComponentDraft {
   customCategory: string;
 }
 
+interface OfferStockPrompt {
+  index: number;
+  productId: string;
+  packSize: string;
+  mode: "custom" | null;
+  customQuantity: string;
+}
+
 const toDraft = (p: AdminProduct | null): Draft => {
   // The form shows exactly what is saved for the product — nothing is pre-filled from bundled copy.
   const saved = p?.pack;
-  const sizes = p ? (p.packSizes.length ? p.packSizes : [p.packSize].filter(Boolean)) : [];
+  const offerSize = p?.offerItems?.[0]?.packSize ?? "";
+  const sizes = p
+    ? offerSize
+      ? [offerSize]
+      : (p.packSizes.length ? p.packSizes : [p.packSize].filter(Boolean))
+    : [];
   // Initialize packStock from product data or empty object
   const packStock: Record<string, string> = {};
   if (p?.packStock) {
     for (const [size, qty] of Object.entries(p.packStock)) {
       packStock[size] = String(qty);
     }
+    if (offerSize && p.packStock[""] !== undefined && p.packStock[offerSize] === undefined) {
+      packStock[offerSize] = String(p.packStock[""]);
+    }
   }
   const packPrices: Draft["packPrices"] = {};
   for (const size of sizes.length ? sizes : [""]) {
-    const savedPrice = p?.packPrices?.[size] ?? { price: p?.price ?? null, originalPrice: p?.originalPrice ?? null };
+    const savedPrice = p?.packPrices?.[size] ?? p?.packPrices?.[""] ?? { price: p?.price ?? null, originalPrice: p?.originalPrice ?? null };
     packPrices[size] = {
       price: savedPrice.price != null ? String(savedPrice.price) : "",
       originalPrice: savedPrice.originalPrice != null ? String(savedPrice.originalPrice) : "",
@@ -165,6 +181,7 @@ export default function ProductsScreen() {
   const [offerMode, setOfferMode] = useState(false);
   const [newOfferComponent, setNewOfferComponent] = useState<OfferComponentDraft | null>(null);
   const [newOfferComponentSaving, setNewOfferComponentSaving] = useState(false);
+  const [offerStockPrompt, setOfferStockPrompt] = useState<OfferStockPrompt | null>(null);
   const isNew = selectedId === "new";
   const product = data.products.find((p) => p.id === selectedId) ?? null;
   const isOffer = offerMode || Boolean(product?.offerItems.length);
@@ -231,12 +248,7 @@ export default function ProductsScreen() {
     setDraft({
       ...toDraft(null),
       pages: [target],
-      offerItems: asOffer
-        ? [
-            { productId: "", name: "", quantity: 1, packSize: "" },
-            { productId: "", name: "", quantity: 1, packSize: "" },
-          ]
-        : [],
+      offerItems: asOffer ? [{ productId: "", name: "", quantity: 1, packSize: "" }] : [],
     });
     setCategoryIsOther(false);
     setChannel(target);
@@ -252,6 +264,49 @@ export default function ProductsScreen() {
     candidate.offerItems.length === 0 &&
     (candidate.visible || draft.offerItems.some((item) => item.productId === candidate.id)),
   );
+  const offerAvailability = draft.offerItems.map((item) => {
+    const selected = data.products.find((candidate) => candidate.id === item.productId);
+    const available = selected ? availablePackStock(selected, item.packSize) ?? 0 : 0;
+    return {
+      item,
+      selected,
+      available,
+    };
+  });
+  const promptProduct = offerStockPrompt
+    ? data.products.find((candidate) => candidate.id === offerStockPrompt.productId) ?? null
+    : null;
+  const promptAvailable = promptProduct
+    ? availablePackStock(promptProduct, offerStockPrompt?.packSize ?? promptProduct.packSize) ?? 0
+    : 0;
+
+  const applyOfferStockChoice = (mode: "full" | "custom", customQuantity?: number) => {
+    if (!offerStockPrompt) return;
+    const selected = data.products.find((candidate) => candidate.id === offerStockPrompt.productId);
+    if (!selected) return;
+    const available = availablePackStock(selected, offerStockPrompt.packSize) ?? 0;
+    const quantity = mode === "full" ? available : customQuantity;
+    if (!quantity || !Number.isInteger(quantity) || quantity < 1 || quantity > available) {
+      toast(`Enter a whole number from 1 to ${available}.`, "error");
+      return;
+    }
+    const next = [...draft.offerItems];
+    next[offerStockPrompt.index] = {
+      ...next[offerStockPrompt.index],
+      quantity,
+      stockMode: mode,
+      reserveStock: true,
+    };
+    set("offerItems", next);
+    setOfferStockPrompt(null);
+  };
+
+  const openOfferStockPrompt = (index: number, productId: string) => {
+    const selected = data.products.find((candidate) => candidate.id === productId);
+    if (!selected) return;
+    const packSize = selected.packSizes.find(Boolean) ?? selected.packSize ?? "";
+    setOfferStockPrompt({ index, productId, packSize, mode: null, customQuantity: "1" });
+  };
   const startNewOfferComponent = () => {
     if (busy || !isOffer || draft.offerItems.length >= 20) return;
     setNewOfferComponent({
@@ -330,7 +385,7 @@ export default function ProductsScreen() {
       ...current,
       offerItems: [
         ...current.offerItems,
-        { productId: saved.id, name: saved.name, quantity, packSize },
+        { productId: saved.id, name: saved.name, quantity, packSize, stockMode: "none", reserveStock: false },
       ],
     }));
     setNewOfferComponent(null);
@@ -422,6 +477,20 @@ export default function ProductsScreen() {
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
     setDraft((d) => ({ ...d, [k]: v }));
     setErrors((e) => ({ ...e, [k]: undefined }));
+  };
+
+  const syncOfferPackSize = (items: ProductOfferItem[]) => {
+    if (!isOffer) return;
+    const size = items.find((item) => item.productId)?.packSize ?? "";
+    if (!size || size === draft.packSizes.find(Boolean)) return;
+    const oldSize = draft.packSizes.find(Boolean) ?? "";
+    set("packSizes", [size]);
+    set("packStock", {
+      [size]: draft.packStock[size] ?? draft.packStock[oldSize] ?? "",
+    });
+    set("packPrices", {
+      [size]: draft.packPrices[size] ?? draft.packPrices[oldSize] ?? { price: "", originalPrice: "" },
+    });
   };
 
   const countImages = (items: ProductMedia[]) => items.filter((item) => item.type === "image").length;
@@ -613,6 +682,9 @@ export default function ProductsScreen() {
       }
       if (draft.offerItems.some((item) => !Number.isInteger(item.quantity) || item.quantity < 1)) {
         errs.offerItems = "Each combo quantity must be at least one.";
+      }
+      if (draft.offerItems.some((item) => item.productId && item.stockMode !== "full" && item.stockMode !== "custom" && item.stockMode !== "none")) {
+        errs.offerItems = "Choose Full or Custom units for every existing product.";
       }
       const sourceWithoutPageMatch = draft.offerItems
         .map((item) => data.products.find((candidate) => candidate.id === item.productId))
@@ -1299,8 +1371,9 @@ export default function ProductsScreen() {
                 <span className="p-offer-count">{draft.offerItems.filter((item) => item.productId).length} selected</span>
               </div>
               <p className="p-offer-note">
-                Choose an existing product, then set its quantity and pack size. Selected products are hidden from pages
-                where this offer is listed after you save it. To add a fresh product, use the button below; the full product form opens and returns here when saved.
+                Choose an existing product, then set its quantity and pack size. Products stay visible in their normal catalogue.
+                Turn on stock reservation to subtract the entered units from the selected product when this offer is saved.
+                To add a fresh product, use the button below; the full product form opens and returns here when saved.
               </p>
               {draft.offerItems.map((item, index) => {
                 const selected = data.products.find((candidate) => candidate.id === item.productId);
@@ -1339,8 +1412,12 @@ export default function ProductsScreen() {
                               name: nextProduct?.name ?? "",
                               quantity: item.quantity || 1,
                               packSize: nextProduct?.packSizes.find(Boolean) ?? nextProduct?.packSize ?? "",
+                              stockMode: undefined,
+                              reserveStock: false,
                             };
                             set("offerItems", next);
+                            syncOfferPackSize(next);
+                            if (e.target.value) openOfferStockPrompt(index, e.target.value);
                           }}
                         >
                           <option value="">Select a product</option>
@@ -1358,7 +1435,7 @@ export default function ProductsScreen() {
                           max={1000}
                           step={1}
                           value={item.quantity}
-                          disabled={!selected}
+                          disabled={!selected || item.stockMode === "full"}
                           onChange={(e) => {
                             const next = [...draft.offerItems];
                             next[index] = { ...item, quantity: Number(e.target.value) };
@@ -1376,8 +1453,12 @@ export default function ProductsScreen() {
                             disabled={!selected}
                             onChange={(e) => {
                               const next = [...draft.offerItems];
-                              next[index] = { ...item, packSize: e.target.value };
+                              const quantity = item.stockMode === "full"
+                                ? selected ? availablePackStock(selected, e.target.value) ?? 0 : item.quantity
+                                : item.quantity;
+                              next[index] = { ...item, packSize: e.target.value, quantity };
                               set("offerItems", next);
+                              syncOfferPackSize(next);
                             }}
                           >
                             {sizes.map((size) => <option key={size} value={size}>{size}</option>)}
@@ -1394,10 +1475,31 @@ export default function ProductsScreen() {
                               const next = [...draft.offerItems];
                               next[index] = { ...item, packSize: e.target.value };
                               set("offerItems", next);
+                              syncOfferPackSize(next);
                             }}
                           />
                         )}
                       </div>
+                    </div>
+                    <div className="adm-tg-row" style={{ marginTop: 8 }}>
+                      <span>
+                        Units from the existing product
+                        <span className="adm-muted" style={{ display: "block", fontSize: 12, marginTop: 2 }}>
+                          {item.stockMode === "full"
+                            ? `Take all ${item.quantity} units. The original product will be hidden.`
+                            : item.stockMode === "custom"
+                              ? `Take ${item.quantity} units. The original product stays visible.`
+                              : "Choose whether to take all units or enter a custom amount."}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        className="adm-btn sm"
+                        disabled={!selected}
+                        onClick={() => openOfferStockPrompt(index, item.productId)}
+                      >
+                        {item.stockMode ? "Change" : "Choose"}
+                      </button>
                     </div>
                   </div>
                 );
@@ -1415,7 +1517,7 @@ export default function ProductsScreen() {
                       draft.offerItems.some((item) => !item.productId) ||
                       componentProducts.every((candidate) => draft.offerItems.some((item) => item.productId === candidate.id))
                     }
-                    onClick={() => set("offerItems", [...draft.offerItems, { productId: "", name: "", quantity: 1, packSize: "" }])}
+                    onClick={() => set("offerItems", [...draft.offerItems, { productId: "", name: "", quantity: 1, packSize: "", stockMode: undefined, reserveStock: false }])}
                   >
                     + Add existing product
                   </button>
@@ -1553,35 +1655,37 @@ export default function ProductsScreen() {
                 Stock is the number of complete bundles ready to sell.
               </p>
             )}
-            <div aria-hidden="true" className="adm-muted p-pack-head" style={{ display: "grid", gridTemplateColumns: draftStock ? "minmax(0, 1.6fr) minmax(0, .7fr) repeat(2, minmax(0, 1fr)) auto" : "minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)) auto", gap: 8, fontSize: 11 }}>
-              <span>Pack size</span>{draftStock && <span>{isOffer ? "Bundles in stock" : "Stock qty"}</span>}<span>Original price (₹)</span><span>Selling price (₹)</span><span />
+            <div aria-hidden="true" className="adm-muted p-pack-head" style={{ display: "grid", gridTemplateColumns: isOffer ? "repeat(3, minmax(0, 1fr))" : draftStock ? "minmax(0, 1.6fr) minmax(0, .7fr) repeat(2, minmax(0, 1fr)) auto" : "minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)) auto", gap: 8, fontSize: 11 }}>
+              {!isOffer && <span>Pack size</span>}{draftStock && <span>{isOffer ? "Bundles in stock" : "Stock qty"}</span>}<span>Original price (₹)</span><span>Selling price (₹)</span>{!isOffer && <span />}
             </div>
             <div role="group" aria-labelledby="pf-packs-label" style={{ display: "grid", gap: 8 }}>
               {draft.packSizes.map((size, i) => (
-                <div key={i} className={`p-pack-row${draftStock ? "" : " export"}`} style={{ display: "grid", gridTemplateColumns: draftStock ? "minmax(0, 1.6fr) minmax(0, .7fr) repeat(2, minmax(0, 1fr)) auto" : "minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)) auto", gap: 8, alignItems: "center" }}>
-                  <input
-                    className={`adm-in p-pack-size-field${errors.packSizes ? " err" : ""}`}
-                    value={size}
-                    maxLength={40}
-                    placeholder={i === 0 ? "e.g. 200 g (default)" : "e.g. 500 g"}
-                    aria-label={`Pack size ${i + 1}${i === 0 ? " (default)" : ""}`}
-                    onChange={(e) => {
-                      const newSizes = draft.packSizes.map((s, j) => (j === i ? e.target.value : s));
-                      set("packSizes", newSizes);
-                      const oldSize = draft.packSizes[i];
-                      if (oldSize !== e.target.value && Object.prototype.hasOwnProperty.call(draft.packStock, oldSize)) {
-                        const newStock = { ...draft.packStock };
-                        newStock[e.target.value] = newStock[oldSize];
-                        delete newStock[oldSize];
-                        set("packStock", newStock);
-                      }
-                      if (oldSize !== e.target.value && draft.packPrices[oldSize]) {
-                        const newPrices = { ...draft.packPrices, [e.target.value]: draft.packPrices[oldSize] };
-                        delete newPrices[oldSize];
-                        set("packPrices", newPrices);
-                      }
-                    }}
-                  />
+                <div key={i} className={`p-pack-row${draftStock ? "" : " export"}${isOffer ? " offer" : ""}`} style={{ display: "grid", gridTemplateColumns: isOffer ? "repeat(3, minmax(0, 1fr))" : draftStock ? "minmax(0, 1.6fr) minmax(0, .7fr) repeat(2, minmax(0, 1fr)) auto" : "minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)) auto", gap: 8, alignItems: "center" }}>
+                  {!isOffer && (
+                    <input
+                      className={`adm-in p-pack-size-field${errors.packSizes ? " err" : ""}`}
+                      value={size}
+                      maxLength={40}
+                      placeholder={i === 0 ? "e.g. 200 g (default)" : "e.g. 500 g"}
+                      aria-label={`Pack size ${i + 1}${i === 0 ? " (default)" : ""}`}
+                      onChange={(e) => {
+                        const newSizes = draft.packSizes.map((s, j) => (j === i ? e.target.value : s));
+                        set("packSizes", newSizes);
+                        const oldSize = draft.packSizes[i];
+                        if (oldSize !== e.target.value && Object.prototype.hasOwnProperty.call(draft.packStock, oldSize)) {
+                          const newStock = { ...draft.packStock };
+                          newStock[e.target.value] = newStock[oldSize];
+                          delete newStock[oldSize];
+                          set("packStock", newStock);
+                        }
+                        if (oldSize !== e.target.value && draft.packPrices[oldSize]) {
+                          const newPrices = { ...draft.packPrices, [e.target.value]: draft.packPrices[oldSize] };
+                          delete newPrices[oldSize];
+                          set("packPrices", newPrices);
+                        }
+                      }}
+                    />
+                  )}
                   {draftStock && (
                     <input
                       className={`adm-in p-pack-stock-field${errors.packStock ? " err" : ""}`}
@@ -1608,7 +1712,7 @@ export default function ProductsScreen() {
                     aria-label={`Selling price for ${size || "pack"} in rupees`}
                     onChange={(e) => set("packPrices", { ...draft.packPrices, [size]: { ...draft.packPrices[size], price: e.target.value, originalPrice: draft.packPrices[size]?.originalPrice ?? "" } })}
                   />
-                  {draft.packSizes.length > 1 && (
+                  {!isOffer && draft.packSizes.length > 1 && (
                     <button
                       type="button"
                       className="adm-btn sm p-pack-remove"
@@ -1631,18 +1735,37 @@ export default function ProductsScreen() {
                 </div>
               ))}
             </div>
-            <button
-              type="button"
-              className="adm-btn sm"
-              style={{ marginTop: 8, alignSelf: "flex-start" }}
-              onClick={() => set("packSizes", [...draft.packSizes, ""])}
-              disabled={draft.packSizes.length >= MAX_PACK_SIZES}
-            >
-              + Add pack size
-            </button>
+            {!isOffer && (
+              <button
+                type="button"
+                className="adm-btn sm"
+                style={{ marginTop: 8, alignSelf: "flex-start" }}
+                onClick={() => set("packSizes", [...draft.packSizes, ""])}
+                disabled={draft.packSizes.length >= MAX_PACK_SIZES}
+              >
+                + Add pack size
+              </button>
+            )}
             {errors.packSizes && <p className="adm-err">{errors.packSizes}</p>}
             {draftStock && errors.packStock && <p className="adm-err">{errors.packStock}</p>}
             {errors.packPrices && <p className="adm-err">{errors.packPrices}</p>}
+            {isOffer && (
+              <p className="adm-muted" style={{ margin: "8px 0 0", fontSize: 12, lineHeight: 1.5 }}>
+                <b>Bundles in stock</b> is editable. Enter the number of complete bundles available.
+                The component calculation below is only a guide.
+                {offerAvailability.map(({ item, selected, available }) => {
+                  const reserved = item.stockMode === "full" || item.stockMode === "custom";
+                  return (
+                    <span key={item.productId} style={{ display: "block", marginTop: 3 }}>
+                      {selected?.name ?? item.name}: {reserved
+                        ? `${item.quantity} units reserved for 1 complete bundle; ${available} units remain`
+                        : `${available} units available, ${item.quantity} needed per bundle`}
+                      .
+                    </span>
+                  );
+                })}
+              </p>
+            )}
           </div>
           <div className="adm-fg">
             <label className="adm-fl" htmlFor="pf-tag">Tag</label>
@@ -1999,6 +2122,72 @@ export default function ProductsScreen() {
               />
             )}
           </div>
+        </Modal>
+      )}
+      {offerStockPrompt && promptProduct && (
+        <Modal
+          title={`Use units from ${promptProduct.name}?`}
+          onClose={() => setOfferStockPrompt(null)}
+          footer={
+            <>
+              <button type="button" className="adm-btn" onClick={() => setOfferStockPrompt(null)}>Cancel</button>
+              <button
+                type="button"
+                className="adm-btn dng"
+                disabled={promptAvailable < 1}
+                onClick={() => applyOfferStockChoice("full")}
+              >
+                Take all units
+              </button>
+              <button
+                type="button"
+                className="adm-btn pri"
+                onClick={() => {
+                  if (offerStockPrompt.mode !== "custom") {
+                    setOfferStockPrompt((current) => current && { ...current, mode: "custom" });
+                    return;
+                  }
+                  applyOfferStockChoice("custom", Number(offerStockPrompt.customQuantity));
+                }}
+              >
+                {offerStockPrompt.mode === "custom" ? "Use custom units" : "Enter custom units"}
+              </button>
+            </>
+          }
+        >
+          <p className="adm-muted" style={{ lineHeight: 1.55 }}>
+            Available for <b>{offerStockPrompt.packSize || "this pack"}</b>: <b>{promptAvailable}</b> units.
+          </p>
+          {offerStockPrompt.mode === "custom" ? (
+            <div className="adm-fg" style={{ marginTop: 14 }}>
+              <label className="adm-fl" htmlFor="offer-custom-units">Units to take from this product</label>
+              <input
+                id="offer-custom-units"
+                className="adm-in"
+                type="number"
+                min={1}
+                max={promptAvailable}
+                step={1}
+                value={offerStockPrompt.customQuantity}
+                onChange={(e) => setOfferStockPrompt((current) => current && { ...current, customQuantity: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") applyOfferStockChoice("custom", Number(offerStockPrompt.customQuantity));
+                }}
+              />
+              <p className="adm-muted" style={{ marginTop: 7, fontSize: 12, lineHeight: 1.5 }}>
+                This amount will be subtracted. The original product stays visible.
+              </p>
+            </div>
+          ) : (
+            <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
+              <div className="adm-note">
+                <b>Take all units:</b> subtract all available units and hide the original product.
+              </div>
+              <div className="adm-note">
+                <b>Enter custom units:</b> type only the amount you want to subtract. The original product stays visible.
+              </div>
+            </div>
+          )}
         </Modal>
       )}
       {modal === "remove" && product && (

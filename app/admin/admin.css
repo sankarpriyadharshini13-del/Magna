@@ -741,6 +741,10 @@
   .p-offer-item-grid > div:first-child { grid-column: 1 / -1; }
   .p-pack-head { display: none !important; }
   .p-pack-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto !important; }
+  .p-pack-row.offer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; }
+  .p-pack-row.offer .p-pack-stock-field { grid-column: 1; grid-row: 1; }
+  .p-pack-row.offer .p-pack-original-field { grid-column: 2; grid-row: 1; }
+  .p-pack-row.offer .p-pack-selling-field { grid-column: 1 / -1; grid-row: 2; }
   .p-pack-size-field { grid-column: 1; grid-row: 1; }
   .p-pack-stock-field { grid-column: 2; grid-row: 1; }
   .p-pack-original-field { grid-column: 1; grid-row: 2; }

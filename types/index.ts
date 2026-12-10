@@ -37,6 +37,10 @@ export interface ProductOfferItem {
   name: string;
   quantity: number;
   packSize: string;
+  /** Full hides the source product; custom keeps it visible and subtracts the entered amount. */
+  stockMode?: "full" | "custom" | "none";
+  /** Reserve `quantity` units from this product's stock when the offer is saved. */
+  reserveStock?: boolean;
 }
 
 /** Which catalogue a product belongs to. Ecommerce items feed the shop; export items feed /export. */

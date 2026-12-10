@@ -91,7 +91,17 @@ export function offerItemsOf(value: unknown): ProductOfferItem[] {
     ) {
       return [];
     }
-    return [{ productId: item.productId, name: item.name, quantity: item.quantity, packSize: item.packSize }];
+    const stockMode = item.stockMode === "full" || item.stockMode === "custom" || item.stockMode === "none"
+      ? item.stockMode
+      : item.reserveStock === true ? "custom" : "none";
+    return [{
+      productId: item.productId,
+      name: item.name,
+      quantity: item.quantity,
+      packSize: item.packSize,
+      stockMode,
+      reserveStock: stockMode === "full" || stockMode === "custom",
+    }];
   });
 }
 
@@ -547,11 +557,20 @@ export function parseProduct(body: Row): ProductInput {
   const offerItems: ProductOfferItem[] = rawOfferItems.map((raw: unknown, index: number) => {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw bad(`Combo product ${index + 1} isn't valid.`);
     const item = raw as Row;
+    if (item.reserveStock !== undefined && typeof item.reserveStock !== "boolean") {
+      throw bad(`Stock reservation for combo product ${index + 1} must be on or off.`);
+    }
+    if (item.stockMode !== undefined && !["full", "custom", "none"].includes(item.stockMode)) {
+      throw bad(`Stock option for combo product ${index + 1} is invalid.`);
+    }
+    const stockMode = item.stockMode ?? (item.reserveStock === true ? "custom" : "none");
     return {
       productId: str(item.productId, `Combo product ${index + 1}`, 80, { required: true }),
       name: str(item.name, `Combo product ${index + 1} name`, 120, { required: true }),
       quantity: int(item.quantity, `Quantity for combo product ${index + 1}`, 1, 1000),
       packSize: str(item.packSize, `Pack size for combo product ${index + 1}`, 40),
+      stockMode,
+      reserveStock: stockMode === "full" || stockMode === "custom",
     };
   });
   if (offerItems.length === 1) throw bad("Add at least two products to make a combo.");
