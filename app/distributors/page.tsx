@@ -212,12 +212,7 @@ export default async function DistributorsPage() {
                 Bring authentic, stone-ground, 100% natural South Indian pantry staples to your region. Magna Eco Bites is expanding its distribution network across India. We work with regional distributors, retail chains, natural-products retailers, and HoReCa partners (hotels, restaurants, cafés, and caterers). Our range includes stone-ground podis, cold-pressed oils, unrefined sweeteners, spices, millets, and health mixes, made in small batches in Chennai and supplied across India.
               </p>
 
-              {/* Primary enquiry action */}
               <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-                <a href="#enquire" className="btn-primary">
-                  Wholesale Enquiry / Sample
-                  <ArrowIcon width={16} height={16} />
-                </a>
                 <a href="/api/catalogue?channel=distributors" target="_blank" rel="noreferrer" className="btn-secondary">
                   Browse Brochure
                 </a>
@@ -247,6 +242,12 @@ export default async function DistributorsPage() {
           ) : (
             <>
               <ProductCategorySections products={range} page="distributors" groupByCategory={false} />
+              <div className="mt-10 flex justify-center">
+                <a href="#enquire" className="btn-primary">
+                  Wholesale Enquiry / Sample
+                  <ArrowIcon width={16} height={16} />
+                </a>
+              </div>
             </>
           )}
         </div>

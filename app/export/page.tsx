@@ -142,10 +142,6 @@ export default async function ExportPage() {
               </p>
 
               <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-                <a href="#enquire" className="btn-primary">
-                  Request a Quote / Sample
-                  <ArrowIcon width={16} height={16} />
-                </a>
                 <a href="/api/catalogue" target="_blank" rel="noreferrer" className="btn-secondary">
                   Browse Brochures
                 </a>
@@ -175,6 +171,12 @@ export default async function ExportPage() {
           ) : (
             <>
               <ProductCategorySections products={exportItems} page="export" groupByCategory={false} />
+              <div className="mt-10 flex justify-center">
+                <a href="#enquire" className="btn-primary">
+                  Request a Quote / Sample
+                  <ArrowIcon width={16} height={16} />
+                </a>
+              </div>
             </>
           )}
         </div>
