@@ -12,7 +12,15 @@ import Link from "next/link";
  * from `--brand-fs` in `app/globals.css`, so the emblem, name and slogan keep
  * their proportions at every breakpoint.
  */
-export default function Logo({ onDark = false, priority = false }: { onDark?: boolean; priority?: boolean }) {
+export default function Logo({
+  onDark = false,
+  priority = false,
+  emblemSrc,
+}: {
+  onDark?: boolean;
+  priority?: boolean;
+  emblemSrc?: string;
+}) {
   return (
     <Link
       href="/"
@@ -20,7 +28,7 @@ export default function Logo({ onDark = false, priority = false }: { onDark?: bo
       className={`brand-lockup focus-ring rounded-xl${onDark ? " brand-lockup--dark" : ""}`}
     >
       <Image
-        src={onDark ? "/images/magna-emblem-cream.png" : "/images/magna-emblem-green.png"}
+        src={emblemSrc ?? (onDark ? "/images/magna-emblem-cream.png" : "/images/magna-emblem-green.png")}
         alt=""
         width={320}
         height={320}

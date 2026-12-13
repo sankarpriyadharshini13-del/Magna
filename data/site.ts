@@ -1,8 +1,8 @@
 export const site = {
   name: "Magna Eco Bites",
   address: "No. 31A, Moorthy Nagar, 3rd Cross Street, Kathirvedu, Chennai - 600066, India",
-  email: "hello@magnaecobites.com", // from existing site — confirm before launch
-  phone: "XXX-XXX-XXXX",
+  email: "ecommerce.magnaecobites@gmail.com",
+  phone: "7604923540",
   nav: [
     { href: "/", label: "Home" },
     { href: "/shop", label: "Shop for Home" },

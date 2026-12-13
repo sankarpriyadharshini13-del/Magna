@@ -37,7 +37,7 @@ const WhatsAppMark = () => <WhatsAppIcon width={17} height={17} />;
 const socialLinks = [
   { name: "Instagram", href: "https://instagram.com/magnaecobites", Icon: InstagramMark },
   { name: "Facebook", href: "https://facebook.com/magnaecobites", Icon: FacebookMark },
-  { name: "WhatsApp", href: null, Icon: WhatsAppMark },
+  { name: "WhatsApp", href: `https://wa.me/91${site.phone}`, Icon: WhatsAppMark },
 ];
 
 const exploreLinks = [...site.nav, { href: "/#contact", label: "Contact" }];
@@ -46,6 +46,7 @@ const policies = [
   { href: "/privacy", label: "Privacy Policy" },
   { href: "/terms", label: "Terms of Service" },
   { href: "/shipping", label: "Shipping Policy" },
+  { href: "/refund", label: "Refund Policy" },
 ];
 
 const headingClass = "text-[11px] font-bold uppercase tracking-[0.24em] text-honey";
@@ -72,7 +73,7 @@ export default function Footer() {
         <div className="grid gap-12 sm:grid-cols-2 xl:grid-cols-12 xl:gap-x-12">
           {/* Brand */}
           <div className="sm:col-span-2 xl:col-span-4">
-            <Logo onDark />
+            <Logo onDark emblemSrc="/images/magna-emblem-logo1.png" />
             <p className="mt-7 font-display text-[1.6rem] leading-[1.22] text-cream sm:text-[1.75rem]">
               A little tradition.
             </p>
@@ -88,7 +89,7 @@ export default function Footer() {
                     target="_blank"
                     rel="noreferrer"
                     aria-label={social.name}
-                    className="focus-ring grid h-10 w-10 place-items-center rounded-full border border-cream/15 bg-cream/[0.04] text-cream/70 transition-all duration-200 hover:-translate-y-0.5 hover:border-honey/50 hover:bg-honey/10 hover:text-honey"
+                    className="focus-ring grid h-10 w-10 place-items-center rounded-full border border-cream/15 bg-cream/[0.04] text-cream/70 transition-all duration-200 hover:-translate-y-0.5 hover:border-honey/50 hover:bg-honey/10 hover:text-honey active:translate-y-0 active:scale-95"
                   >
                     <social.Icon />
                   </a>
@@ -154,9 +155,14 @@ export default function Footer() {
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-honey/12 text-honey ring-1 ring-inset ring-honey/25">
                     <PinIcon width={18} height={18} />
                   </span>
-                  <span className="min-w-0">
-                    <span className="block break-words text-[13px] font-semibold text-cream">{site.address}</span>
-                  </span>
+                  <a
+                    href={`https://maps.google.com/?q=${encodeURIComponent(site.address)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="focus-ring -m-1 min-w-0 rounded-lg p-1 break-words text-[13px] font-semibold text-cream transition-all duration-200 hover:-translate-y-0.5 hover:bg-cream/[0.08] hover:text-honey active:translate-y-0 active:scale-[0.98]"
+                  >
+                    {site.address}
+                  </a>
                 </li>
                 <li className="flex items-start gap-3">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-honey/12 text-honey ring-1 ring-inset ring-honey/25">
@@ -166,7 +172,7 @@ export default function Footer() {
                     <span className="block text-[13px] font-semibold text-cream">Email us</span>
                     <a
                       href={`mailto:${site.email}`}
-                      className="focus-ring mt-0.5 block break-all rounded text-xs text-cream/65 transition-colors duration-200 hover:text-honey"
+                      className="focus-ring -m-1 mt-0.5 block break-all rounded-lg p-1 text-xs text-cream/65 transition-all duration-200 hover:-translate-y-0.5 hover:bg-cream/[0.08] hover:text-honey active:translate-y-0 active:scale-[0.98]"
                     >
                       {site.email}
                     </a>
@@ -178,7 +184,12 @@ export default function Footer() {
                   </span>
                   <span className="min-w-0">
                     <span className="block text-[13px] font-semibold text-cream">Phone</span>
-                    <span className="mt-0.5 block text-xs text-cream/65">{site.phone}</span>
+                    <a
+                      href={`tel:+91${site.phone}`}
+                      className="focus-ring -m-1 mt-0.5 block rounded-lg p-1 text-xs text-cream/65 transition-all duration-200 hover:-translate-y-0.5 hover:bg-cream/[0.08] hover:text-honey active:translate-y-0 active:scale-[0.98]"
+                    >
+                      {site.phone}
+                    </a>
                   </span>
                 </li>
               </ul>
@@ -186,7 +197,7 @@ export default function Footer() {
                 href={`https://maps.google.com/?q=${encodeURIComponent(site.address)}`}
                 target="_blank"
                 rel="noreferrer"
-                className="focus-ring group mt-5 flex items-center justify-between gap-2 rounded border-t border-cream/10 pt-4 text-xs font-semibold text-cream/65 transition-colors duration-200 hover:text-honey"
+                className="focus-ring group mt-5 flex items-center justify-between gap-2 rounded border-t border-cream/10 pt-4 text-xs font-semibold text-cream/65 transition-all duration-200 hover:-translate-y-0.5 hover:text-honey active:translate-y-0 active:scale-[0.98]"
               >
                 Open in Maps
                 <ArrowIcon width={14} height={14} className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />

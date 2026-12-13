@@ -101,7 +101,7 @@ export const faqs: Faq[] = [
   {
     q: "How do I know what is in each product?",
     group: "products",
-    a: "Open any product page and look for the “Know your pack” section, where we publish the details for that pack. If something is not listed yet, write to hello@magnaecobites.com and we will confirm it before you order.",
+    a: "Open any product page and look for the “Know your pack” section, where we publish the details for that pack. If something is not listed yet, write to ecommerce.magnaecobites@gmail.com and we will confirm it before you order.",
     link: { href: "/shop", label: "Check a product page" },
   },
   {

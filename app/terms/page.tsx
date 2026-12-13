@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import SiteShell from "@/components/layout/SiteShell";
 import PolicyArticle from "@/components/policies/PolicyArticle";
+import { site } from "@/data/site";
 
 export const metadata: Metadata = {
   title: "Terms & Conditions | Magna Eco Bites",
   description: "The terms and conditions for using the Magna Eco Bites website and services.",
 };
 
-const EMAIL = "hello@magnaecobites.com";
+const EMAIL = site.email;
+const ADDRESS = site.address;
 
 export default function TermsPage() {
   return (
@@ -16,7 +18,7 @@ export default function TermsPage() {
         title="Terms & Conditions"
         updated="November 2026"
         lead={[
-          "Welcome to Magna Eco Bites (www.magnaecobites.com), operated from Kolathur, Chennai, Tamil Nadu, India. By accessing our website or placing an order, you agree to these Terms & Conditions.",
+          `Welcome to Magna Eco Bites (www.magnaecobites.com), operated from ${ADDRESS}. By accessing our website or placing an order, you agree to these Terms & Conditions.`,
         ]}
         sections={[
           {
@@ -116,7 +118,7 @@ export default function TermsPage() {
                 kind: "bullets",
                 items: [
                   `Email: ${EMAIL}`,
-                  "Location: Kolathur, Chennai, Tamil Nadu, India",
+                  `Location: ${ADDRESS}`,
                   "Website: www.magnaecobites.com",
                 ],
               },

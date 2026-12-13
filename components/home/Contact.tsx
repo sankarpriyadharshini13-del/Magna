@@ -26,28 +26,40 @@ export default function Contact() {
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-cream text-forest"><PinIcon width={20} height={20} /></span>
                 <span>
                   <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-honey">Visit</span>
-                  <span className="text-sm sm:text-base">{site.address}</span>
+                  <a
+                    href={`https://maps.google.com/?q=${encodeURIComponent(site.address)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="focus-ring rounded text-sm transition-colors duration-200 hover:text-honey sm:text-base"
+                  >
+                    {site.address}
+                  </a>
                 </span>
               </li>
-              <li>
-                <a href={`mailto:${site.email}`} className="focus-ring flex items-center gap-4 rounded-2xl bg-cream/[0.06] p-4 transition-colors hover:bg-cream/[0.12]">
+              <li className="flex items-center gap-4 rounded-2xl bg-cream/[0.06] p-4">
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-cream text-forest"><MailIcon width={20} height={20} /></span>
                   <span className="min-w-0">
                     <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-honey">Email</span>
-                    <span className="block break-all text-sm sm:text-base">{site.email}</span>
+                    <a
+                      href={`mailto:${site.email}`}
+                      className="focus-ring block break-all rounded text-sm transition-colors duration-200 hover:text-honey sm:text-base"
+                    >
+                      {site.email}
+                    </a>
                   </span>
-                </a>
               </li>
               <li className="flex items-center gap-4 rounded-2xl bg-cream/[0.06] p-4">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-cream text-forest"><PhoneIcon width={20} height={20} /></span>
                 <span className="min-w-0">
                   <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-honey">Phone / WhatsApp</span>
-                  <span className="block text-sm sm:text-base">{site.phone}</span>
+                  <a href={`tel:+91${site.phone}`} className="focus-ring -m-1 block rounded-lg p-1 text-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-cream/[0.08] hover:text-honey active:translate-y-0 active:scale-[0.98] sm:text-base">
+                    {site.phone}
+                  </a>
                   <a
-                    href="https://wa.me/?text=Hello%20Magna%20Eco%20Bites"
+                    href={`https://wa.me/91${site.phone}?text=${encodeURIComponent("Hello Magna Eco Bites")}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="focus-ring mt-1 inline-block rounded text-xs font-semibold hover:text-honey"
+                    className="focus-ring -m-1 mt-1 inline-block rounded-lg p-1 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:bg-cream/[0.08] hover:text-honey active:translate-y-0 active:scale-[0.98]"
                   >
                     WhatsApp
                   </a>

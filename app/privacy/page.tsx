@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import SiteShell from "@/components/layout/SiteShell";
 import PolicyArticle from "@/components/policies/PolicyArticle";
+import { site } from "@/data/site";
 
 export const metadata: Metadata = {
   title: "Privacy Policy | Magna Eco Bites",
   description: "How Magna Eco Bites collects, uses, stores and protects your personal information.",
 };
 
-const EMAIL = "hello@magnaecobites.com";
+const EMAIL = site.email;
+const ADDRESS = site.address;
 
 export default function PrivacyPage() {
   return (
@@ -168,7 +170,7 @@ export default function PrivacyPage() {
                 kind: "bullets",
                 items: [
                   "Entity Name: Magna Eco Bites",
-                  "Location: Kolathur, Chennai, Tamil Nadu, India",
+                  `Location: ${ADDRESS}`,
                   `Email: ${EMAIL}`,
                   "Website: www.magnaecobites.com",
                 ],

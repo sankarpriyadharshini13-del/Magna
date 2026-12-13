@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import SiteShell from "@/components/layout/SiteShell";
 import PolicyArticle from "@/components/policies/PolicyArticle";
+import { site } from "@/data/site";
 
 export const metadata: Metadata = {
   title: "Shipping Policy | Magna Eco Bites",
   description: "Shipping, delivery and order processing details for Magna Eco Bites.",
 };
 
-const EMAIL = "hello@magnaecobites.com";
+const EMAIL = site.email;
+const ADDRESS = site.address;
 
 export default function ShippingPage() {
   return (
@@ -16,7 +18,7 @@ export default function ShippingPage() {
         title="Shipping Policy"
         updated="November 2026"
         lead={[
-          "At Magna Eco Bites, we take immense pride in delivering fresh, 100% natural, stone-ground South Indian pantry staples right from our facility in Kolathur, Chennai to your doorstep. We believe in complete transparency, which is why we have outlined our detailed shipping terms below.",
+          `At Magna Eco Bites, we take immense pride in delivering fresh, 100% natural, stone-ground South Indian pantry staples right from our facility at ${ADDRESS} to your doorstep. We believe in complete transparency, which is why we have outlined our detailed shipping terms below.`,
         ]}
         sections={[
           {
@@ -127,7 +129,7 @@ export default function ShippingPage() {
                 items: [
                   `Email: ${EMAIL}`,
                   "Official Website: www.magnaecobites.com",
-                  "Location: Kolathur, Chennai, Tamil Nadu, India",
+                  `Location: ${ADDRESS}`,
                 ],
               },
             ],

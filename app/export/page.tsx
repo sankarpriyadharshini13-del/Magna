@@ -13,6 +13,7 @@ import {
   PhytosanitarySealIcon,
 } from "@/components/ui/ExportDocumentIcons";
 import { ArrowIcon, GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
+import { site } from "@/data/site";
 import { productPages } from "@/lib/channels";
 import { getPageVisibility } from "@/lib/server/pageVisibility";
 import { getPublicProducts } from "@/lib/server/publicProducts";
@@ -356,17 +357,29 @@ export default async function ExportPage() {
           </Reveal>
 
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3 text-xs text-ink/70 sm:text-sm">
-            <div className="inline-flex items-center gap-2 rounded-full border border-forest/10 bg-white/70 px-4 py-2">
+            <a href="mailto:export.magna@gmail.com" className="focus-ring inline-flex items-center gap-2 rounded-full border border-forest/10 bg-white/70 px-4 py-2 transition-all duration-200 hover:-translate-y-0.5 hover:border-leaf/30 hover:bg-white hover:text-leaf hover:shadow-sm active:translate-y-0 active:scale-[0.98]">
               <MailIcon width={16} height={16} className="text-leaf" />
-              <span>hello@magnaecobites.com</span>
-            </div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-forest/10 bg-white/70 px-4 py-2">
+              <span>export.magna@gmail.com</span>
+            </a>
+            <a
+              href="https://magnaecobites.com"
+              target="_blank"
+              rel="noreferrer"
+              className="focus-ring inline-flex items-center gap-2 rounded-full border border-forest/10 bg-white/70 px-4 py-2 transition-all duration-200 hover:-translate-y-0.5 hover:border-leaf/30 hover:bg-white hover:text-leaf hover:shadow-sm active:translate-y-0 active:scale-[0.98]"
+            >
               <GlobeIcon width={16} height={16} className="text-leaf" />
               <span>www.magnaecobites.com</span>
-            </div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-forest/10 bg-white/70 px-4 py-2">
+            </a>
+            <div className="group inline-flex items-center gap-2 rounded-full border border-forest/10 bg-white/70 px-4 py-2 transition-all duration-200 hover:-translate-y-0.5 hover:border-leaf/30 hover:bg-white hover:text-leaf hover:shadow-sm has-[a:active]:translate-y-0 has-[a:active]:scale-[0.98] has-[a:active]:border-leaf">
               <PinIcon width={16} height={16} className="text-leaf" />
-              <span>Kolathur, Chennai, Tamil Nadu, India</span>
+              <a
+                href={`https://maps.google.com/?q=${encodeURIComponent(site.address)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="focus-ring rounded transition-colors duration-200 hover:text-leaf group-hover:text-leaf"
+              >
+                {site.address}
+              </a>
             </div>
           </div>
         </div>

@@ -1,14 +1,15 @@
 import { defaultEmailTemplates } from "./emailTemplates";
 import type { Settings } from "./types";
+import { site } from "@/data/site";
 
 /** Used until the owner saves Settings for the first time (the row is created on first save). */
 export const defaultSettings = (): Settings => ({
   store: {
     name: "Magna Eco Bites",
     owner: "Magesh",
-    address: "Chennai, 600099, Tamil Nadu",
-    phone: "",
-    email: "hello@magnaecobites.in",
+    address: site.address,
+    phone: site.phone,
+    email: site.email,
     gstin: "",
     udyam: "",
   },
@@ -31,7 +32,7 @@ export const defaultSettings = (): Settings => ({
   notifications: { newOrder: true, lowStock: true, orderEmail: true, whatsapp: false, reviewReminder: true, abandonedCart: true },
   pages: { ecommerce: true, distributors: true, export: true },
   invoice: {
-    footer: "Thank you for choosing natural. Questions? hello@magnaecobites.in",
+    footer: `Thank you for choosing natural. Questions? ${site.email}`,
     numberFormat: "MEB-0000",
     logo: null,
   },
