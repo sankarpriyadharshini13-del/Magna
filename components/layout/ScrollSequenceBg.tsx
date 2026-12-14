@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-export type ScrollSequenceVariant = "shop" | "distributors" | "export";
+export type ScrollSequenceVariant = "home" | "shop" | "about" | "distributors" | "export";
 
 type NodeKind =
   | "pouch"
@@ -10,13 +10,26 @@ type NodeKind =
   | "bowl"
   | "mortar"
   | "leaf"
+  | "sprig"
+  | "purity"
+  | "farm"
+  | "grainstalk"
   | "truck"
   | "crate"
   | "hub"
   | "ship"
   | "plane"
   | "container"
-  | "compass";
+  | "compass"
+  | "vine"
+  | "oildrop"
+  | "spiceflower"
+  | "spoon"
+  | "claypot"
+  | "bananaleaf"
+  | "jar"
+  | "coconuthalf"
+  | "curryleaf";
 
 interface SequenceNode {
   kind: NodeKind;
@@ -31,6 +44,17 @@ interface SequenceNode {
   phase: number;
 }
 
+const HOME_NODES: SequenceNode[] = [
+  { kind: "bananaleaf", bx: 0.08, by: 0.22, dx: 0.08, dy: -0.32, depth: 0.94, size: 132, rot0: -0.18, drot: 0.36, phase: 0.2 },
+  { kind: "jar", bx: 0.9, by: 0.24, dx: -0.08, dy: -0.34, depth: 0.92, size: 120, rot0: 0.12, drot: -0.28, phase: 1.0 },
+  { kind: "mortar", bx: 0.14, by: 0.62, dx: 0.09, dy: -0.46, depth: 0.86, size: 120, rot0: -0.08, drot: 0.24, phase: 1.8 },
+  { kind: "coconuthalf", bx: 0.87, by: 0.68, dx: -0.08, dy: -0.44, depth: 0.88, size: 112, rot0: 0.14, drot: -0.32, phase: 2.6 },
+  { kind: "curryleaf", bx: 0.12, by: 1.04, dx: 0.1, dy: -0.56, depth: 0.82, size: 124, rot0: -0.22, drot: 0.48, phase: 3.4 },
+  { kind: "grainstalk", bx: 0.82, by: 1.1, dx: -0.09, dy: -0.52, depth: 0.85, size: 122, rot0: 0.16, drot: -0.36, phase: 4.2 },
+  { kind: "oildrop", bx: 0.24, by: 1.35, dx: 0.08, dy: -0.52, depth: 0.8, size: 100, rot0: -0.1, drot: 0.24, phase: 5.0 },
+  { kind: "jar", bx: 0.88, by: 1.38, dx: -0.08, dy: -0.54, depth: 0.84, size: 114, rot0: -0.12, drot: 0.26, phase: 5.7 },
+];
+
 const SHOP_NODES: SequenceNode[] = [
   { kind: "pouch", bx: 0.07, by: 0.2, dx: 0.08, dy: -0.32, depth: 0.95, size: 128, rot0: -0.14, drot: 0.36, phase: 0.2 },
   { kind: "bottle", bx: 0.91, by: 0.24, dx: -0.09, dy: -0.36, depth: 0.92, size: 132, rot0: 0.14, drot: -0.3, phase: 1.0 },
@@ -41,6 +65,16 @@ const SHOP_NODES: SequenceNode[] = [
   { kind: "leaf", bx: 0.12, by: 1.05, dx: 0.11, dy: -0.62, depth: 0.7, size: 86, rot0: 0.35, drot: -1.1, phase: 4.9 },
   { kind: "bottle", bx: 0.22, by: 1.36, dx: 0.09, dy: -0.58, depth: 0.85, size: 122, rot0: -0.12, drot: 0.3, phase: 5.5 },
   { kind: "bowl", bx: 0.88, by: 1.38, dx: -0.07, dy: -0.54, depth: 0.8, size: 112, rot0: -0.08, drot: 0.26, phase: 6.1 },
+];
+
+const ABOUT_NODES: SequenceNode[] = [
+  { kind: "farm", bx: 0.09, by: 0.22, dx: 0.08, dy: -0.3, depth: 0.94, size: 132, rot0: -0.05, drot: 0.14, phase: 0.2 },
+  { kind: "sprig", bx: 0.89, by: 0.25, dx: -0.08, dy: -0.34, depth: 0.9, size: 112, rot0: 0.15, drot: -0.45, phase: 1.1 },
+  { kind: "grainstalk", bx: 0.14, by: 0.64, dx: 0.09, dy: -0.45, depth: 0.84, size: 118, rot0: -0.18, drot: 0.42, phase: 2.0 },
+  { kind: "purity", bx: 0.86, by: 0.68, dx: -0.09, dy: -0.44, depth: 0.86, size: 112, rot0: 0.06, drot: -0.22, phase: 2.8 },
+  { kind: "leaf", bx: 0.26, by: 1.04, dx: 0.1, dy: -0.58, depth: 0.72, size: 92, rot0: -0.38, drot: 1.0, phase: 3.7 },
+  { kind: "bowl", bx: 0.82, by: 1.12, dx: -0.08, dy: -0.54, depth: 0.84, size: 118, rot0: -0.1, drot: 0.28, phase: 4.5 },
+  { kind: "mortar", bx: 0.16, by: 1.36, dx: 0.08, dy: -0.56, depth: 0.84, size: 118, rot0: -0.08, drot: 0.24, phase: 5.3 },
 ];
 
 const DISTRIBUTOR_NODES: SequenceNode[] = [
@@ -160,6 +194,116 @@ function drawMortar(ctx: CanvasRenderingContext2D, s: number) {
   ctx.lineWidth = 2.2;
   ctx.strokeStyle = "rgba(27, 61, 42, 0.5)";
   ctx.stroke();
+}
+
+function drawSprig(ctx: CanvasRenderingContext2D, s: number) {
+  ctx.beginPath();
+  ctx.moveTo(0, s * 0.46);
+  ctx.quadraticCurveTo(s * 0.05, 0, 0, -s * 0.42);
+  ctx.strokeStyle = "rgba(27, 61, 42, 0.5)";
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  const leaves = [
+    { x: 0, y: -s * 0.36, rot: 0, scale: 0.34 },
+    { x: -s * 0.1, y: -s * 0.04, rot: -0.8, scale: 0.38 },
+    { x: s * 0.1, y: s * 0.12, rot: 0.8, scale: 0.38 },
+  ];
+  for (const lf of leaves) {
+    ctx.save();
+    ctx.translate(lf.x, lf.y);
+    ctx.rotate(lf.rot);
+    drawLeaf(ctx, s * lf.scale);
+    ctx.restore();
+  }
+}
+
+function drawPurity(ctx: CanvasRenderingContext2D, s: number) {
+  const r = s * 0.4;
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.lineTo(r * 0.85, -r * 0.6);
+  ctx.quadraticCurveTo(r * 0.85, r * 0.42, 0, r);
+  ctx.quadraticCurveTo(-r * 0.85, r * 0.42, -r * 0.85, -r * 0.6);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(60, 116, 76, 0.3)";
+  ctx.fill();
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = "rgba(27, 61, 42, 0.5)";
+  ctx.stroke();
+
+  ctx.save();
+  ctx.scale(0.45, 0.45);
+  drawLeaf(ctx, s);
+  ctx.restore();
+}
+
+function drawFarm(ctx: CanvasRenderingContext2D, s: number) {
+  const r = s * 0.46;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(251, 247, 239, 0.58)";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(60, 116, 76, 0.42)";
+  ctx.stroke();
+
+  // Warm sun
+  ctx.beginPath();
+  ctx.arc(r * 0.25, -r * 0.28, r * 0.2, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(217, 164, 65, 0.58)";
+  ctx.fill();
+
+  // Rolling farm hills
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, r - 1, 0, Math.PI * 2);
+  ctx.clip();
+
+  ctx.beginPath();
+  ctx.moveTo(-r, r * 0.15);
+  ctx.quadraticCurveTo(-r * 0.2, -r * 0.15, r, r * 0.2);
+  ctx.lineTo(r, r);
+  ctx.lineTo(-r, r);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(60, 116, 76, 0.44)";
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(-r, r * 0.45);
+  ctx.quadraticCurveTo(r * 0.25, r * 0.1, r, r * 0.45);
+  ctx.lineTo(r, r);
+  ctx.lineTo(-r, r);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(27, 61, 42, 0.48)";
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawGrainStalk(ctx: CanvasRenderingContext2D, s: number) {
+  ctx.beginPath();
+  ctx.moveTo(0, s * 0.48);
+  ctx.quadraticCurveTo(s * 0.06, 0, 0, -s * 0.46);
+  ctx.strokeStyle = "rgba(27, 61, 42, 0.5)";
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  for (let i = -3; i <= 2; i++) {
+    const y = i * s * 0.11;
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(side * s * 0.08, y);
+      ctx.rotate(side * 0.55);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s * 0.06, s * 0.12, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(217, 164, 65, 0.58)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(27, 61, 42, 0.36)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
 }
 
 function drawLeaf(ctx: CanvasRenderingContext2D, s: number) {
@@ -324,6 +468,237 @@ function drawPlane(ctx: CanvasRenderingContext2D, s: number) {
   ctx.stroke();
 }
 
+function drawOilDrop(ctx: CanvasRenderingContext2D, s: number) {
+  const r = s * 0.34;
+  ctx.beginPath();
+  ctx.moveTo(0, -s * 0.48);
+  ctx.bezierCurveTo(r * 1.15, -s * 0.04, r * 1.05, s * 0.46, 0, s * 0.46);
+  ctx.bezierCurveTo(-r * 1.05, s * 0.46, -r * 1.15, -s * 0.04, 0, -s * 0.48);
+  ctx.fillStyle = "rgba(217, 164, 65, 0.54)";
+  ctx.fill();
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = "rgba(180, 120, 28, 0.52)";
+  ctx.stroke();
+
+  // Golden highlight
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.28, s * 0.14, r * 0.16, r * 0.32, -0.25, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(251, 247, 239, 0.68)";
+  ctx.fill();
+}
+
+function drawSpiceFlower(ctx: CanvasRenderingContext2D, s: number) {
+  const petals = 8;
+  const r = s * 0.42;
+  for (let i = 0; i < petals; i++) {
+    const a = (i * Math.PI * 2) / petals;
+    ctx.save();
+    ctx.rotate(a);
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.14);
+    ctx.quadraticCurveTo(r * 0.2, -r * 0.6, 0, -r);
+    ctx.quadraticCurveTo(-r * 0.2, -r * 0.6, 0, -r * 0.14);
+    ctx.fillStyle = "rgba(184, 92, 46, 0.44)";
+    ctx.fill();
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = "rgba(27, 61, 42, 0.42)";
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.2, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(217, 164, 65, 0.68)";
+  ctx.fill();
+}
+
+function drawSpoon(ctx: CanvasRenderingContext2D, s: number) {
+  // Handle
+  ctx.beginPath();
+  ctx.roundRect(-s * 0.055, -s * 0.04, s * 0.11, s * 0.52, s * 0.05);
+  ctx.fillStyle = "rgba(164, 112, 68, 0.52)";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(27, 61, 42, 0.44)";
+  ctx.stroke();
+
+  // Spoon bowl
+  ctx.beginPath();
+  ctx.ellipse(0, -s * 0.24, s * 0.22, s * 0.26, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(184, 128, 78, 0.55)";
+  ctx.fill();
+  ctx.stroke();
+
+  // Turmeric / spice mound inside spoon
+  ctx.beginPath();
+  ctx.ellipse(0, -s * 0.24, s * 0.14, s * 0.16, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(217, 164, 65, 0.72)";
+  ctx.fill();
+}
+
+function drawVine(ctx: CanvasRenderingContext2D, s: number) {
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.16, s * 0.48);
+  ctx.bezierCurveTo(s * 0.18, s * 0.16, -s * 0.18, -s * 0.16, s * 0.14, -s * 0.48);
+  ctx.strokeStyle = "rgba(60, 116, 76, 0.46)";
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  const buds = [
+    { x: -s * 0.04, y: s * 0.26, rot: -0.7, scale: 0.32 },
+    { x: s * 0.04, y: s * 0.04, rot: 0.75, scale: 0.36 },
+    { x: -s * 0.03, y: -s * 0.18, rot: -0.65, scale: 0.34 },
+    { x: s * 0.12, y: -s * 0.4, rot: 0.3, scale: 0.28 },
+  ];
+  for (const b of buds) {
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(b.rot);
+    drawLeaf(ctx, s * b.scale);
+    ctx.restore();
+  }
+}
+
+function drawClayPot(ctx: CanvasRenderingContext2D, s: number) {
+  // Gentle rising steam curls
+  for (const sx of [-s * 0.12, s * 0.1]) {
+    ctx.beginPath();
+    ctx.moveTo(sx, -s * 0.24);
+    ctx.bezierCurveTo(sx - s * 0.07, -s * 0.34, sx + s * 0.07, -s * 0.42, sx, -s * 0.5);
+    ctx.strokeStyle = "rgba(217, 164, 65, 0.52)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  // Terracotta pot belly
+  ctx.beginPath();
+  ctx.ellipse(0, s * 0.14, s * 0.4, s * 0.32, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(200, 96, 43, 0.44)";
+  ctx.fill();
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = "rgba(27, 61, 42, 0.46)";
+  ctx.stroke();
+
+  // Neck & flared rim
+  ctx.beginPath();
+  ctx.roundRect(-s * 0.26, -s * 0.2, s * 0.52, s * 0.11, s * 0.05);
+  ctx.fillStyle = "rgba(184, 84, 36, 0.54)";
+  ctx.fill();
+  ctx.stroke();
+
+  // Traditional decorative band
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.34, s * 0.06);
+  ctx.quadraticCurveTo(0, s * 0.14, s * 0.34, s * 0.06);
+  ctx.strokeStyle = "rgba(251, 247, 239, 0.72)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function drawBananaLeaf(ctx: CanvasRenderingContext2D, s: number) {
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.48, s * 0.18);
+  ctx.bezierCurveTo(-s * 0.2, -s * 0.38, s * 0.32, -s * 0.32, s * 0.48, -s * 0.08);
+  ctx.bezierCurveTo(s * 0.28, s * 0.34, -s * 0.22, s * 0.38, -s * 0.48, s * 0.18);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(60, 116, 76, 0.42)";
+  ctx.fill();
+  ctx.lineWidth = 2.1;
+  ctx.strokeStyle = "rgba(27, 61, 42, 0.48)";
+  ctx.stroke();
+
+  // Central midrib
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.46, s * 0.16);
+  ctx.quadraticCurveTo(0, -s * 0.02, s * 0.45, -s * 0.08);
+  ctx.strokeStyle = "rgba(251, 247, 239, 0.72)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Parallel veins
+  for (const t of [-0.2, 0, 0.2]) {
+    ctx.beginPath();
+    ctx.moveTo(t * s, t * -s * 0.14);
+    ctx.lineTo(t * s + s * 0.08, t * -s * 0.14 - s * 0.15);
+    ctx.moveTo(t * s, t * -s * 0.14);
+    ctx.lineTo(t * s + s * 0.06, t * -s * 0.14 + s * 0.16);
+    ctx.strokeStyle = "rgba(251, 247, 239, 0.45)";
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+  }
+}
+
+function drawJar(ctx: CanvasRenderingContext2D, s: number) {
+  const w = s * 0.62;
+  const h = s * 0.78;
+  // Wooden lid
+  ctx.beginPath();
+  ctx.roundRect(-w * 0.36, -h * 0.56, w * 0.72, h * 0.16, 5);
+  ctx.fillStyle = "rgba(150, 98, 56, 0.6)";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(27, 61, 42, 0.46)";
+  ctx.stroke();
+
+  // Glass jar body
+  ctx.beginPath();
+  ctx.roundRect(-w / 2, -h * 0.38, w, h * 0.88, s * 0.12);
+  ctx.fillStyle = "rgba(217, 164, 65, 0.4)";
+  ctx.fill();
+  ctx.stroke();
+
+  // Cream label
+  ctx.beginPath();
+  ctx.roundRect(-w * 0.36, -h * 0.14, w * 0.72, h * 0.4, 5);
+  ctx.fillStyle = "rgba(251, 247, 239, 0.84)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(60, 116, 76, 0.42)";
+  ctx.stroke();
+}
+
+function drawCoconutHalf(ctx: CanvasRenderingContext2D, s: number) {
+  const r = s * 0.4;
+  // Outer brown shell
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(122, 78, 46, 0.56)";
+  ctx.fill();
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = "rgba(27, 61, 42, 0.46)";
+  ctx.stroke();
+
+  // White coconut kernel ring
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.76, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(251, 247, 239, 0.88)";
+  ctx.fill();
+
+  // Hollow center
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.44, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(212, 198, 172, 0.48)";
+  ctx.fill();
+}
+
+function drawCurryLeaf(ctx: CanvasRenderingContext2D, s: number) {
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.08, s * 0.46);
+  ctx.quadraticCurveTo(s * 0.08, 0, -s * 0.04, -s * 0.44);
+  ctx.strokeStyle = "rgba(27, 61, 42, 0.5)";
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  const pairs = [-0.26, -0.06, 0.14, 0.32];
+  for (const py of pairs) {
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(side * s * 0.14, py * s);
+      ctx.rotate(side * 0.95);
+      drawLeaf(ctx, s * 0.28);
+      ctx.restore();
+    }
+  }
+}
+
 function drawCompass(ctx: CanvasRenderingContext2D, s: number) {
   const r = s * 0.4;
   ctx.beginPath();
@@ -396,9 +771,34 @@ function drawGlobeBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number, 
   ctx.restore();
 }
 
+function drawHomeBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number, progress: number) {
+  const shiftY = (progress - 0.5) * h * 0.26;
+  ctx.save();
+
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.05, h * 0.74 - shiftY);
+  ctx.bezierCurveTo(w * 0.28, h * 0.34 - shiftY * 0.5, w * 0.68, h * 0.88 + shiftY * 0.4, w * 1.05, h * 0.36 + shiftY);
+  ctx.strokeStyle = "rgba(60, 116, 76, 0.26)";
+  ctx.lineWidth = 2.8;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.05, h * 0.28 + shiftY * 0.6);
+  ctx.bezierCurveTo(w * 0.35, h * 0.64 + shiftY * 0.3, w * 0.72, h * 0.16 - shiftY * 0.5, w * 1.05, h * 0.64 - shiftY * 0.6);
+  ctx.strokeStyle = "rgba(217, 164, 65, 0.3)";
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
 function drawRouteBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number, progress: number, variant: ScrollSequenceVariant) {
   if (variant === "export") {
     drawGlobeBackdrop(ctx, w, h, progress);
+    return;
+  }
+  if (variant === "home") {
+    drawHomeBackdrop(ctx, w, h, progress);
     return;
   }
 
@@ -436,7 +836,16 @@ export default function ScrollSequenceBg({ variant }: { variant: ScrollSequenceV
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const nodes = variant === "export" ? EXPORT_NODES : variant === "distributors" ? DISTRIBUTOR_NODES : SHOP_NODES;
+    const nodes =
+      variant === "export"
+        ? EXPORT_NODES
+        : variant === "distributors"
+          ? DISTRIBUTOR_NODES
+          : variant === "about"
+            ? ABOUT_NODES
+            : variant === "home"
+              ? HOME_NODES
+              : SHOP_NODES;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let width = 0;
@@ -491,12 +900,25 @@ export default function ScrollSequenceBg({ variant }: { variant: ScrollSequenceV
         else if (node.kind === "bowl") drawBowl(ctx, s);
         else if (node.kind === "mortar") drawMortar(ctx, s);
         else if (node.kind === "leaf") drawLeaf(ctx, s);
+        else if (node.kind === "sprig") drawSprig(ctx, s);
+        else if (node.kind === "purity") drawPurity(ctx, s);
+        else if (node.kind === "farm") drawFarm(ctx, s);
+        else if (node.kind === "grainstalk") drawGrainStalk(ctx, s);
         else if (node.kind === "truck") drawTruck(ctx, s);
         else if (node.kind === "crate") drawCrate(ctx, s);
         else if (node.kind === "hub") drawHub(ctx, s);
         else if (node.kind === "container") drawContainer(ctx, s);
         else if (node.kind === "ship") drawShip(ctx, s);
         else if (node.kind === "plane") drawPlane(ctx, s);
+        else if (node.kind === "vine") drawVine(ctx, s);
+        else if (node.kind === "oildrop") drawOilDrop(ctx, s);
+        else if (node.kind === "spiceflower") drawSpiceFlower(ctx, s);
+        else if (node.kind === "spoon") drawSpoon(ctx, s);
+        else if (node.kind === "claypot") drawClayPot(ctx, s);
+        else if (node.kind === "bananaleaf") drawBananaLeaf(ctx, s);
+        else if (node.kind === "jar") drawJar(ctx, s);
+        else if (node.kind === "coconuthalf") drawCoconutHalf(ctx, s);
+        else if (node.kind === "curryleaf") drawCurryLeaf(ctx, s);
         else drawCompass(ctx, s);
 
         ctx.restore();

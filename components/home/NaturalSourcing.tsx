@@ -43,7 +43,7 @@ const icons = { chosen: IngredientsIcon, made: LocalProductionIcon, goodness: Go
 
 export default function NaturalSourcing({ learnMore = true }: { learnMore?: boolean }) {
   return (
-    <section id="sourcing" aria-labelledby="sourcing-title" className="relative overflow-hidden bg-cream py-16 sm:py-20 md:py-24">
+    <section id="sourcing" aria-labelledby="sourcing-title" className="relative overflow-hidden py-16 sm:py-20 md:py-24">
       {/* Subtle background ambient glows */}
       <div aria-hidden="true" className="pointer-events-none absolute -left-20 top-20 h-72 w-72 rounded-full bg-honey/10 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -right-20 bottom-10 h-72 w-72 rounded-full bg-leaf/10 blur-3xl" />

@@ -16,7 +16,7 @@ export default function Reviews({ reviews, stats }: { reviews: PublicReview[]; s
   const remaining = stats.total - reviews.length;
 
   return (
-    <section id="reviews" aria-labelledby="reviews-title" className="relative overflow-hidden bg-sand/40 py-16 md:py-24">
+    <section id="reviews" aria-labelledby="reviews-title" className="relative overflow-hidden bg-sand/15 py-16 md:py-24">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-[0.05]"

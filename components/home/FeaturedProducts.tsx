@@ -28,7 +28,7 @@ export default function FeaturedProducts() {
   const items = catalogue.filter((p) => matches(p, active));
 
   return (
-    <section id="featured" aria-labelledby="featured-title" className="relative overflow-hidden bg-cream py-16 md:py-24">
+    <section id="featured" aria-labelledby="featured-title" className="relative overflow-hidden py-16 md:py-24">
       <div aria-hidden="true" className="pointer-events-none absolute -right-40 top-10 h-80 w-80 rounded-full bg-honey/10 blur-3xl" />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal>

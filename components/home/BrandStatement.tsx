@@ -43,7 +43,7 @@ export default function BrandStatement() {
     <section
       id="brand"
       aria-labelledby="brand-title"
-      className="relative overflow-hidden bg-sand/50 py-16 sm:py-20 md:py-24"
+      className="relative overflow-hidden bg-sand/15 py-16 sm:py-20 md:py-24"
     >
       {/* Warm ambient glows */}
       <div aria-hidden="true" className="pointer-events-none absolute -left-28 top-10 h-80 w-80 rounded-full bg-honey/20 blur-3xl" />

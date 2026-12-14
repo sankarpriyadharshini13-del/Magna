@@ -96,7 +96,7 @@ export default function RateProducts() {
   };
 
   return (
-    <section id="rate-products" aria-labelledby="rate-products-title" className="relative overflow-hidden bg-white py-14 md:py-20">
+    <section id="rate-products" aria-labelledby="rate-products-title" className="relative overflow-hidden bg-white/15 py-14 md:py-20">
       <div aria-hidden="true" className="pointer-events-none absolute -right-28 top-6 h-64 w-64 rounded-full bg-honey/10 blur-3xl" />
       <div className="relative mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <Reveal>

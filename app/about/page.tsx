@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import ScrollSequenceBg from "@/components/layout/ScrollSequenceBg";
 import SiteShell from "@/components/layout/SiteShell";
 import Reveal from "@/components/home/Reveal";
 import SectionHeading from "@/components/home/SectionHeading";
@@ -33,8 +34,10 @@ const principles = [
 export default function AboutPage() {
   return (
     <SiteShell>
+      <ScrollSequenceBg variant="about" />
+      <div className="relative z-10">
       {/* Hero */}
-      <section className="relative overflow-hidden bg-cream py-16 md:py-24">
+      <section className="relative overflow-hidden bg-cream/35 py-16 md:py-24">
         <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-honey/20 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -left-24 -bottom-24 h-80 w-80 rounded-full bg-leaf/10 blur-3xl" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -51,7 +54,7 @@ export default function AboutPage() {
       </section>
 
       {/* Philosophy */}
-      <section id="sourcing" className="bg-sand/45 py-14 md:py-20">
+      <section id="sourcing" className="bg-sand/20 py-14 md:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <SectionHeading
@@ -78,7 +81,7 @@ export default function AboutPage() {
       </section>
 
       {/* From our kitchen to yours */}
-      <section className="bg-cream py-14 md:py-20">
+      <section className="bg-cream/35 py-14 md:py-20">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <SectionHeading
@@ -105,7 +108,7 @@ export default function AboutPage() {
       </section>
 
       {/* Team */}
-      <section className="bg-cream py-14 md:py-20">
+      <section className="bg-cream/35 py-14 md:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <SectionHeading
@@ -133,6 +136,7 @@ export default function AboutPage() {
           </ul>
         </div>
       </section>
+      </div>
     </SiteShell>
   );
 }

@@ -133,8 +133,8 @@ export default function FAQ() {
   const remaining = ALL_FAQS.filter((f) => f !== featured);
 
   return (
-    <section id="faq" aria-labelledby="faq-title" className="relative overflow-hidden bg-cream py-16 md:py-24">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-gradient-to-b from-sand/70 to-transparent" />
+    <section id="faq" aria-labelledby="faq-title" className="relative overflow-hidden py-16 md:py-24">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-gradient-to-b from-sand/20 to-transparent" />
       <div aria-hidden="true" className="pointer-events-none absolute -left-28 top-24 h-72 w-72 rounded-full bg-leaf/10 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 bottom-10 h-80 w-80 rounded-full bg-honey/10 blur-3xl" />
 

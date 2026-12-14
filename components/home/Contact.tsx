@@ -10,7 +10,7 @@ const field =
 
 export default function Contact() {
   return (
-    <section id="contact" aria-labelledby="contact-title" className="relative overflow-hidden bg-sand/45 py-16 md:py-24">
+    <section id="contact" aria-labelledby="contact-title" className="relative overflow-hidden bg-sand/15 py-16 md:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid overflow-hidden rounded-[2rem] bg-white shadow-lift ring-1 ring-forest/[0.06] lg:grid-cols-5">
           <Reveal className="bg-forest p-7 text-cream sm:p-10 lg:col-span-2">

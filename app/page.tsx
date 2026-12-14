@@ -1,3 +1,4 @@
+import ScrollSequenceBg from "@/components/layout/ScrollSequenceBg";
 import SiteShell from "@/components/layout/SiteShell";
 import Hero from "@/components/home/Hero";
 import BrandStatement from "@/components/home/BrandStatement";
@@ -15,15 +16,18 @@ export default async function Home() {
   const [{ reviews }, reviewStats, visibility] = await Promise.all([getReviewsPage({ limit: 8 }), getReviewStats(), getPageVisibility()]);
   return (
     <SiteShell>
-      <Hero />
-      <BrandStatement />
-      <NaturalSourcing />
-      {visibility.ecommerce !== false && <FeaturedProducts />}
-      {/* Only for the signed-in customer, and only while a delivered product still needs a rating. */}
-      <RateProducts />
-      <Reviews reviews={reviews} stats={reviewStats} />
-      <FAQ />
-      <Contact />
+      <ScrollSequenceBg variant="home" />
+      <div className="relative z-10">
+        <Hero />
+        <BrandStatement />
+        <NaturalSourcing />
+        {visibility.ecommerce !== false && <FeaturedProducts />}
+        {/* Only for the signed-in customer, and only while a delivered product still needs a rating. */}
+        <RateProducts />
+        <Reviews reviews={reviews} stats={reviewStats} />
+        <FAQ />
+        <Contact />
+      </div>
     </SiteShell>
   );
 }
