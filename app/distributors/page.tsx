@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import type { SVGProps } from "react";
+import ScrollSequenceBg from "@/components/layout/ScrollSequenceBg";
 import SiteShell from "@/components/layout/SiteShell";
 import ProductCategorySections from "@/components/product/ProductCategorySections";
 import TradeRequestForms from "@/components/enquiry/TradeRequestForms";
@@ -192,8 +193,10 @@ export default async function DistributorsPage() {
 
   return (
     <SiteShell>
+      <ScrollSequenceBg variant="distributors" />
+      <div className="relative z-10">
       {/* Hero: High-Impact Editorial Banner */}
-      <section className="relative overflow-hidden bg-cream py-16 sm:py-20 md:py-24">
+      <section className="relative overflow-hidden bg-cream/35 py-16 sm:py-20 md:py-24">
         <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-96 w-96 rounded-full bg-honey/20 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -left-20 bottom-0 h-96 w-96 rounded-full bg-leaf/10 blur-3xl" />
 
@@ -223,7 +226,7 @@ export default async function DistributorsPage() {
         </div>
       </section>
 
-      <section id="catalogue" className="bg-cream pb-16 md:pb-24">
+      <section id="catalogue" className="bg-cream/35 pb-16 md:pb-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -255,7 +258,7 @@ export default async function DistributorsPage() {
       </section>
 
       {/* Why partner: Editorial benefit list */}
-      <section className="bg-sand/40 py-16 sm:py-20 md:py-24">
+      <section className="bg-sand/20 py-16 sm:py-20 md:py-24">
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <SectionHeading
@@ -296,7 +299,7 @@ export default async function DistributorsPage() {
       </section>
 
       {/* Solutions: Channel Specific Offerings */}
-      <section className="bg-cream py-16 sm:py-20 md:py-24">
+      <section className="bg-cream/35 py-16 sm:py-20 md:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <SectionHeading
@@ -338,7 +341,7 @@ export default async function DistributorsPage() {
       </section>
 
       {/* Private Labelling */}
-      <section id="private-label" className="bg-sand/40 py-16 sm:py-20 md:py-24">
+      <section id="private-label" className="bg-sand/20 py-16 sm:py-20 md:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <div className="mx-auto max-w-3xl text-center">
@@ -385,7 +388,7 @@ export default async function DistributorsPage() {
       </section>
 
       {/* Flexible order quantities: quiet editorial cards (no icons, numbers or rules) */}
-      <section className="bg-cream py-16 sm:py-20 md:py-24">
+      <section className="bg-cream/35 py-16 sm:py-20 md:py-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <SectionHeading
@@ -431,7 +434,7 @@ export default async function DistributorsPage() {
         </div>
       </section>
 
-      <section id="partnership-process" className="bg-sand/40 py-16 sm:py-20 md:py-24">
+      <section id="partnership-process" className="bg-sand/20 py-16 sm:py-20 md:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <SectionHeading
@@ -452,7 +455,7 @@ export default async function DistributorsPage() {
         </div>
       </section>
 
-      <section id="enquire" className="relative overflow-hidden bg-sand/40 py-16 sm:py-20 md:py-24">
+      <section id="enquire" className="relative overflow-hidden bg-sand/20 py-16 sm:py-20 md:py-24">
         <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-honey/15 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-leaf/15 blur-3xl" />
 
@@ -498,6 +501,7 @@ export default async function DistributorsPage() {
           </div>
         </div>
       </section>
+      </div>
     </SiteShell>
   );
 }

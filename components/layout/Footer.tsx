@@ -53,7 +53,7 @@ const headingClass = "text-[11px] font-bold uppercase tracking-[0.24em] text-hon
 
 export default function Footer() {
   return (
-    <footer className="relative overflow-hidden bg-gradient-to-b from-forest to-forest-deep text-cream/70">
+    <footer className="relative z-10 overflow-hidden bg-gradient-to-b from-forest to-forest-deep text-cream/70">
       {/* Honey hairline along the top edge, echoing the accents used across sections */}
       <div aria-hidden="true" className="h-px bg-gradient-to-r from-transparent via-honey/60 to-transparent" />
 
