@@ -111,6 +111,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     return p.visible && p.channels.includes("ecommerce") && stock <= LOW_STOCK;
   });
   const soldOut = stockAlerts.filter((p) => (availableStock(p) ?? 0) <= 0).length;
+  const pendingReviews = data.reviews.filter((r) => !r.published).length;
   const storeName = data.settings.store.name || "Magna Eco Bites";
 
   return (
@@ -147,6 +148,15 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                         aria-label={`${stockAlerts.length} stock alert${stockAlerts.length === 1 ? "" : "s"}`}
                       >
                         {stockAlerts.length}
+                      </span>
+                    )}
+                    {it.href === "/admin/reviews" && pendingReviews > 0 && (
+                      <span
+                        className="adm-badge-n"
+                        title={`${pendingReviews} new review${pendingReviews === 1 ? "" : "s"} awaiting approval`}
+                        aria-label={`${pendingReviews} pending review${pendingReviews === 1 ? "" : "s"}`}
+                      >
+                        {pendingReviews}
                       </span>
                     )}
                   </Link>

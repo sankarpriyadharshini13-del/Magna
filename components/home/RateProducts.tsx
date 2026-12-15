@@ -105,7 +105,7 @@ export default function RateProducts() {
             eyebrow="Your orders"
             title={
               <>
-                Rate the products <span className="italic text-leaf">you bought</span>
+                Rate the products <span className="italic text-clay">you bought</span>
               </>
             }
             lead="These packs were delivered to you. A star rating, with a line or two if you like, helps other home cooks choose."

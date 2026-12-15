@@ -44,7 +44,7 @@ export default function AboutPage() {
             </span>
 
             <h1 className="type-page-title mt-6 text-forest">
-              Pure Nature. <span className="italic text-leaf">Powerful You.</span>
+              Pure Nature. <span className="italic text-clay">Powerful You.</span>
             </h1>
 
             <p className="mx-auto mt-6 max-w-3xl text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
@@ -62,7 +62,7 @@ export default function AboutPage() {
             <SectionHeading
               align="center"
               eyebrow="Our Philosophy"
-              title={<>Made the Slow Way, <span className="italic text-leaf">On Purpose</span></>}
+              title={<>Made the Slow Way, <span className="italic text-clay">On Purpose</span></>}
               lead="Modern food processing often trades flavour and nutrition for speed. We choose the opposite path. Every batch at Magna Eco Bites is prepared in small quantities under the direct supervision of our founders, ensuring freshness you can taste and trust."
             />
           </Reveal>
@@ -89,7 +89,7 @@ export default function AboutPage() {
             <Reveal>
               <SectionHeading
                 eyebrow="From Our Kitchen to Yours"
-                title={<>Everyday nourishment, <span className="italic text-leaf">timeless flavour</span></>}
+                title={<>Everyday nourishment, <span className="italic text-clay">timeless flavour</span></>}
                 lead="Whether it is a spoonful of our signature Idli Podi paired with sesame oil, nutrient-rich Moringa blends, or pure country sugar for your morning filter coffee, Magna Eco Bites brings everyday nourishment and timeless South Indian flavour to homes, restaurants, and communities worldwide."
               />
             </Reveal>
@@ -118,7 +118,7 @@ export default function AboutPage() {
             <SectionHeading
               align="center"
               eyebrow="Our team"
-              title={<>The people behind <span className="italic text-leaf">Magna Bites</span></>}
+              title={<>The people behind <span className="italic text-clay">Magna Bites</span></>}
             />
           </Reveal>
           <ul className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

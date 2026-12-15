@@ -182,7 +182,7 @@ export default async function ProductPage({
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-leaf sm:text-xs">Recommended products</p>
-                <h2 id="related-title" className="type-section-title mt-2 text-forest">You may <span className="italic text-leaf">also like</span></h2>
+                <h2 id="related-title" className="type-section-title mt-2 text-forest">You may <span className="italic text-clay">also like</span></h2>
               </div>
               <Link href={isExport ? "/export" : isDistributorEnquiry ? "/distributors" : "/shop"} className="focus-ring group inline-flex items-center gap-2 self-start rounded-full border border-forest/15 px-5 py-2.5 text-sm font-semibold text-forest transition-colors hover:border-forest hover:bg-forest hover:text-cream sm:self-auto">
                 {isExport ? "View export range" : isDistributorEnquiry ? "View distributor range" : "View all products"} <ArrowIcon width={16} height={16} />

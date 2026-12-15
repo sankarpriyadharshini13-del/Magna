@@ -39,7 +39,7 @@ export default function FeaturedProducts() {
                 Our Shop
               </p>
               <h2 id="featured-title" className="type-section-title mt-3 text-forest">
-                Straight from our kitchen, <span className="italic text-leaf">to yours</span>
+                Straight from our kitchen, <span className="italic text-clay">to yours</span>
               </h2>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-ink/65 sm:text-lg">
                 Ground and packed in our own kitchen in Chennai. Pick a favourite, or try the whole range.

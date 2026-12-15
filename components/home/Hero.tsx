@@ -80,7 +80,7 @@ export default async function Hero() {
           </p>
           <h1 id="hero-title" className="type-hero-title mt-6 text-forest sm:mt-8">
             Natural food, the way your{" "}
-            <span className="relative inline-block pb-1 italic text-leaf">
+            <span className="relative inline-block pb-1 italic text-clay">
               grandmother
               <svg aria-hidden="true" viewBox="0 0 340 14" preserveAspectRatio="none" className="absolute -bottom-0.5 left-[6%] h-3 w-[88%]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M2 9C80 3 200 2 338 7" /></svg>
             </span>{" "}

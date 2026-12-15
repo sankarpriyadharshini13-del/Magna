@@ -297,7 +297,7 @@ export default function AccountPage() {
               Customer Portal
             </p>
             <h1 className="type-page-title mt-2 text-forest">
-              Manage Your <span className="italic text-leaf">Account</span>
+              Manage Your <span className="italic text-clay">Account</span>
             </h1>
           </div>
           <AccountContent />

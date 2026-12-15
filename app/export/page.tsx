@@ -13,7 +13,7 @@ import {
   ImportExportCodeIcon,
   PhytosanitarySealIcon,
 } from "@/components/ui/ExportDocumentIcons";
-import { ArrowIcon, DownloadIcon, GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
+import { ArrowIcon, GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
 import { site } from "@/data/site";
 import { productPages } from "@/lib/channels";
 import { getPageVisibility } from "@/lib/server/pageVisibility";
@@ -134,35 +134,8 @@ export default async function ExportPage() {
               </span>
 
               <h1 className="type-page-title mt-6 text-forest">
-                Delivering India&apos;s finest <span className="italic text-leaf">GI-tagged and natural agricultural treasures</span> to the world
+                Delivering India&apos;s finest <span className="italic text-clay">GI-tagged and natural agricultural treasures</span> to the world
               </h1>
-
-              <p className="mt-6 max-w-2xl text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
-                At <strong>Magna Eco Bites</strong>, we bridge the gap between India&apos;s richest agricultural heartlands and international markets. Based in Chennai, Tamil Nadu, one of India&apos;s premier maritime trade hubs, we are a trusted, certified exporter of authentic Geographical Indication (GI) products, cold-pressed oils, traditional spices, superfoods, and wholesome grains.
-              </p>
-              <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
-                Every shipment reflects our unwavering commitment to purity, farm-level traceability, and international quality standards. Our products are 100% natural, unrefined, and packed to preserve peak freshness across global transit.
-              </p>
-
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <a
-                  href="/api/catalogue"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-forest px-7 py-3 text-[15px] font-semibold text-cream shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-leaf hover:shadow-lift active:translate-y-0"
-                >
-                  Browse Brochures
-                </a>
-                <a
-                  href="/api/catalogue?download=1"
-                  download="magna-eco-bites-export-catalogue.pdf"
-                  aria-label="Download Export Brochure"
-                  title="Download Export Brochure"
-                  className="focus-ring inline-flex h-12 w-12 items-center justify-center rounded-full bg-clay text-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#c9531a] hover:shadow-lift active:translate-y-0"
-                >
-                  <DownloadIcon width={18} height={18} />
-                </a>
-              </div>
             </Reveal>
           </div>
 
@@ -184,12 +157,58 @@ export default async function ExportPage() {
         </div>
       </section>
 
-      <section id="catalogue" className="bg-cream/35 pb-16 md:pb-24">
+      <section className="bg-sand/20 py-14 sm:py-16 md:py-20">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+          <div className="lg:col-span-5">
+            <Reveal>
+              <div className="relative mx-auto aspect-[4/3] w-full max-w-md overflow-hidden rounded-[2rem] bg-sand/40 shadow-lift ring-1 ring-forest/10 lg:max-w-none">
+                <Image
+                  src="/images/export-agro-hero.jpg"
+                  alt="Indian GI-tagged spices, cold-pressed oil bottles, wholesome grains, and kraft export packaging"
+                  fill
+                  quality={78}
+                  sizes="(min-width: 1024px) 40vw, 92vw"
+                  className="object-cover"
+                />
+              </div>
+            </Reveal>
+          </div>
+          <div className="lg:col-span-7">
+            <Reveal delay={80}>
+              <p className="text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
+                At <strong>Magna Eco Bites</strong>, we bridge the gap between India&apos;s richest agricultural heartlands and international markets. Based in Chennai, Tamil Nadu, one of India&apos;s premier maritime trade hubs, we are a trusted, certified exporter of authentic Geographical Indication (GI) products, cold-pressed oils, traditional spices, superfoods, and wholesome grains.
+              </p>
+              <p className="mt-4 text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
+                Every shipment reflects our unwavering commitment to purity, farm-level traceability, and international quality standards. Our products are 100% natural, unrefined, and packed to preserve peak freshness across global transit.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <a
+                  href="/api/catalogue"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-forest px-7 py-3 text-[15px] font-semibold text-cream shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-leaf hover:shadow-lift active:translate-y-0"
+                >
+                  Browse Brochures
+                </a>
+                <a
+                  href="/api/catalogue?download=1"
+                  download="magna-eco-bites-export-catalogue.pdf"
+                  className="btn-primary"
+                >
+                  Download
+                </a>
+              </div>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
+      <section id="catalogue" className="bg-cream/35 pb-16 pt-14 md:pb-24 md:pt-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <SectionHeading
-                title={<>Products ready to <span className="italic text-leaf">ship</span></>}
+                title={<>Products ready to <span className="italic text-clay">ship</span></>}
               />
             </div>
           </Reveal>
@@ -222,7 +241,7 @@ export default async function ExportPage() {
               align="center"
               eyebrow="At a glance"
               id="quick-export-specifications"
-              title={<>Quick export <span className="italic text-leaf">specifications</span></>}
+              title={<>Quick export <span className="italic text-clay">specifications</span></>}
               lead="Current packaging and quotation details from our export range. Confirm product-specific options with the export team."
             />
           </Reveal>
@@ -285,7 +304,7 @@ export default async function ExportPage() {
             <SectionHeading
               align="center"
               eyebrow="Flexible Logistics"
-              title={<>LCL &amp; FCL <span className="italic text-leaf">shipment solutions</span></>}
+              title={<>LCL &amp; FCL <span className="italic text-clay">shipment solutions</span></>}
               lead="Whether you are a boutique speciality store testing new SKUs or a large-scale importer stocking regional distribution centres, we tailor our logistics to your volume requirements:"
             />
           </Reveal>
@@ -316,7 +335,7 @@ export default async function ExportPage() {
             <SectionHeading
               align="center"
               eyebrow="Registrations and consignment documents"
-              title={<>Certified Quality &amp; <span className="italic text-leaf">Regulatory Compliance</span></>}
+              title={<>Certified Quality &amp; <span className="italic text-clay">Regulatory Compliance</span></>}
               lead="Global trade demands complete transparency and strict adherence to statutory standards. Magna Eco Bites operates with full regulatory compliance to ensure smooth customs clearance at destination ports worldwide:"
             />
           </Reveal>
@@ -351,7 +370,7 @@ export default async function ExportPage() {
             <SectionHeading
               align="center"
               eyebrow="Export partnerships"
-              title={<>Why Global Importers Trust <span className="italic text-leaf">Magna Eco Bites</span></>}
+              title={<>Why Global Importers Trust <span className="italic text-clay">Magna Eco Bites</span></>}
             />
           </Reveal>
           
@@ -379,7 +398,7 @@ export default async function ExportPage() {
             <SectionHeading
               align="center"
               eyebrow="Export enquiry"
-              title={<>Request a <span className="italic text-leaf">Quote or Sample</span></>}
+              title={<>Request a <span className="italic text-clay">Quote or Sample</span></>}
               lead="Choose the request that suits you. Our export team will follow up with product, packaging, and shipping details."
             />
           </Reveal>

@@ -6,7 +6,7 @@ import ProductCategorySections from "@/components/product/ProductCategorySection
 import TradeRequestForms from "@/components/enquiry/TradeRequestForms";
 import Reveal from "@/components/home/Reveal";
 import SectionHeading from "@/components/home/SectionHeading";
-import { ArrowIcon, CheckIcon, DownloadIcon, GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
+import { ArrowIcon, CheckIcon, GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
 import { site } from "@/data/site";
 import { productPages } from "@/lib/channels";
 import { getPageVisibility } from "@/lib/server/pageVisibility";
@@ -207,32 +207,12 @@ export default async function DistributorsPage() {
               </span>
 
               <h1 className="type-page-title mt-6 text-forest">
-                Pan-India <span className="italic text-leaf">distribution &amp; bulk supply</span>
+                Pan-India <span className="italic text-clay">distribution &amp; bulk supply</span>
               </h1>
 
               <p className="mt-6 max-w-2xl text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
                 Bring authentic, stone-ground, 100% natural South Indian pantry staples to your region. Magna Eco Bites is expanding its distribution network across India. We work with regional distributors, retail chains, natural-products retailers, and HoReCa partners (hotels, restaurants, cafés, and caterers). Our range includes stone-ground podis, cold-pressed oils, unrefined sweeteners, spices, millets, and health mixes, made in small batches in Chennai and supplied across India.
               </p>
-
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <a
-                  href="/api/catalogue?channel=distributors"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-forest px-7 py-3 text-[15px] font-semibold text-cream shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-leaf hover:shadow-lift active:translate-y-0"
-                >
-                  Browse Brochure
-                </a>
-                <a
-                  href="/api/catalogue?channel=distributors&download=1"
-                  download="magna-eco-bites-distributors-catalogue.pdf"
-                  aria-label="Download Distributor Brochure"
-                  title="Download Distributor Brochure"
-                  className="focus-ring inline-flex h-12 w-12 items-center justify-center rounded-full bg-clay text-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#c9531a] hover:shadow-lift active:translate-y-0"
-                >
-                  <DownloadIcon width={18} height={18} />
-                </a>
-              </div>
             </Reveal>
           </div>
 
@@ -259,8 +239,25 @@ export default async function DistributorsPage() {
           <Reveal>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <SectionHeading
-                title={<>Products to <span className="italic text-leaf">stock &amp; sell</span></>}
+                title={<>Products to <span className="italic text-clay">stock &amp; sell</span></>}
               />
+              <div className="flex flex-wrap items-center gap-3">
+                <a
+                  href="/api/catalogue?channel=distributors"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-forest px-7 py-3 text-[15px] font-semibold text-cream shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-leaf hover:shadow-lift active:translate-y-0"
+                >
+                  Browse Brochure
+                </a>
+                <a
+                  href="/api/catalogue?channel=distributors&download=1"
+                  download="magna-eco-bites-distributors-catalogue.pdf"
+                  className="btn-primary"
+                >
+                  Download
+                </a>
+              </div>
             </div>
           </Reveal>
           {!catalogueOpen ? (
@@ -292,7 +289,7 @@ export default async function DistributorsPage() {
             <SectionHeading
               align="center"
               eyebrow="Why Partner With Magna Eco Bites?"
-              title={<>Support for your <span className="italic text-leaf">wholesale business</span></>}
+              title={<>Support for your <span className="italic text-clay">wholesale business</span></>}
             />
           </Reveal>
 
@@ -333,7 +330,7 @@ export default async function DistributorsPage() {
             <SectionHeading
               align="center"
               eyebrow="Solutions tailored to your business model"
-              title={<>A partner for every <span className="italic text-leaf">channel</span></>}
+              title={<>A partner for every <span className="italic text-clay">channel</span></>}
             />
           </Reveal>
           <div className="mt-12 grid gap-6 lg:grid-cols-3">
@@ -378,7 +375,7 @@ export default async function DistributorsPage() {
                 Private Labelling
               </p>
               <h2 className="type-section-title mt-5 text-forest">
-                Your brand, <span className="italic text-leaf">our authentic recipes</span>
+                Your brand, <span className="italic text-clay">our authentic recipes</span>
               </h2>
               <p className="mt-4 text-base leading-relaxed text-ink/65 sm:text-lg">
                 Launch a private-label range without setting up production. We make our traditional, small-batch recipes under your brand and pack them in formats ready for your market.
@@ -422,7 +419,7 @@ export default async function DistributorsPage() {
             <SectionHeading
               align="center"
               eyebrow="Flexible Order Quantities & Support"
-              title={<>Start small, <span className="italic text-leaf">scale with ease</span></>}
+              title={<>Start small, <span className="italic text-clay">scale with ease</span></>}
               lead="Whether you want to start with a sample test batch or place full truckload wholesale orders, we provide full support to help you introduce Magna Eco Bites to your market."
             />
           </Reveal>
@@ -468,7 +465,7 @@ export default async function DistributorsPage() {
             <SectionHeading
               align="center"
               eyebrow="How to get started"
-              title={<>From first enquiry to <span className="italic text-leaf">first order</span></>}
+              title={<>From first enquiry to <span className="italic text-clay">first order</span></>}
               lead="A straightforward process to help you assess the range and plan a wholesale order."
             />
           </Reveal>
@@ -492,7 +489,7 @@ export default async function DistributorsPage() {
             <SectionHeading
               align="center"
               eyebrow="Wholesale enquiries"
-              title={<>Become a partner or <span className="italic text-leaf">request a sample</span></>}
+              title={<>Become a partner or <span className="italic text-clay">request a sample</span></>}
               lead="Choose the request that suits you. Our team will help with wholesale details or a sample kit."
             />
           </Reveal>

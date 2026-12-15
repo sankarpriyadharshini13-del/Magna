@@ -145,7 +145,7 @@ export default function FAQ() {
             id="faq-title"
             className="type-section-title mt-4 text-forest"
           >
-            Frequently asked <span className="italic text-leaf">questions</span>
+            Frequently asked <span className="italic text-clay">questions</span>
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-ink/60 sm:text-base">
             Straight answers about our products, storage, orders and wholesale supply.

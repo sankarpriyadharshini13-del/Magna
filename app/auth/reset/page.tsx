@@ -147,7 +147,7 @@ export default function ResetPage() {
               Account Security
             </span>
             <h1 className="type-page-title mt-4 text-forest">
-              Reset Your <span className="italic text-leaf">Password</span>
+              Reset Your <span className="italic text-clay">Password</span>
             </h1>
             <p className="mt-2 text-sm text-ink/70">
               Set a secure new password for your Magna Eco Bites account.

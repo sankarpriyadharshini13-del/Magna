@@ -58,7 +58,7 @@ export default function BrandStatement() {
               id="brand-title"
               align="center"
               eyebrow="Why Magna Eco Bites"
-              title={<>Connecting you with the <span className="italic text-leaf">goodness of nature</span></>}
+              title={<>Connecting you with the <span className="italic text-clay">goodness of nature</span></>}
               lead={promise}
             />
           </div>

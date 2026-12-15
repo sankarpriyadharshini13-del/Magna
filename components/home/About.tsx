@@ -23,7 +23,7 @@ export default function About({ aboutLink = true, titleAs = "h2" }: { aboutLink?
               id="about-title"
               as={titleAs}
               eyebrow="Our story"
-              title={<>Rooted in South Indian <span className="italic text-leaf">tradition</span></>}
+              title={<>Rooted in South Indian <span className="italic text-clay">tradition</span></>}
             />
             <div className="mt-6 space-y-4 text-base leading-relaxed text-ink/70 sm:text-lg">
               <p>{story.inspiration}</p>
