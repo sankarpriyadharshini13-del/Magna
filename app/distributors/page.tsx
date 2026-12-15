@@ -255,7 +255,7 @@ export default async function DistributorsPage() {
                   download="magna-eco-bites-distributors-catalogue.pdf"
                   className="btn-primary"
                 >
-                  Download
+                  Download Brochure
                 </a>
               </div>
             </div>

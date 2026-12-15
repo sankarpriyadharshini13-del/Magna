@@ -195,7 +195,7 @@ export default async function ExportPage() {
                   download="magna-eco-bites-export-catalogue.pdf"
                   className="btn-primary"
                 >
-                  Download
+                  Download Brochure
                 </a>
               </div>
             </Reveal>
