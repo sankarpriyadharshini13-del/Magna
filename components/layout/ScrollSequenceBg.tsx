@@ -29,7 +29,12 @@ type NodeKind =
   | "bananaleaf"
   | "jar"
   | "coconuthalf"
-  | "curryleaf";
+  | "curryleaf"
+  | "family"
+  | "familyhome"
+  | "familyheart"
+  | "parentchild"
+  | "baby";
 
 interface SequenceNode {
   kind: NodeKind;
@@ -45,14 +50,14 @@ interface SequenceNode {
 }
 
 const HOME_NODES: SequenceNode[] = [
-  { kind: "bananaleaf", bx: 0.08, by: 0.22, dx: 0.08, dy: -0.32, depth: 0.94, size: 132, rot0: -0.18, drot: 0.36, phase: 0.2 },
-  { kind: "jar", bx: 0.9, by: 0.24, dx: -0.08, dy: -0.34, depth: 0.92, size: 120, rot0: 0.12, drot: -0.28, phase: 1.0 },
-  { kind: "mortar", bx: 0.14, by: 0.62, dx: 0.09, dy: -0.46, depth: 0.86, size: 120, rot0: -0.08, drot: 0.24, phase: 1.8 },
-  { kind: "coconuthalf", bx: 0.87, by: 0.68, dx: -0.08, dy: -0.44, depth: 0.88, size: 112, rot0: 0.14, drot: -0.32, phase: 2.6 },
-  { kind: "curryleaf", bx: 0.12, by: 1.04, dx: 0.1, dy: -0.56, depth: 0.82, size: 124, rot0: -0.22, drot: 0.48, phase: 3.4 },
-  { kind: "grainstalk", bx: 0.82, by: 1.1, dx: -0.09, dy: -0.52, depth: 0.85, size: 122, rot0: 0.16, drot: -0.36, phase: 4.2 },
-  { kind: "oildrop", bx: 0.24, by: 1.35, dx: 0.08, dy: -0.52, depth: 0.8, size: 100, rot0: -0.1, drot: 0.24, phase: 5.0 },
-  { kind: "jar", bx: 0.88, by: 1.38, dx: -0.08, dy: -0.54, depth: 0.84, size: 114, rot0: -0.12, drot: 0.26, phase: 5.7 },
+  { kind: "family", bx: 0.08, by: 0.22, dx: 0.08, dy: -0.32, depth: 0.94, size: 132, rot0: -0.18, drot: 0.36, phase: 0.2 },
+  { kind: "familyhome", bx: 0.9, by: 0.24, dx: -0.08, dy: -0.34, depth: 0.92, size: 120, rot0: 0.12, drot: -0.28, phase: 1.0 },
+  { kind: "familyheart", bx: 0.14, by: 0.62, dx: 0.09, dy: -0.46, depth: 0.86, size: 120, rot0: -0.08, drot: 0.24, phase: 1.8 },
+  { kind: "parentchild", bx: 0.87, by: 0.68, dx: -0.08, dy: -0.44, depth: 0.88, size: 112, rot0: 0.14, drot: -0.32, phase: 2.6 },
+  { kind: "baby", bx: 0.12, by: 1.04, dx: 0.1, dy: -0.56, depth: 0.82, size: 124, rot0: -0.22, drot: 0.48, phase: 3.4 },
+  { kind: "family", bx: 0.82, by: 1.1, dx: -0.09, dy: -0.52, depth: 0.85, size: 122, rot0: 0.16, drot: -0.36, phase: 4.2 },
+  { kind: "familyheart", bx: 0.24, by: 1.35, dx: 0.08, dy: -0.52, depth: 0.8, size: 100, rot0: -0.1, drot: 0.24, phase: 5.0 },
+  { kind: "familyhome", bx: 0.88, by: 1.38, dx: -0.08, dy: -0.54, depth: 0.84, size: 114, rot0: -0.12, drot: 0.26, phase: 5.7 },
 ];
 
 const SHOP_NODES: SequenceNode[] = [
@@ -699,6 +704,104 @@ function drawCurryLeaf(ctx: CanvasRenderingContext2D, s: number) {
   }
 }
 
+function drawFamilyPerson(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, bodyHeight: number) {
+  ctx.beginPath();
+  ctx.arc(x, y - bodyHeight * 0.62, r, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(212, 168, 110, 0.72)";
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.roundRect(x - r * 1.1, y - bodyHeight * 0.35, r * 2.2, bodyHeight * 0.58, r);
+  ctx.fillStyle = "rgba(60, 116, 76, 0.56)";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(27, 61, 42, 0.48)";
+  ctx.stroke();
+}
+
+function drawFamily(ctx: CanvasRenderingContext2D, s: number) {
+  drawFamilyPerson(ctx, -s * 0.24, s * 0.16, s * 0.13, s * 0.48);
+  drawFamilyPerson(ctx, s * 0.24, s * 0.16, s * 0.13, s * 0.48);
+  drawFamilyPerson(ctx, 0, s * 0.22, s * 0.09, s * 0.34);
+}
+
+function drawFamilyHome(ctx: CanvasRenderingContext2D, s: number) {
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.48, -s * 0.02);
+  ctx.lineTo(0, -s * 0.42);
+  ctx.lineTo(s * 0.48, -s * 0.02);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(200, 96, 43, 0.54)";
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.roundRect(-s * 0.34, -s * 0.04, s * 0.68, s * 0.48, s * 0.04);
+  ctx.fillStyle = "rgba(212, 168, 110, 0.66)";
+  ctx.fill();
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = "rgba(27, 61, 42, 0.48)";
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(0, s * 0.13, s * 0.11, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(251, 247, 239, 0.82)";
+  ctx.fill();
+}
+
+function drawFamilyHeart(ctx: CanvasRenderingContext2D, s: number) {
+  ctx.beginPath();
+  ctx.moveTo(0, s * 0.38);
+  ctx.bezierCurveTo(-s * 0.56, s * 0.08, -s * 0.46, -s * 0.34, -s * 0.18, -s * 0.34);
+  ctx.bezierCurveTo(-s * 0.06, -s * 0.34, 0, -s * 0.22, 0, -s * 0.12);
+  ctx.bezierCurveTo(0, -s * 0.22, s * 0.06, -s * 0.34, s * 0.18, -s * 0.34);
+  ctx.bezierCurveTo(s * 0.46, -s * 0.34, s * 0.56, s * 0.08, 0, s * 0.38);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(200, 96, 43, 0.58)";
+  ctx.fill();
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = "rgba(27, 61, 42, 0.46)";
+  ctx.stroke();
+}
+
+function drawParentChild(ctx: CanvasRenderingContext2D, s: number) {
+  drawFamilyPerson(ctx, -s * 0.15, s * 0.2, s * 0.16, s * 0.58);
+  drawFamilyPerson(ctx, s * 0.22, s * 0.25, s * 0.1, s * 0.38);
+
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.03, s * 0.03);
+  ctx.quadraticCurveTo(s * 0.05, s * 0.11, s * 0.17, s * 0.08);
+  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = "rgba(27, 61, 42, 0.52)";
+  ctx.stroke();
+}
+
+function drawBaby(ctx: CanvasRenderingContext2D, s: number) {
+  ctx.beginPath();
+  ctx.arc(0, -s * 0.12, s * 0.23, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(212, 168, 110, 0.72)";
+  ctx.fill();
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = "rgba(27, 61, 42, 0.48)";
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.roundRect(-s * 0.28, s * 0.06, s * 0.56, s * 0.34, s * 0.16);
+  ctx.fillStyle = "rgba(60, 116, 76, 0.56)";
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(-s * 0.08, -s * 0.13, s * 0.025, 0, Math.PI * 2);
+  ctx.arc(s * 0.08, -s * 0.13, s * 0.025, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(27, 61, 42, 0.68)";
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(0, -s * 0.06, s * 0.07, 0.15, Math.PI - 0.15);
+  ctx.strokeStyle = "rgba(27, 61, 42, 0.58)";
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+}
+
 function drawCompass(ctx: CanvasRenderingContext2D, s: number) {
   const r = s * 0.4;
   ctx.beginPath();
@@ -919,6 +1022,11 @@ export default function ScrollSequenceBg({ variant }: { variant: ScrollSequenceV
         else if (node.kind === "jar") drawJar(ctx, s);
         else if (node.kind === "coconuthalf") drawCoconutHalf(ctx, s);
         else if (node.kind === "curryleaf") drawCurryLeaf(ctx, s);
+        else if (node.kind === "family") drawFamily(ctx, s);
+        else if (node.kind === "familyhome") drawFamilyHome(ctx, s);
+        else if (node.kind === "familyheart") drawFamilyHeart(ctx, s);
+        else if (node.kind === "parentchild") drawParentChild(ctx, s);
+        else if (node.kind === "baby") drawBaby(ctx, s);
         else drawCompass(ctx, s);
 
         ctx.restore();
