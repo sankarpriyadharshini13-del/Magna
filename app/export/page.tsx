@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import type { ReactElement, SVGProps } from "react";
-import ScrollSequenceBg from "@/components/layout/ScrollSequenceBg";
 import SiteShell from "@/components/layout/SiteShell";
 import ProductCategorySections from "@/components/product/ProductCategorySections";
 import TradeRequestForms from "@/components/enquiry/TradeRequestForms";
@@ -119,16 +119,15 @@ export default async function ExportPage() {
 
   return (
     <SiteShell>
-      <ScrollSequenceBg variant="export" />
       <div className="relative z-10">
       {/* Hero: Global Maritime Trade Banner */}
       <section className="relative overflow-hidden bg-cream/35 py-16 sm:py-20 md:py-24">
         <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-96 w-96 rounded-full bg-honey/20 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -left-20 bottom-0 h-96 w-96 rounded-full bg-leaf/10 blur-3xl" />
 
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="mx-auto max-w-4xl text-center">
+        <div className="relative mx-auto grid max-w-7xl items-stretch gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+          <div className="lg:col-span-7">
+            <Reveal>
               <span className="inline-flex items-center gap-2 rounded-full border border-leaf/30 bg-white/60 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-leaf shadow-sm backdrop-blur">
                 <span className="h-2 w-2 rounded-full bg-leaf" aria-hidden="true" />
                 Global Exports
@@ -138,15 +137,20 @@ export default async function ExportPage() {
                 Delivering India&apos;s finest <span className="italic text-leaf">GI-tagged and natural agricultural treasures</span> to the world
               </h1>
 
-              <p className="mx-auto mt-6 max-w-3xl text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
+              <p className="mt-6 max-w-2xl text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
                 At <strong>Magna Eco Bites</strong>, we bridge the gap between India&apos;s richest agricultural heartlands and international markets. Based in Chennai, Tamil Nadu, one of India&apos;s premier maritime trade hubs, we are a trusted, certified exporter of authentic Geographical Indication (GI) products, cold-pressed oils, traditional spices, superfoods, and wholesome grains.
               </p>
-              <p className="mx-auto mt-4 max-w-3xl text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
+              <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
                 Every shipment reflects our unwavering commitment to purity, farm-level traceability, and international quality standards. Our products are 100% natural, unrefined, and packed to preserve peak freshness across global transit.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                <a href="/api/catalogue" target="_blank" rel="noreferrer" className="btn-secondary">
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <a
+                  href="/api/catalogue"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-forest px-7 py-3 text-[15px] font-semibold text-cream shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-leaf hover:shadow-lift active:translate-y-0"
+                >
                   Browse Brochures
                 </a>
                 <a
@@ -154,13 +158,29 @@ export default async function ExportPage() {
                   download="magna-eco-bites-export-catalogue.pdf"
                   aria-label="Download Export Brochure"
                   title="Download Export Brochure"
-                  className="focus-ring inline-flex h-12 w-12 items-center justify-center rounded-full border border-leaf/25 bg-white/70 text-forest shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:border-forest hover:bg-forest hover:text-cream hover:shadow-lift active:translate-y-0"
+                  className="focus-ring inline-flex h-12 w-12 items-center justify-center rounded-full bg-clay text-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#c9531a] hover:shadow-lift active:translate-y-0"
                 >
                   <DownloadIcon width={18} height={18} />
                 </a>
               </div>
-            </div>
-          </Reveal>
+            </Reveal>
+          </div>
+
+          <div className="lg:col-span-5">
+            <Reveal delay={100} className="h-full">
+              <div className="relative mx-auto aspect-[4/3] w-full max-w-md overflow-hidden rounded-[2rem] bg-sand/40 shadow-lift ring-1 ring-forest/10 lg:aspect-auto lg:h-full lg:max-w-none">
+                <Image
+                  src="/images/export-hero.jpg"
+                  alt="Strapped export sacks on wooden pallets beside shipping containers and an ocean cargo ship at a sunlit international seaport"
+                  fill
+                  priority
+                  quality={78}
+                  sizes="(min-width: 1024px) 40vw, 92vw"
+                  className="object-cover"
+                />
+              </div>
+            </Reveal>
+          </div>
         </div>
       </section>
 

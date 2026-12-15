@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import type { SVGProps } from "react";
-import ScrollSequenceBg from "@/components/layout/ScrollSequenceBg";
 import SiteShell from "@/components/layout/SiteShell";
 import ProductCategorySections from "@/components/product/ProductCategorySections";
 import TradeRequestForms from "@/components/enquiry/TradeRequestForms";
@@ -172,7 +171,7 @@ const partnershipSteps = [
     body: "Send us your business details, location, and product requirements.",
   },
   {
-    title: "Receive a catalogue and price list",
+    title: "Receive a Catalogue and Price List",
     body: "Our B2B sales team will send you our wholesale catalogue and price list within 24 hours.",
   },
   {
@@ -193,16 +192,15 @@ export default async function DistributorsPage() {
 
   return (
     <SiteShell>
-      <ScrollSequenceBg variant="distributors" />
       <div className="relative z-10">
       {/* Hero: High-Impact Editorial Banner */}
       <section className="relative overflow-hidden bg-cream/35 py-16 sm:py-20 md:py-24">
         <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-96 w-96 rounded-full bg-honey/20 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -left-20 bottom-0 h-96 w-96 rounded-full bg-leaf/10 blur-3xl" />
 
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="mx-auto max-w-4xl text-center">
+        <div className="relative mx-auto grid max-w-7xl items-stretch gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+          <div className="lg:col-span-7">
+            <Reveal>
               <span className="inline-flex items-center gap-2 rounded-full border border-leaf/30 bg-white/60 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-leaf shadow-sm backdrop-blur">
                 <span className="h-2 w-2 rounded-full bg-leaf" aria-hidden="true" />
                 Partner With Magna Eco Bites
@@ -212,12 +210,17 @@ export default async function DistributorsPage() {
                 Pan-India <span className="italic text-leaf">distribution &amp; bulk supply</span>
               </h1>
 
-              <p className="mx-auto mt-6 max-w-3xl text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
+              <p className="mt-6 max-w-2xl text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
                 Bring authentic, stone-ground, 100% natural South Indian pantry staples to your region. Magna Eco Bites is expanding its distribution network across India. We work with regional distributors, retail chains, natural-products retailers, and HoReCa partners (hotels, restaurants, cafés, and caterers). Our range includes stone-ground podis, cold-pressed oils, unrefined sweeteners, spices, millets, and health mixes, made in small batches in Chennai and supplied across India.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                <a href="/api/catalogue?channel=distributors" target="_blank" rel="noreferrer" className="btn-secondary">
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <a
+                  href="/api/catalogue?channel=distributors"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-forest px-7 py-3 text-[15px] font-semibold text-cream shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-leaf hover:shadow-lift active:translate-y-0"
+                >
                   Browse Brochure
                 </a>
                 <a
@@ -225,13 +228,29 @@ export default async function DistributorsPage() {
                   download="magna-eco-bites-distributors-catalogue.pdf"
                   aria-label="Download Distributor Brochure"
                   title="Download Distributor Brochure"
-                  className="focus-ring inline-flex h-12 w-12 items-center justify-center rounded-full border border-leaf/25 bg-white/70 text-forest shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:border-forest hover:bg-forest hover:text-cream hover:shadow-lift active:translate-y-0"
+                  className="focus-ring inline-flex h-12 w-12 items-center justify-center rounded-full bg-clay text-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#c9531a] hover:shadow-lift active:translate-y-0"
                 >
                   <DownloadIcon width={18} height={18} />
                 </a>
               </div>
-            </div>
-          </Reveal>
+            </Reveal>
+          </div>
+
+          <div className="lg:col-span-5">
+            <Reveal delay={100} className="h-full">
+              <div className="relative mx-auto aspect-[4/3] w-full max-w-md overflow-hidden rounded-[2rem] bg-sand/40 shadow-lift ring-1 ring-forest/10 lg:aspect-auto lg:h-full lg:max-w-none">
+                <Image
+                  src="/images/distributor-hero.jpg"
+                  alt="Wholesale shipping cartons stacked on wooden pallets inside a distribution warehouse with a delivery truck at the loading bay"
+                  fill
+                  priority
+                  quality={78}
+                  sizes="(min-width: 1024px) 40vw, 92vw"
+                  className="object-cover"
+                />
+              </div>
+            </Reveal>
+          </div>
         </div>
       </section>
 

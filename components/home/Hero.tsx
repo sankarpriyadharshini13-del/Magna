@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { ArrowIcon } from "@/components/ui/Icons";
 import { sellsOnline } from "@/lib/channels";
 import { getPageVisibility } from "@/lib/server/pageVisibility";
 import { getPublicProducts } from "@/lib/server/publicProducts";
@@ -89,6 +90,13 @@ export default async function Hero() {
           <p className="mt-6 max-w-[31rem] text-[0.95rem] leading-[1.7] text-ink/60 sm:mt-8 sm:text-[1.06rem] sm:leading-[1.75]">
             Magna Eco Bites brings you traditional malts, cold-pressed oils and everyday kitchen staples, made with care from thoughtfully selected ingredients.
           </p>
+
+          <div className="mt-6 md:hidden">
+            <a href="#featured" className="btn-primary">
+              Shop Now
+              <ArrowIcon width={16} height={16} />
+            </a>
+          </div>
 
           <div className="mt-7 sm:mt-9">
             <div className="flex -space-x-2.5" aria-hidden="true">

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import ScrollSequenceBg from "@/components/layout/ScrollSequenceBg";
 import SiteShell from "@/components/layout/SiteShell";
 import ProductCategorySections from "@/components/product/ProductCategorySections";
 import ProductCard from "@/components/product/ProductCard";
@@ -17,7 +16,6 @@ export default async function ShopPage() {
   const individualProducts = products.filter((product) => (product.offerItems?.length ?? 0) === 0);
   return (
     <SiteShell>
-      <ScrollSequenceBg variant="shop" />
       <section className="relative z-10 mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14 md:py-20 lg:px-8">
         <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-leaf sm:text-xs">Shop</p>
         <h1 className="type-page-title mt-2 text-forest sm:mt-3">All <span className="italic text-leaf">products</span></h1>
