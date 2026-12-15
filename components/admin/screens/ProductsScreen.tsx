@@ -194,6 +194,7 @@ export default function ProductsScreen() {
   const [categoryIsOther, setCategoryIsOther] = useState(false);
   const [exportCategoryPrompt, setExportCategoryPrompt] = useState<{
     product: AdminProduct;
+    page: "export" | "distributors";
     category: string;
     customCategory: string;
     isOther: boolean;
@@ -338,8 +339,8 @@ export default function ProductsScreen() {
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1000) {
       return toast("Combo quantity must be a whole number between 1 and 1,000.", "error");
     }
-    if (draft.pages.includes("export") && !category) {
-      return toast("Choose or enter a category for this Export combo product.", "error");
+    if ((draft.pages.includes("export") || draft.pages.includes("distributors")) && !category) {
+      return toast("Choose or enter a category for this catalogue product.", "error");
     }
 
     const packPrices = Object.fromEntries(packSizes.map((size) => [size, { price: null, originalPrice: null }]));
@@ -641,9 +642,10 @@ export default function ProductsScreen() {
 
   /** Per-page switch in the table: the master "Visible on website" toggle still hides it everywhere. */
   const togglePage = (p: AdminProduct, page: ProductPage, show: boolean) => {
-    if (page === "export" && show) {
+    if ((page === "export" || page === "distributors") && show) {
       setExportCategoryPrompt({
         product: p,
+        page,
         category: normalizeProductCategory(p.category),
         customCategory: "",
         isOther: false,
@@ -663,7 +665,7 @@ export default function ProductsScreen() {
     if (!category) return toast("Choose or enter a product category.", "error");
 
     setExportCategoryPrompt({ ...exportCategoryPrompt, saving: true });
-    const result = await savePageAssignment(exportCategoryPrompt.product, "export", true, category);
+    const result = await savePageAssignment(exportCategoryPrompt.product, exportCategoryPrompt.page, true, category);
     if (result?.ok) setExportCategoryPrompt(null);
     else setExportCategoryPrompt((current) => current && { ...current, saving: false });
   };
@@ -673,7 +675,9 @@ export default function ProductsScreen() {
     const errs: typeof errors = {};
     if (!draft.name.trim()) errs.name = "Product name is required.";
     if (!draft.pages.length) errs.pages = "Choose at least one page for this product.";
-    if (draft.pages.includes("export") && !draft.category.trim()) errs.category = "Product category is required for export products.";
+    if ((draft.pages.includes("export") || draft.pages.includes("distributors")) && !draft.category.trim()) {
+      errs.category = "Product category is required for Distributor and Export products.";
+    }
     if (isOffer) {
       if (draft.offerItems.length < 2) errs.offerItems = "Add at least two products to make a combo.";
       if (draft.offerItems.some((item) => !item.productId)) errs.offerItems = "Choose a product for every combo item.";
@@ -1540,7 +1544,7 @@ export default function ProductsScreen() {
               {errors.offerItems && <p className="adm-err">{errors.offerItems}</p>}
             </section>
           )}
-          {draft.pages.includes("export") && (
+          {(draft.pages.includes("export") || draft.pages.includes("distributors")) && (
             <div className="adm-fg">
               <label className="adm-fl" htmlFor="pf-category">Product Category</label>
               <select
@@ -1993,9 +1997,9 @@ export default function ProductsScreen() {
               onChange={(e) => updateNewOfferComponent({ quantity: e.target.value })}
             />
           </div>
-          {draft.pages.includes("export") && (
+          {(draft.pages.includes("export") || draft.pages.includes("distributors")) && (
             <div className="adm-fg">
-              <label className="adm-fl" htmlFor="offer-new-category">Export product category</label>
+              <label className="adm-fl" htmlFor="offer-new-category">Catalogue product category</label>
               <select
                 id="offer-new-category"
                 className="adm-sel"
@@ -2040,7 +2044,7 @@ export default function ProductsScreen() {
 
       {exportCategoryPrompt && (
         <Modal
-          title={`Add ${exportCategoryPrompt.product.name} to Export`}
+          title={`Add ${exportCategoryPrompt.product.name} to ${pageTitle(exportCategoryPrompt.page)}`}
           onClose={() => {
             if (!exportCategoryPrompt.saving) setExportCategoryPrompt(null);
           }}
@@ -2066,13 +2070,13 @@ export default function ProductsScreen() {
                   ).trim()
                 }
               >
-                {exportCategoryPrompt.saving ? "Saving…" : "Add to Export"}
+                {exportCategoryPrompt.saving ? "Saving…" : `Add to ${pageTitle(exportCategoryPrompt.page)}`}
               </button>
             </>
           }
         >
           <p className="adm-muted" style={{ margin: "0 0 14px", fontSize: 13 }}>
-            Choose a product category before adding this product to the Export catalogue.
+            Choose a product category before adding this product to the {pageTitle(exportCategoryPrompt.page)} catalogue.
           </p>
           <div className="adm-fg">
             <label className="adm-fl" htmlFor="export-product-category">Product Category</label>

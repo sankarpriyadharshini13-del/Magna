@@ -7,7 +7,7 @@ import ProductCategorySections from "@/components/product/ProductCategorySection
 import TradeRequestForms from "@/components/enquiry/TradeRequestForms";
 import Reveal from "@/components/home/Reveal";
 import SectionHeading from "@/components/home/SectionHeading";
-import { ArrowIcon, CheckIcon, GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
+import { ArrowIcon, CheckIcon, DownloadIcon, GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
 import { site } from "@/data/site";
 import { productPages } from "@/lib/channels";
 import { getPageVisibility } from "@/lib/server/pageVisibility";
@@ -216,9 +216,18 @@ export default async function DistributorsPage() {
                 Bring authentic, stone-ground, 100% natural South Indian pantry staples to your region. Magna Eco Bites is expanding its distribution network across India. We work with regional distributors, retail chains, natural-products retailers, and HoReCa partners (hotels, restaurants, cafés, and caterers). Our range includes stone-ground podis, cold-pressed oils, unrefined sweeteners, spices, millets, and health mixes, made in small batches in Chennai and supplied across India.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <a href="/api/catalogue?channel=distributors" target="_blank" rel="noreferrer" className="btn-secondary">
                   Browse Brochure
+                </a>
+                <a
+                  href="/api/catalogue?channel=distributors&download=1"
+                  download="magna-eco-bites-distributors-catalogue.pdf"
+                  aria-label="Download Distributor Brochure"
+                  title="Download Distributor Brochure"
+                  className="focus-ring inline-flex h-12 w-12 items-center justify-center rounded-full border border-leaf/25 bg-white/70 text-forest shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:border-forest hover:bg-forest hover:text-cream hover:shadow-lift active:translate-y-0"
+                >
+                  <DownloadIcon width={18} height={18} />
                 </a>
               </div>
             </div>

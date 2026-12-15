@@ -13,7 +13,7 @@ import {
   ImportExportCodeIcon,
   PhytosanitarySealIcon,
 } from "@/components/ui/ExportDocumentIcons";
-import { ArrowIcon, GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
+import { ArrowIcon, DownloadIcon, GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
 import { site } from "@/data/site";
 import { productPages } from "@/lib/channels";
 import { getPageVisibility } from "@/lib/server/pageVisibility";
@@ -145,9 +145,18 @@ export default async function ExportPage() {
                 Every shipment reflects our unwavering commitment to purity, farm-level traceability, and international quality standards. Our products are 100% natural, unrefined, and packed to preserve peak freshness across global transit.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <a href="/api/catalogue" target="_blank" rel="noreferrer" className="btn-secondary">
                   Browse Brochures
+                </a>
+                <a
+                  href="/api/catalogue?download=1"
+                  download="magna-eco-bites-export-catalogue.pdf"
+                  aria-label="Download Export Brochure"
+                  title="Download Export Brochure"
+                  className="focus-ring inline-flex h-12 w-12 items-center justify-center rounded-full border border-leaf/25 bg-white/70 text-forest shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:border-forest hover:bg-forest hover:text-cream hover:shadow-lift active:translate-y-0"
+                >
+                  <DownloadIcon width={18} height={18} />
                 </a>
               </div>
             </div>
