@@ -170,8 +170,8 @@ export default async function ExportPage() {
             <Reveal delay={100} className="h-full">
               <div className="relative mx-auto aspect-[4/3] w-full max-w-md overflow-hidden rounded-[2rem] bg-sand/40 shadow-lift ring-1 ring-forest/10 lg:aspect-auto lg:h-full lg:max-w-none">
                 <Image
-                  src="/images/export-hero.jpg"
-                  alt="Strapped export sacks on wooden pallets beside shipping containers and an ocean cargo ship at a sunlit international seaport"
+                  src="/images/export-port-hero.jpg"
+                  alt="Ocean cargo container ship berthed at a sunlit international seaport terminal with stacked shipping containers and gantry cranes"
                   fill
                   priority
                   quality={78}
