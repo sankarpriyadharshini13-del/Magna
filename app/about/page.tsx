@@ -118,7 +118,7 @@ export default function AboutPage() {
             <SectionHeading
               align="center"
               eyebrow="Our team"
-              title={<>The people behind <span className="italic text-clay">Magna Bites</span></>}
+              title={<>The people behind <span className="italic text-clay">Magna Eco Bites</span></>}
             />
           </Reveal>
           <ul className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

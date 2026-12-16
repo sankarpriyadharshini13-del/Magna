@@ -55,7 +55,7 @@ export default function About({ aboutLink = true, titleAs = "h2" }: { aboutLink?
 
         <div id="team" className="mt-16 sm:mt-20">
           <Reveal>
-            <h3 className="type-section-title text-forest">The people behind Magna Bites</h3>
+            <h3 className="type-section-title text-forest">The people behind Magna Eco Bites</h3>
           </Reveal>
           <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {team.map((m, i) => (
