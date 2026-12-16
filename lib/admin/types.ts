@@ -302,6 +302,11 @@ export interface Settings {
     numberFormat: string;
     logo: string | null;
   };
+  exportBrochure: {
+    url: string | null;
+    fileName: string;
+    uploadedAt: string | null;
+  };
   email: EmailSettings;
 }
 

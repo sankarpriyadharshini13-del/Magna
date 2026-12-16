@@ -53,6 +53,8 @@ interface AdminContextValue {
   uploadImage: (file: Blob, kind: "product" | "branding") => Promise<ApiResult<{ url: string }>>;
   /** Uploads a product video clip directly to Supabase Storage (MP4 / WebM / Ogg / QuickTime, up to 25 MB). */
   uploadVideo: (file: File) => Promise<ApiResult<{ url: string }>>;
+  /** Uploads the Export page brochure PDF directly to Supabase Storage (up to 25 MB). */
+  uploadBrochure: (file: File) => Promise<ApiResult<{ url: string; fileName: string }>>;
   retry: () => void;
 }
 
@@ -393,6 +395,45 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     [toast],
   );
 
+  const uploadBrochure = useCallback<AdminContextValue["uploadBrochure"]>(
+    async (file) => {
+      const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+      if (!isPdf) {
+        const error = "Please choose a PDF file (.pdf).";
+        toast(error, "error");
+        return { ok: false, error };
+      }
+      if (file.size > 25 * 1024 * 1024) {
+        const error = "That PDF is larger than 25 MB. Please upload a smaller brochure.";
+        toast(error, "error");
+        return { ok: false, error };
+      }
+      const supabase = getSupabase();
+      if (!supabase) {
+        const error = "Brochure upload isn't set up. Supabase environment variables are missing.";
+        toast(error, "error");
+        return { ok: false, error };
+      }
+      const id = typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const { error: uploadError } = await supabase.storage.from("admin-assets").upload(`brochure/${id}.pdf`, file, {
+        contentType: "application/pdf",
+        upsert: false,
+        cacheControl: "31536000",
+      });
+      if (uploadError) {
+        const message = "The PDF couldn't be uploaded. Make sure the export brochure migration has been applied and you're signed in as an admin.";
+        console.error("[upload brochure]", uploadError.message);
+        toast(message, "error");
+        return { ok: false, error: message };
+      }
+      const { data } = supabase.storage.from("admin-assets").getPublicUrl(`brochure/${id}.pdf`);
+      return { ok: true, data: { url: data.publicUrl, fileName: file.name } };
+    },
+    [toast],
+  );
+
   const format = data?.settings.invoice.numberFormat ?? "MEB-0000";
   const label = useCallback((n: number) => orderLabel(n, format), [format]);
 
@@ -414,6 +455,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       mutate,
       uploadImage,
       uploadVideo,
+      uploadBrochure,
       retry: () => {
         if (!dataRef.current) setStatus("loading");
         else setSectionLoading(true);
@@ -421,7 +463,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         void load(activeSection.current).finally(() => setSectionLoading(false));
       },
     }),
-    [status, errorMessage, sectionLoading, sectionErrorMessage, data, now, label, toast, lastSync, toasts, dismissToast, load, api, mutate, uploadImage, uploadVideo],
+    [status, errorMessage, sectionLoading, sectionErrorMessage, data, now, label, toast, lastSync, toasts, dismissToast, load, api, mutate, uploadImage, uploadVideo, uploadBrochure],
   );
 
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;

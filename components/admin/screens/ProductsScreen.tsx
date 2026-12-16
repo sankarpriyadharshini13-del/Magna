@@ -20,12 +20,6 @@ import ProductPreviewCard from "./ProductPreviewCard";
 const MAX_PACK_SIZES = 8;
 const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
 const MAX_PARALLEL_MEDIA_UPLOADS = 3;
-const PRODUCT_CATEGORY_PRESETS = [
-  "COLD-PRESSED OILS & NATURAL POWDERS",
-  "SPICES, SEEDS & PULSES",
-  "MAKKANA & NATURAL HEALTH MALTS",
-];
-const OTHER_CATEGORY_VALUE = "__add_product_category__";
 
 type VisibilityFilter = "all" | "live" | "hidden";
 type StockFilter = "all" | "in" | "low" | "out";
@@ -77,9 +71,6 @@ interface OfferComponentDraft {
   name: string;
   packSizes: string[];
   quantity: string;
-  category: string;
-  categoryIsOther: boolean;
-  customCategory: string;
 }
 
 interface OfferStockPrompt {
@@ -191,15 +182,6 @@ export default function ProductsScreen() {
   const [errors, setErrors] = useState<Partial<Record<keyof Draft, string>>>({});
   const [position, setPosition] = useState("");
   const [modal, setModal] = useState<null | "remove" | "preview">(null);
-  const [categoryIsOther, setCategoryIsOther] = useState(false);
-  const [exportCategoryPrompt, setExportCategoryPrompt] = useState<{
-    product: AdminProduct;
-    page: "export" | "distributors";
-    category: string;
-    customCategory: string;
-    isOther: boolean;
-    saving: boolean;
-  } | null>(null);
   const [over, setOver] = useState(false);
   const [mediaDraggingIndex, setMediaDraggingIndex] = useState<number | null>(null);
   const [mediaDragOverIndex, setMediaDragOverIndex] = useState<number | null>(null);
@@ -210,12 +192,6 @@ export default function ProductsScreen() {
   const [orderPreview, setOrderPreview] = useState<string[] | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLElement>(null);
-  const categoryOptions = Array.from(
-    new Set([
-      ...PRODUCT_CATEGORY_PRESETS,
-      ...data.products.map((item) => normalizeProductCategory(item.category)).filter(Boolean),
-    ]),
-  );
 
   /** Opens the Edit product panel for a product and brings it into view. */
   const openEdit = (id: string) => {
@@ -224,7 +200,6 @@ export default function ProductsScreen() {
     setOfferMode(Boolean(editing?.offerItems.length));
     setNewOfferComponent(null);
     setDraft(toDraft(editing));
-    setCategoryIsOther(false);
     if (editing) {
       const pages = editing.channels.length ? editing.channels : (["ecommerce"] as ProductPage[]);
       const target = pages.includes(channel) ? channel : pages[0];
@@ -251,7 +226,6 @@ export default function ProductsScreen() {
       pages: [target],
       offerItems: asOffer ? [{ productId: "", name: "", quantity: 1, packSize: "" }] : [],
     });
-    setCategoryIsOther(false);
     setChannel(target);
     setErrors({});
     setPosition("");
@@ -314,9 +288,6 @@ export default function ProductsScreen() {
       name: "",
       packSizes: [""],
       quantity: "1",
-      category: "",
-      categoryIsOther: false,
-      customCategory: "",
     });
   };
   const updateNewOfferComponent = (updates: Partial<OfferComponentDraft>) =>
@@ -329,18 +300,12 @@ export default function ProductsScreen() {
     const packSizes = cleanPackSizes(enteredPackSizes);
     const quantity = Number(newOfferComponent.quantity);
     const packSize = packSizes[0];
-    const category = normalizeProductCategory(
-      newOfferComponent.categoryIsOther ? newOfferComponent.customCategory : newOfferComponent.category,
-    );
 
     if (!name) return toast("Enter the new combo product name.", "error");
     if (!packSizes.length) return toast("Add at least one pack size for this combo product.", "error");
     if (packSizes.length !== enteredPackSizes.length) return toast("Pack sizes must be unique and there can be at most 8.", "error");
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1000) {
       return toast("Combo quantity must be a whole number between 1 and 1,000.", "error");
-    }
-    if ((draft.pages.includes("export") || draft.pages.includes("distributors")) && !category) {
-      return toast("Choose or enter a category for this catalogue product.", "error");
     }
 
     const packPrices = Object.fromEntries(packSizes.map((size) => [size, { price: null, originalPrice: null }]));
@@ -350,7 +315,7 @@ export default function ProductsScreen() {
       "POST",
       {
         name,
-        category,
+        category: "",
         offerItems: [],
         price: null,
         originalPrice: null,
@@ -641,43 +606,14 @@ export default function ProductsScreen() {
   };
 
   /** Per-page switch in the table: the master "Visible on website" toggle still hides it everywhere. */
-  const togglePage = (p: AdminProduct, page: ProductPage, show: boolean) => {
-    if ((page === "export" || page === "distributors") && show) {
-      setExportCategoryPrompt({
-        product: p,
-        page,
-        category: normalizeProductCategory(p.category),
-        customCategory: "",
-        isOther: false,
-        saving: false,
-      });
-      return;
-    }
-    return savePageAssignment(p, page, show);
-  };
-
-  const confirmExportCategory = async () => {
-    if (!exportCategoryPrompt || exportCategoryPrompt.saving) return;
-    const category = normalizeProductCategory((exportCategoryPrompt.isOther
-      ? exportCategoryPrompt.customCategory
-      : exportCategoryPrompt.category
-    ));
-    if (!category) return toast("Choose or enter a product category.", "error");
-
-    setExportCategoryPrompt({ ...exportCategoryPrompt, saving: true });
-    const result = await savePageAssignment(exportCategoryPrompt.product, exportCategoryPrompt.page, true, category);
-    if (result?.ok) setExportCategoryPrompt(null);
-    else setExportCategoryPrompt((current) => current && { ...current, saving: false });
-  };
+  const togglePage = (p: AdminProduct, page: ProductPage, show: boolean) =>
+    savePageAssignment(p, page, show);
 
   const save = async () => {
     if (busy || uploading) return;
     const errs: typeof errors = {};
     if (!draft.name.trim()) errs.name = "Product name is required.";
     if (!draft.pages.length) errs.pages = "Choose at least one page for this product.";
-    if ((draft.pages.includes("export") || draft.pages.includes("distributors")) && !draft.category.trim()) {
-      errs.category = "Product category is required for Distributor and Export products.";
-    }
     if (isOffer) {
       if (draft.offerItems.length < 2) errs.offerItems = "Add at least two products to make a combo.";
       if (draft.offerItems.some((item) => !item.productId)) errs.offerItems = "Choose a product for every combo item.";
@@ -1544,45 +1480,6 @@ export default function ProductsScreen() {
               {errors.offerItems && <p className="adm-err">{errors.offerItems}</p>}
             </section>
           )}
-          {(draft.pages.includes("export") || draft.pages.includes("distributors")) && (
-            <div className="adm-fg">
-              <label className="adm-fl" htmlFor="pf-category">Product Category</label>
-              <select
-                id="pf-category"
-                className={`adm-sel${errors.category ? " err" : ""}`}
-                value={categoryIsOther ? OTHER_CATEGORY_VALUE : draft.category ? String(categoryOptions.indexOf(normalizeProductCategory(draft.category))) : ""}
-                onChange={(e) => {
-                  if (e.target.value === OTHER_CATEGORY_VALUE) {
-                    setCategoryIsOther(true);
-                    set("category", "");
-                  } else {
-                    setCategoryIsOther(false);
-                    set("category", e.target.value === "" ? "" : categoryOptions[Number(e.target.value)] ?? "");
-                  }
-                }}
-                required
-                aria-invalid={Boolean(errors.category)}
-              >
-                <option value="">Select a category</option>
-                {categoryOptions.map((category, index) => <option key={category} value={String(index)}>{category}</option>)}
-                <option value={OTHER_CATEGORY_VALUE}>Other</option>
-              </select>
-              {categoryIsOther && (
-                <input
-                  className={`adm-in${errors.category ? " err" : ""}`}
-                  style={{ marginTop: 8 }}
-                  maxLength={100}
-                  placeholder="Enter a product category"
-                  value={draft.category}
-                  onChange={(e) => set("category", e.target.value)}
-                  required
-                  aria-label="New product category"
-                  aria-invalid={Boolean(errors.category)}
-                />
-              )}
-              {errors.category && <p className="adm-err">{errors.category}</p>}
-            </div>
-          )}
           {!isNew && (
             <div className="adm-fg">
               <label className="adm-fl" htmlFor="pf-position">Display position</label>
@@ -1997,137 +1894,9 @@ export default function ProductsScreen() {
               onChange={(e) => updateNewOfferComponent({ quantity: e.target.value })}
             />
           </div>
-          {(draft.pages.includes("export") || draft.pages.includes("distributors")) && (
-            <div className="adm-fg">
-              <label className="adm-fl" htmlFor="offer-new-category">Catalogue product category</label>
-              <select
-                id="offer-new-category"
-                className="adm-sel"
-                value={
-                  newOfferComponent.categoryIsOther
-                    ? OTHER_CATEGORY_VALUE
-                    : newOfferComponent.category
-                      ? String(categoryOptions.indexOf(newOfferComponent.category))
-                      : ""
-                }
-                onChange={(e) => {
-                  if (e.target.value === OTHER_CATEGORY_VALUE) {
-                    updateNewOfferComponent({ category: "", categoryIsOther: true, customCategory: "" });
-                  } else {
-                    updateNewOfferComponent({
-                      category: e.target.value === "" ? "" : categoryOptions[Number(e.target.value)] ?? "",
-                      categoryIsOther: false,
-                      customCategory: "",
-                    });
-                  }
-                }}
-              >
-                <option value="">Select a category</option>
-                {categoryOptions.map((option, index) => <option key={option} value={String(index)}>{option}</option>)}
-                <option value={OTHER_CATEGORY_VALUE}>Other</option>
-              </select>
-              {newOfferComponent.categoryIsOther && (
-                <input
-                  className="adm-in"
-                  style={{ marginTop: 8 }}
-                  maxLength={100}
-                  placeholder="Enter a product category"
-                  value={newOfferComponent.customCategory}
-                  onChange={(e) => updateNewOfferComponent({ customCategory: e.target.value })}
-                  aria-label="New Export product category"
-                />
-              )}
-            </div>
-          )}
         </Modal>
       )}
 
-      {exportCategoryPrompt && (
-        <Modal
-          title={`Add ${exportCategoryPrompt.product.name} to ${pageTitle(exportCategoryPrompt.page)}`}
-          onClose={() => {
-            if (!exportCategoryPrompt.saving) setExportCategoryPrompt(null);
-          }}
-          footer={
-            <>
-              <button
-                type="button"
-                className="adm-btn"
-                onClick={() => setExportCategoryPrompt(null)}
-                disabled={exportCategoryPrompt.saving}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="adm-btn pri"
-                onClick={confirmExportCategory}
-                disabled={
-                  exportCategoryPrompt.saving ||
-                  !(exportCategoryPrompt.isOther
-                    ? exportCategoryPrompt.customCategory
-                    : exportCategoryPrompt.category
-                  ).trim()
-                }
-              >
-                {exportCategoryPrompt.saving ? "Saving…" : `Add to ${pageTitle(exportCategoryPrompt.page)}`}
-              </button>
-            </>
-          }
-        >
-          <p className="adm-muted" style={{ margin: "0 0 14px", fontSize: 13 }}>
-            Choose a product category before adding this product to the {pageTitle(exportCategoryPrompt.page)} catalogue.
-          </p>
-          <div className="adm-fg">
-            <label className="adm-fl" htmlFor="export-product-category">Product Category</label>
-            <select
-              id="export-product-category"
-              className="adm-sel"
-              value={
-                exportCategoryPrompt.isOther
-                  ? OTHER_CATEGORY_VALUE
-                  : exportCategoryPrompt.category
-                    ? String(categoryOptions.indexOf(exportCategoryPrompt.category))
-                    : ""
-              }
-              onChange={(e) => {
-                if (e.target.value === OTHER_CATEGORY_VALUE) {
-                  setExportCategoryPrompt((current) => current && {
-                    ...current,
-                    category: "",
-                    customCategory: "",
-                    isOther: true,
-                  });
-                } else {
-                  setExportCategoryPrompt((current) => current && {
-                    ...current,
-                    category: e.target.value === "" ? "" : categoryOptions[Number(e.target.value)] ?? "",
-                    customCategory: "",
-                    isOther: false,
-                  });
-                }
-              }}
-              required
-            >
-              <option value="">Select a category</option>
-              {categoryOptions.map((category, index) => <option key={category} value={String(index)}>{category}</option>)}
-              <option value={OTHER_CATEGORY_VALUE}>Other</option>
-            </select>
-            {exportCategoryPrompt.isOther && (
-              <input
-                className="adm-in"
-                style={{ marginTop: 8 }}
-                maxLength={100}
-                placeholder="Enter a product category"
-                value={exportCategoryPrompt.customCategory}
-                onChange={(e) => setExportCategoryPrompt((current) => current && { ...current, customCategory: e.target.value })}
-                required
-                aria-label="New product category"
-              />
-            )}
-          </div>
-        </Modal>
-      )}
       {offerStockPrompt && promptProduct && (
         <Modal
           title={`Use units from ${promptProduct.name}?`}

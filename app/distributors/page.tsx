@@ -241,23 +241,6 @@ export default async function DistributorsPage() {
               <SectionHeading
                 title={<>Products to <span className="italic text-clay">stock &amp; sell</span></>}
               />
-              <div className="flex flex-wrap items-center gap-3">
-                <a
-                  href="/api/catalogue?channel=distributors"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-forest px-7 py-3 text-[15px] font-semibold text-cream shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-leaf hover:shadow-lift active:translate-y-0"
-                >
-                  Browse Brochure
-                </a>
-                <a
-                  href="/api/catalogue?channel=distributors&download=1"
-                  download="magna-eco-bites-distributors-catalogue.pdf"
-                  className="btn-primary"
-                >
-                  Download Brochure
-                </a>
-              </div>
             </div>
           </Reveal>
           {!catalogueOpen ? (

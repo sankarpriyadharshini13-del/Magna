@@ -12,15 +12,17 @@ import { Badge, MaskedInput, Modal, ToggleRow, Topbar } from "../ui";
 const clone = (s: Settings): Settings => JSON.parse(JSON.stringify(s));
 
 export default function SettingsScreen() {
-  const { data, api, mutate, uploadImage, toast, refresh } = useAdminData();
+  const { data, api, mutate, uploadImage, uploadBrochure, toast, refresh } = useAdminData();
   const [draft, setDraft] = useState<Settings>(() => clone(data.settings));
   const [saving, setSaving] = useState(false);
+  const [uploadingBrochure, setUploadingBrochure] = useState(false);
   const [invite, setInvite] = useState(false);
   const [link, setLink] = useState<{ email: string; url: string } | null>(null);
   const [pwd, setPwd] = useState(false);
   /** Saved secrets the admin asked to wipe; sent as `clearSecrets` with the next save. */
   const [cleared, setCleared] = useState<string[]>([]);
   const logoRef = useRef<HTMLInputElement>(null);
+  const brochureRef = useRef<HTMLInputElement>(null);
 
   const isOwner = data.me.role === "owner";
   const dirty = JSON.stringify(draft) !== JSON.stringify(data.settings) || cleared.length > 0;
@@ -50,6 +52,21 @@ export default function SettingsScreen() {
     if (!file) return;
     const res = await uploadImage(file, "branding");
     if (res.ok && res.data) upd("invoice", { logo: res.data.url });
+  };
+
+  const onBrochure = async (file?: File) => {
+    if (!file) return;
+    setUploadingBrochure(true);
+    const res = await uploadBrochure(file);
+    setUploadingBrochure(false);
+    if (res.ok && res.data) {
+      upd("exportBrochure", {
+        url: res.data.url,
+        fileName: res.data.fileName,
+        uploadedAt: new Date().toISOString(),
+      });
+      toast("PDF uploaded. Click Save changes to publish it to the Export page.");
+    }
   };
 
   const rz = draft.razorpay;
@@ -223,6 +240,74 @@ export default function SettingsScreen() {
           )}
           <div className="adm-fg"><label className="adm-fl" htmlFor="iv-foot">Invoice footer text</label><textarea id="iv-foot" className="adm-ta" rows={2} value={draft.invoice.footer} onChange={(e) => upd("invoice", { footer: e.target.value })} /></div>
           <div className="adm-fg"><label className="adm-fl" htmlFor="iv-fmt">Invoice number format</label><input id="iv-fmt" className="adm-in" value={draft.invoice.numberFormat} onChange={(e) => upd("invoice", { numberFormat: e.target.value })} /></div>
+        </section>
+
+        <section className="adm-card">
+          <div className="adm-card-h"><h2>Export brochure (PDF)</h2></div>
+          <div
+            className="p-drop"
+            role="button"
+            tabIndex={0}
+            aria-disabled={uploadingBrochure}
+            onClick={() => !uploadingBrochure && brochureRef.current?.click()}
+            onKeyDown={(e) => !uploadingBrochure && (e.key === "Enter" || e.key === " ") && brochureRef.current?.click()}
+          >
+            <div>
+              <b>
+                {uploadingBrochure
+                  ? "Uploading PDF…"
+                  : draft.exportBrochure.url
+                    ? "Replace export brochure"
+                    : "Upload export brochure"}
+              </b>{" "}
+              · PDF up to 25 MB
+            </div>
+            <input
+              ref={brochureRef}
+              type="file"
+              accept="application/pdf,.pdf"
+              hidden
+              onChange={(e) => {
+                onBrochure(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </div>
+          {draft.exportBrochure.url && (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
+              <div style={{ minWidth: 0, fontSize: 13 }}>
+                <b style={{ color: "var(--ink)", wordBreak: "break-all" }}>
+                  {draft.exportBrochure.fileName || "Export brochure.pdf"}
+                </b>
+                {draft.exportBrochure.uploadedAt && (
+                  <div className="adm-muted" style={{ fontSize: 12 }}>
+                    Uploaded {fmtDate(draft.exportBrochure.uploadedAt)}
+                  </div>
+                )}
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <a
+                  href={draft.exportBrochure.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="adm-btn sm"
+                >
+                  View PDF
+                </a>
+                <button
+                  type="button"
+                  className="adm-btn sm"
+                  onClick={() => upd("exportBrochure", { url: null, fileName: "", uploadedAt: null })}
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          )}
+          <div className="adm-note" style={{ marginTop: 12 }}>
+            Displayed on the <b>/export</b> page for visitors to browse or download. Upload a PDF and click{" "}
+            <b>Save changes</b> above to publish it.
+          </div>
         </section>
 
         <section className="adm-card">

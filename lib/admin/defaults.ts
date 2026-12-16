@@ -36,6 +36,11 @@ export const defaultSettings = (): Settings => ({
     numberFormat: "MEB-0000",
     logo: null,
   },
+  exportBrochure: {
+    url: null,
+    fileName: "",
+    uploadedAt: null,
+  },
   email: {
     enabled: false,
     emailjs: { serviceId: "", templateId: "", publicKey: "", privateKey: "", hasPrivateKey: false, fromName: "Magna Eco Bites" },

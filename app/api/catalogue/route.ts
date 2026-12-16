@@ -223,17 +223,19 @@ function drawDistributorContactPage(pdf: PDFDocument, bold: PDFFont, regular: PD
 export const GET = handle(async (request) => {
   const [products, visibility] = await Promise.all([getPublicProducts(), getPageVisibility()]);
   const url = new URL(request.url);
-  const channel = url.searchParams.get("channel") === "distributors" ? "distributors" : "export";
+  if (url.searchParams.get("channel") !== "distributors") {
+    throw new HttpError(404, "Export brochure is managed from Admin Settings.");
+  }
+  const channel = "distributors";
   if (visibility[channel] === false) throw new HttpError(404, "This catalogue is currently unavailable.");
   const catalogueProducts = products.filter((product) => productPages(product).includes(channel));
   if (!catalogueProducts.length) throw new HttpError(404, "There are no visible products in this catalogue yet.");
 
   const template = await PDFDocument.load(await readFile(join(process.cwd(), "data", "catalogue-template.pdf")));
   const pdf = await PDFDocument.create();
-  const catalogueName = channel === "export" ? "Export" : "Distributor";
-  pdf.setTitle(`Magna Eco Bites ${catalogueName} Catalogue`);
+  pdf.setTitle("Magna Eco Bites Distributor Catalogue");
   pdf.setAuthor("Magna Eco Bites");
-  pdf.setSubject(`Magna Eco Bites brochure and current ${channel} products`);
+  pdf.setSubject("Magna Eco Bites brochure and current distributors products");
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const [cover] = await pdf.copyPages(template, [0]);
@@ -242,13 +244,8 @@ export const GET = handle(async (request) => {
   let productNumber = 1;
   for (const group of groups) {
     for (let start = 0; start < group.products.length; start += PRODUCTS_PER_PAGE) {
-      let page: PDFPage;
-      if (channel === "export") {
-        [page] = await pdf.copyPages(template, [1]);
-      } else {
-        page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
-        drawDistributorHeader(page, bold);
-      }
+      const page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+      drawDistributorHeader(page, bold);
       await drawProductPage(
         pdf,
         page,
@@ -258,17 +255,11 @@ export const GET = handle(async (request) => {
         request.url,
         bold,
       );
-      if (channel === "export") pdf.addPage(page);
       productNumber += Math.min(PRODUCTS_PER_PAGE, group.products.length - start);
     }
   }
 
-  if (channel === "export") {
-    const closingPages = await pdf.copyPages(template, [2, 3]);
-    closingPages.forEach((page) => pdf.addPage(page));
-  } else {
-    drawDistributorContactPage(pdf, bold, regular);
-  }
+  drawDistributorContactPage(pdf, bold, regular);
 
   const bytes = await pdf.save();
   const download = url.searchParams.get("download") === "1";

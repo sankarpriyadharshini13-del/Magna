@@ -352,6 +352,7 @@ export function mergeSettings(saved: Row | null | undefined): Settings {
     notifications: { ...d.notifications, ...(s.notifications ?? {}) },
     pages: { ...d.pages, ...(s.pages ?? {}) },
     invoice: { ...d.invoice, ...(s.invoice ?? {}) },
+    exportBrochure: { ...d.exportBrochure, ...(s.exportBrochure ?? {}) },
     email: {
       ...email,
       emailjs: { ...emailjs, hasPrivateKey: Boolean(emailjs.privateKey) },
@@ -549,8 +550,6 @@ export function parseProduct(body: Row): ProductInput {
       : ["ecommerce", "distributors"];
   if (!pages.length) throw bad("Choose at least one page for the product.");
   const category = str(body.category, "Product category", 100);
-  if (pages.includes("export") && !category.trim())
-    throw bad("Product category is required for export products.");
   if (body.offerItems !== undefined && !Array.isArray(body.offerItems)) throw bad("Combo products must be a list.");
   const rawOfferItems = Array.isArray(body.offerItems) ? body.offerItems : [];
   if (rawOfferItems.length > 20) throw bad("A combo can contain at most 20 products.");
@@ -657,6 +656,7 @@ export function parseSettings(body: Row, current?: Settings | null): Settings {
   const nt = (s.notifications ?? {}) as Row;
   const pg = (s.pages ?? {}) as Row;
   const iv = (s.invoice ?? {}) as Row;
+  const eb = (s.exportBrochure ?? {}) as Row;
   const em = (s.email ?? {}) as Row;
   const ej = (em.emailjs ?? {}) as Row;
   const email = str(store.email, "Store email", 200, { required: true });
@@ -668,6 +668,15 @@ export function parseSettings(body: Row, current?: Settings | null): Settings {
   if (iv.logo !== null && iv.logo !== undefined) {
     if (!isAllowedImage(iv.logo)) throw bad("The logo isn't from this store's uploads.");
     logo = iv.logo;
+  }
+  let exportBrochure: Settings["exportBrochure"] = { url: null, fileName: "", uploadedAt: null };
+  if (eb.url !== null && eb.url !== undefined && eb.url !== "") {
+    if (!isAllowedImage(eb.url)) throw bad("The export brochure isn't from this store's uploads.");
+    exportBrochure = {
+      url: eb.url,
+      fileName: str(eb.fileName, "Brochure file name", 200) || "magna-eco-bites-export-brochure.pdf",
+      uploadedAt: typeof eb.uploadedAt === "string" && eb.uploadedAt.length <= 40 ? eb.uploadedAt : null,
+    };
   }
   const mode = rz.mode === "Test" ? "Test" : "Live";
 
@@ -748,6 +757,7 @@ export function parseSettings(body: Row, current?: Settings | null): Settings {
       export: bool(pg.export, d.pages.export),
     },
     invoice: { footer: str(iv.footer, "Invoice footer", 400), numberFormat, logo },
+    exportBrochure,
     email: {
       enabled: bool(em.enabled, false),
       emailjs: {

@@ -16,6 +16,7 @@ import {
 import { ArrowIcon, GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
 import { site } from "@/data/site";
 import { productPages } from "@/lib/channels";
+import { getExportBrochure } from "@/lib/server/exportBrochure";
 import { getPageVisibility } from "@/lib/server/pageVisibility";
 import { getPublicProducts } from "@/lib/server/publicProducts";
 
@@ -112,10 +113,15 @@ const certifications: Certification[] = [
 ];
 
 export default async function ExportPage() {
-  const [allProducts, visibility] = await Promise.all([getPublicProducts(), getPageVisibility()]);
+  const [allProducts, visibility, brochure] = await Promise.all([
+    getPublicProducts(),
+    getPageVisibility(),
+    getExportBrochure(),
+  ]);
   const catalogueOpen = visibility.export !== false;
   const exportItems = catalogueOpen ? allProducts.filter((p) => productPages(p).includes("export")) : [];
   const enquiryProducts = exportItems.map(({ id, name, packSize, packSizes }) => ({ id, name, packSize, packSizes }));
+  const brochureName = brochure.fileName || "magna-eco-bites-export-brochure.pdf";
 
   return (
     <SiteShell>
@@ -181,23 +187,25 @@ export default async function ExportPage() {
               <p className="mt-4 text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
                 Every shipment reflects our unwavering commitment to purity, farm-level traceability, and international quality standards. Our products are 100% natural, unrefined, and packed to preserve peak freshness across global transit.
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <a
-                  href="/api/catalogue"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-forest px-7 py-3 text-[15px] font-semibold text-cream shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-leaf hover:shadow-lift active:translate-y-0"
-                >
-                  Browse Brochures
-                </a>
-                <a
-                  href="/api/catalogue?download=1"
-                  download="magna-eco-bites-export-catalogue.pdf"
-                  className="btn-primary"
-                >
-                  Download Brochure
-                </a>
-              </div>
+              {brochure.url && (
+                <div className="mt-8 flex flex-wrap items-center gap-3">
+                  <a
+                    href={brochure.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-forest px-7 py-3 text-[15px] font-semibold text-cream shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-leaf hover:shadow-lift active:translate-y-0"
+                  >
+                    Browse Brochure
+                  </a>
+                  <a
+                    href={`${brochure.url}?download=${encodeURIComponent(brochureName)}`}
+                    download={brochureName}
+                    className="btn-primary"
+                  >
+                    Download Brochure
+                  </a>
+                </div>
+              )}
             </Reveal>
           </div>
         </div>
