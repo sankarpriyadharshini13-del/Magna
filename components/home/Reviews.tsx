@@ -36,7 +36,7 @@ export default function Reviews({ reviews, stats }: { reviews: PublicReview[]; s
                   What our customers <span className="italic text-clay">say</span>
                 </>
               }
-              lead="Notes from home kitchens that cook with us, written after their order arrived."
+              lead="Notes from customers who cook with us, written after their order arrived."
             />
           </Reveal>
 

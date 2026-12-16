@@ -52,14 +52,14 @@ export default function Contact() {
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-cream text-forest"><PhoneIcon width={20} height={20} /></span>
                 <span className="min-w-0">
                   <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-honey">Phone / WhatsApp</span>
-                  <a href={`tel:+91${site.phone}`} className="focus-ring -m-1 block rounded-lg p-1 text-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-cream/[0.08] hover:text-honey active:translate-y-0 active:scale-[0.98] sm:text-base">
+                  <a href={`tel:+91${site.phone}`} className="focus-ring block rounded text-sm transition-colors duration-200 hover:text-honey sm:text-base">
                     {site.phone}
                   </a>
                   <a
                     href={`https://wa.me/91${site.phone}?text=${encodeURIComponent("Hello Magna Eco Bites")}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="focus-ring -m-1 mt-1 inline-block rounded-lg p-1 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:bg-cream/[0.08] hover:text-honey active:translate-y-0 active:scale-[0.98]"
+                    className="focus-ring mt-1 inline-block rounded text-xs font-semibold transition-colors duration-200 hover:text-honey"
                   >
                     WhatsApp
                   </a>

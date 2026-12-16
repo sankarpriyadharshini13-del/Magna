@@ -18,7 +18,7 @@ export default function WhyMagna({ learnMore = true }: { learnMore?: boolean }) 
             tone="dark"
             eyebrow="Why Magna Eco Bites"
             title={<>Made the slow way, <span className="italic text-honey">on purpose</span></>}
-            lead="Three things we do every day, in our own kitchen in Chennai."
+            lead="Three things we do every day, from our farm and factory in Chennai."
             action={learnMore ? { href: "/about", label: "About us" } : undefined}
           />
         </Reveal>
@@ -47,7 +47,7 @@ export default function WhyMagna({ learnMore = true }: { learnMore?: boolean }) 
         {learnMore && (
           <Reveal delay={300}>
             <p className="mt-10 text-sm text-cream/70">
-              Curious how a pack of podi comes together?{" "}
+              Curious how our products come together?{" "}
               <Link href="/about#sourcing" className="focus-ring inline-flex items-center gap-1 rounded font-semibold text-honey underline-offset-4 hover:underline">
                 Learn more <ArrowIcon width={14} height={14} />
               </Link>

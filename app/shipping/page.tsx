@@ -18,7 +18,7 @@ export default function ShippingPage() {
         title="Shipping Policy"
         updated="November 2026"
         lead={[
-          `At Magna Eco Bites, we take immense pride in delivering fresh, 100% natural, stone-ground South Indian pantry staples right from our facility at ${ADDRESS} to your doorstep. We believe in complete transparency, which is why we have outlined our detailed shipping terms below.`,
+          `At Magna Eco Bites, we take immense pride in delivering fresh, 100% natural, stone-ground pantry staples right from our facility at ${ADDRESS} to your doorstep. We believe in complete transparency, which is why we have outlined our detailed shipping terms below.`,
         ]}
         sections={[
           {

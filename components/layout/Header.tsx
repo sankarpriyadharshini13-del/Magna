@@ -189,7 +189,7 @@ export default function Header() {
               </span>
             )}
           </button>
-          <Link href="/shop" className="focus-ring ml-1 hidden items-center gap-2 whitespace-nowrap rounded-full bg-forest px-6 py-3 text-sm font-semibold text-white shadow-soft transition-all hover:-translate-y-0.5 hover:bg-forest-deep xl:inline-flex">
+          <Link href="/shop" className="focus-ring ml-1 hidden items-center gap-2 whitespace-nowrap rounded-full bg-clay px-6 py-3 text-sm font-semibold text-white shadow-soft transition-all hover:-translate-y-0.5 hover:bg-[#c9531a] hover:shadow-lift xl:inline-flex">
             Shop Now <ArrowIcon width={16} height={16} />
           </Link>
           <button type="button" className="icon-btn lg:hidden" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => (menuOpen ? close() : openPanel("menu"))}>

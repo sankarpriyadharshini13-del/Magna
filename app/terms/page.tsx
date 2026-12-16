@@ -35,7 +35,7 @@ export default function TermsPage() {
             blocks: [
               {
                 kind: "paragraph",
-                text: "We strive for complete accuracy in product details. As our 100% natural podis, cold-pressed oils, and spices are made in small batches, slight variations in batch colour or natural aroma may occur. All items are subject to stock availability.",
+                text: "We strive for complete accuracy in product details. As our 100% natural products are made in small batches, slight variations in batch colour or natural aroma may occur. All items are subject to stock availability.",
               },
             ],
           },

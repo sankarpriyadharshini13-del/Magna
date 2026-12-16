@@ -1,18 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import type { ReactElement, SVGProps } from "react";
+import type { SVGProps } from "react";
 import SiteShell from "@/components/layout/SiteShell";
 import ProductCategorySections from "@/components/product/ProductCategorySections";
 import TradeRequestForms from "@/components/enquiry/TradeRequestForms";
 import Reveal from "@/components/home/Reveal";
 import SectionHeading from "@/components/home/SectionHeading";
-import { FssaiMark, MsmeMark } from "@/components/ui/CertificationMarks";
-import {
-  AgriculturalExportIcon,
-  HealthCertificateIcon,
-  ImportExportCodeIcon,
-  PhytosanitarySealIcon,
-} from "@/components/ui/ExportDocumentIcons";
 import { ArrowIcon, GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
 import { site } from "@/data/site";
 import { productPages } from "@/lib/channels";
@@ -73,42 +66,46 @@ const trust = [
 type Certification = {
   title: string;
   body: string;
-  /** Flat document icon (pngegg / FlatPNG style) shown for text-only registrations. */
-  Icon?: (props: SVGProps<SVGSVGElement>) => ReactElement;
-  /** Official logo artwork shown instead of an icon (FSSAI / MSME, from /public/images). */
-  mark?: "fssai" | "msme";
+  logoSrc: string;
+  logoAlt: string;
 };
 
 const certifications: Certification[] = [
   {
     title: "Health Certificate",
     body: "Officially issued food safety and hygiene certification validating suitability for international human consumption.",
-    Icon: HealthCertificateIcon,
+    logoSrc: "/images/certifications/health-certificate-logo.png",
+    logoAlt: "Health Certificate seal",
   },
   {
     title: "IEC (Import Export Code)",
     body: "Directorate General of Foreign Trade (DGFT), Government of India.",
-    Icon: ImportExportCodeIcon,
+    logoSrc: "/images/certifications/iec-logo.png",
+    logoAlt: "IEC Import Export Code official logo",
   },
   {
     title: "APEDA Registration",
     body: "Agricultural and Processed Food Products Export Development Authority.",
-    Icon: AgriculturalExportIcon,
+    logoSrc: "/images/certifications/apeda-logo.png",
+    logoAlt: "APEDA official logo",
   },
   {
     title: "FSSAI Central License",
     body: "Food Safety and Standards Authority of India.",
-    mark: "fssai",
+    logoSrc: "/images/fssai-logo.png",
+    logoAlt: "FSSAI official logo",
   },
   {
     title: "MSME Udyam Certified",
     body: "Ministry of Micro, Small & Medium Enterprises.",
-    mark: "msme",
+    logoSrc: "/images/certifications/msme-logo.png",
+    logoAlt: "MSME Udyam official logo",
   },
   {
     title: "Phytosanitary, Fumigation & Certificate of Origin (CoO)",
     body: "Issued per consignment as required by importing destination authorities.",
-    Icon: PhytosanitarySealIcon,
+    logoSrc: "/images/certifications/phytosanitary-logo.png",
+    logoAlt: "Phytosanitary and Certificate of Origin seal",
   },
 ];
 
@@ -338,7 +335,7 @@ export default async function ExportPage() {
 
       {/* Certified Quality & Regulatory Compliance */}
       <section className="relative overflow-hidden bg-sand/20 py-16 sm:py-20 md:py-24">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <SectionHeading
               align="center"
@@ -348,22 +345,28 @@ export default async function ExportPage() {
             />
           </Reveal>
           <Reveal>
-            <ul className="mt-10 grid gap-4 sm:grid-cols-2 sm:gap-5">
-              {certifications.map(({ title, body, Icon, mark }) => (
-                <li key={title} className="group flex items-start gap-4 rounded-[1.5rem] border border-forest/10 bg-white p-5 shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift sm:p-6">
-                  <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white p-1 ring-1 ring-forest/15 transition-transform duration-300 group-hover:scale-105">
-                    {mark === "fssai" ? (
-                      <FssaiMark className="h-auto w-full object-contain" />
-                    ) : mark === "msme" ? (
-                      <MsmeMark className="h-14 w-14 object-contain" />
-                    ) : Icon ? (
-                      <Icon width={56} height={56} />
-                    ) : null}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block font-display text-[15px] font-semibold leading-snug text-forest sm:text-base">{title}</span>
-                    <span className="mt-1 block text-[13px] leading-relaxed text-ink/70 sm:text-sm">{body}</span>
-                  </span>
+            <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6">
+              {certifications.map(({ title, body, logoSrc, logoAlt }) => (
+                <li key={title} className="h-full">
+                  <article className="group flex h-full flex-col rounded-[1.75rem] border border-forest/10 bg-white p-6 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-leaf/30 hover:shadow-lift">
+                    <div className="flex h-28 w-full items-center justify-center overflow-hidden rounded-2xl border border-forest/[0.07] bg-cream/40 p-4">
+                      <Image
+                        src={logoSrc}
+                        alt={logoAlt}
+                        width={240}
+                        height={110}
+                        className="max-h-20 w-auto max-w-full rounded-lg object-contain transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                    <div className="mt-5 flex flex-1 flex-col text-center">
+                      <h3 className="font-display text-base font-semibold leading-snug text-forest sm:text-lg">
+                        {title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-ink/70">
+                        {body}
+                      </p>
+                    </div>
+                  </article>
                 </li>
               ))}
             </ul>

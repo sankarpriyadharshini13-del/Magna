@@ -244,37 +244,65 @@ export default function SettingsScreen() {
 
         <section className="adm-card">
           <div className="adm-card-h"><h2>Export brochure (PDF)</h2></div>
-          <div
-            className="p-drop"
-            role="button"
-            tabIndex={0}
-            aria-disabled={uploadingBrochure}
-            onClick={() => !uploadingBrochure && brochureRef.current?.click()}
-            onKeyDown={(e) => !uploadingBrochure && (e.key === "Enter" || e.key === " ") && brochureRef.current?.click()}
-          >
-            <div>
-              <b>
-                {uploadingBrochure
-                  ? "Uploading PDF…"
-                  : draft.exportBrochure.url
-                    ? "Replace export brochure"
-                    : "Upload export brochure"}
-              </b>{" "}
-              · PDF up to 25 MB
-            </div>
-            <input
-              ref={brochureRef}
-              type="file"
-              accept="application/pdf,.pdf"
-              hidden
-              onChange={(e) => {
-                onBrochure(e.target.files?.[0]);
-                e.target.value = "";
+          <div className="s-logo">
+            <div
+              className="p-big"
+              style={{
+                background: draft.exportBrochure.url ? "var(--forest)" : undefined,
+                color: draft.exportBrochure.url ? "#fff" : undefined,
+                fontSize: 13,
+                fontWeight: 700,
+                letterSpacing: "0.08em",
               }}
-            />
+            >
+              PDF
+            </div>
+            <div
+              className="p-drop"
+              role="button"
+              tabIndex={0}
+              style={{ flex: 1 }}
+              aria-disabled={uploadingBrochure}
+              onClick={() => !uploadingBrochure && brochureRef.current?.click()}
+              onKeyDown={(e) => !uploadingBrochure && (e.key === "Enter" || e.key === " ") && brochureRef.current?.click()}
+            >
+              <div>
+                <b>
+                  {uploadingBrochure
+                    ? "Uploading PDF…"
+                    : draft.exportBrochure.url
+                      ? "Replace export brochure"
+                      : "Upload export brochure"}
+                </b>{" "}
+                · PDF up to 25 MB
+              </div>
+              <input
+                ref={brochureRef}
+                type="file"
+                accept="application/pdf,.pdf"
+                hidden
+                onChange={(e) => {
+                  onBrochure(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </div>
           </div>
           {draft.exportBrochure.url && (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 10,
+                marginBottom: 12,
+                padding: "10px 12px",
+                borderRadius: 10,
+                border: "1px solid var(--line-soft)",
+                background: "var(--cream)",
+                flexWrap: "wrap",
+              }}
+            >
               <div style={{ minWidth: 0, fontSize: 13 }}>
                 <b style={{ color: "var(--ink)", wordBreak: "break-all" }}>
                   {draft.exportBrochure.fileName || "Export brochure.pdf"}
@@ -304,13 +332,13 @@ export default function SettingsScreen() {
               </div>
             </div>
           )}
-          <div className="adm-note" style={{ marginTop: 12 }}>
+          <div className="adm-note">
             Displayed on the <b>/export</b> page for visitors to browse or download. Upload a PDF and click{" "}
             <b>Save changes</b> above to publish it.
           </div>
         </section>
 
-        <section className="adm-card">
+        <section className="adm-card" style={{ gridColumn: "1 / -1" }}>
           <div className="adm-card-h"><h2>Team &amp; access</h2></div>
           {data.members.map((m) => (
             <div className="s-team" key={m.userId}>

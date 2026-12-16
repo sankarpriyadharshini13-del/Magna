@@ -14,7 +14,7 @@ import { getPublicProducts } from "@/lib/server/publicProducts";
 
 export const metadata: Metadata = {
   title: "Distribution Partners | Magna Eco Bites",
-  description: "Become a pan-India distribution partner for Magna Eco Bites' stone-ground podis, cold-pressed oils and natural pantry staples.",
+  description: "Become a pan-India distribution partner for Magna Eco Bites' natural food products and everyday pantry staples.",
 };
 
 const featureIconBase: SVGProps<SVGSVGElement> = {
@@ -78,7 +78,7 @@ const whyPartner = [
     Icon: RepeatIcon,
     title: "Encouraging repeat purchases and brand loyalty",
     bullets: [
-      "South Indian pantry staples, especially stone-ground podis, pure country sugar, and cold-pressed oils, are everyday essentials that customers regularly repurchase for their authentic, homemade flavour.",
+      "Natural pantry staples are everyday essentials that customers regularly repurchase for their authentic, homemade flavour.",
     ],
   },
   {
@@ -136,13 +136,13 @@ const solutions = [
   {
     Icon: RestaurantUtensilsIcon,
     title: "HoReCa (Hotels, Restaurants, Cafés and Caterers)",
-    body: "Elevate your culinary offerings with authentic traditional tastes. We supply commercial kitchens with consistent, high-yield spice powders, podis, and cold-pressed oils.",
+    body: "Elevate your culinary offerings with authentic traditional tastes. We supply food-service partners with consistent, high-quality natural food products.",
     bullets: [],
   },
   {
     Icon: GiftBoxIcon,
     title: "Corporate Gifting & Event Supply",
-    body: "Looking for wholesome, culturally rich corporate gift hampers or festive wedding packages? We curate custom natural food gift boxes featuring our best-selling podis, country sugar, and superfood mixes.",
+    body: "Looking for wholesome, culturally rich corporate gift hampers or festive wedding packages? We curate custom natural food gift boxes featuring our best-selling everyday staples.",
     bullets: [],
   },
 ];
@@ -211,7 +211,7 @@ export default async function DistributorsPage() {
               </h1>
 
               <p className="mt-6 max-w-2xl text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
-                Bring authentic, stone-ground, 100% natural South Indian pantry staples to your region. Magna Eco Bites is expanding its distribution network across India. We work with regional distributors, retail chains, natural-products retailers, and HoReCa partners (hotels, restaurants, cafés, and caterers). Our range includes stone-ground podis, cold-pressed oils, unrefined sweeteners, spices, millets, and health mixes, made in small batches in Chennai and supplied across India.
+                Bring authentic, 100% natural pantry staples to your region. Magna Eco Bites is expanding its distribution network across India. We work with regional distributors, retail chains, natural-products retailers, and HoReCa partners (hotels, restaurants, cafés, and caterers). Our range is made in small batches in Chennai and supplied across India.
               </p>
             </Reveal>
           </div>

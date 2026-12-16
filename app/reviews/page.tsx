@@ -104,7 +104,7 @@ export default async function ReviewsPage() {
                   Bought from us?
                 </p>
                 <p className="mt-3 font-display text-2xl leading-snug text-cream sm:text-3xl">
-                  Your words help another home kitchen choose.
+                  Your words help another family choose.
                 </p>
                 <p className="mt-2 max-w-xl text-sm leading-relaxed text-cream/65">
                   Every delivered order can be reviewed from My orders. It takes a minute and helps us cook better.

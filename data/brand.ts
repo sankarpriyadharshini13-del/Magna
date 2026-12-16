@@ -9,11 +9,11 @@
 
 export const story = {
   inspiration:
-    "Magna Eco Bites draws inspiration from traditional South Indian cooking, with authentic recipes, quality ingredients and care at every step.",
+    "Magna Eco Bites draws inspiration from traditional home cooking, with authentic recipes, quality ingredients and care at every step.",
   roots:
     "We are family-run from Chennai, close to where our ingredients come from and to the people we cook for.",
   family:
-    "Two founders run the show: Mageshwaran oversees sourcing and quality, and Sathish runs the kitchen. Small batches, made fresh.",
+    "Two founders run the show: Mageshwaran oversees sourcing and quality, and Sathish oversees our farm and factory. Small batches, made fresh.",
 };
 
 /**
@@ -42,7 +42,7 @@ export const sourcingPrinciples = [
 ] as const;
 
 /**
- * The photograph beside that story: South Indian ingredients including moringa leaves, red chillies,
+ * The photograph beside that story: traditional ingredients including moringa leaves, red chillies,
  * grains and spices arranged around a traditional stone mortar.
  */
 export const sourcingPhoto = {
@@ -64,7 +64,7 @@ export const team = [
   {
     name: "Sathish",
     role: "Branch Manager",
-    focus: "Oversees the kitchen and ensures quality in every product.",
+    focus: "Oversees our farm and factory operations and ensures quality in every product.",
     founder: true,
   },
   {
@@ -95,7 +95,7 @@ export const faqs: Faq[] = [
   {
     q: "What products does Magna Eco Bites make?",
     group: "products",
-    a: "Our online shop features the products currently available for home orders, including malts, Moringa Powder, oils and pantry staples. Export products are listed separately. Check product pages for current availability, pack sizes and prices.",
+    a: "Our online shop features the products currently available for home orders, while our export range is listed separately. Check product pages for current availability, pack sizes and prices.",
     link: { href: "/shop", label: "Browse the shop" },
   },
   {
@@ -107,12 +107,12 @@ export const faqs: Faq[] = [
   {
     q: "How should I store the products?",
     group: "kitchen",
-    a: "Keep every pack sealed until you open it. Store the malts, Moringa Powder and Jaggery Powder in an airtight container in a cool, dry place away from direct sunlight and the stove, and always use a dry spoon. Keep Groundnut Oil and Sunflower Oil tightly closed in a cool, dark place, away from heat.",
+    a: "Keep every pack sealed until you open it. Store dry powders and mixes in an airtight container in a cool, dry place away from direct sunlight and heat, and always use a dry spoon. Keep oils tightly closed in a cool, dark place.",
   },
   {
-    q: "How do I use the malt mixes and Moringa Powder?",
+    q: "How do I use the drink mixes and powders?",
     group: "kitchen",
-    a: "Whisk a spoonful or two of ABC Malt, Beetroot Malt or Carrot Malt into hot or cold milk (or water) for an everyday drink, and adjust the amount to taste. Moringa Powder can be stirred into smoothies, juices, soups, dal or rice. Start with a small amount and add more as you like.",
+    a: "Check the “Know your pack” section on each product page for serving suggestions and usage instructions. Start with a small amount and adjust to taste.",
   },
   {
     q: "How do I place an order and pay for it?",
@@ -140,13 +140,13 @@ export const faqs: Faq[] = [
   {
     q: "Do you supply cafés, restaurants, stores and distributors?",
     group: "business",
-    a: "Yes. We supply cafés, restaurants, retail stores, caterers and distributors with wholesale quantities and pricing, from a small test batch to regular bulk orders, with pan-India logistics. Tell us what your kitchen or shelf needs, and we will quote from there.",
+    a: "Yes. We supply cafés, restaurants, retail stores, caterers and distributors with wholesale quantities and pricing, from a small test batch to regular bulk orders, with pan-India logistics. Tell us what your business or shelf needs, and we will quote from there.",
     link: { href: "/distributors", label: "Business & wholesale" },
   },
   {
     q: "Do you ship outside India?",
     group: "business",
-    a: "Yes. We ship to the US, Europe, the Middle East and the Far East. International shipping charges are calculated at checkout based on the package weight and destination country. Import duties, VAT and local taxes, where applicable, are paid by the recipient on arrival. Our export range includes Makhana, Raw Moringa Powder and Sunflower Oil.",
+    a: "Yes. We ship to the US, Europe, the Middle East and the Far East. International shipping charges are calculated at checkout based on the package weight and destination country. Import duties, VAT and local taxes, where applicable, are paid by the recipient on arrival.",
     link: { href: "/export", label: "Explore exports" },
   },
 ];

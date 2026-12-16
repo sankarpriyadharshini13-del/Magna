@@ -14,16 +14,27 @@ const META: Record<FaqGroup, { label: string; badge: string }> = {
   business: { label: "Wholesale & export", badge: "bg-leaf/10 text-leaf" },
 };
 
-/** Start with the first answer open, matching the featured FAQ layout. */
-const INITIAL_OPEN: string[] = [faqs[0]?.q].filter((question): question is string => Boolean(question));
+/** Explicit Tailwind classes so 2nd-column FAQs expand in their own row instead of dropping to the next row. */
+const MD_ROW_START = [
+  "md:row-start-1",
+  "md:row-start-2",
+  "md:row-start-3",
+  "md:row-start-4",
+  "md:row-start-5",
+  "md:row-start-6",
+  "md:row-start-7",
+  "md:row-start-8",
+];
+
+/** Start with all answers closed; clicking a question opens it in place. */
+const INITIAL_OPEN: string[] = [];
 
 /** All questions remain in their original, numbered order. */
 const ALL_FAQS = faqs;
 
 /**
- * Home page FAQ: the questions customers actually ask. The first answer opens by default in a
- * wide centred card; the rest sit in a calm two-column grid of numbered cards. Opening another
- * question moves it into the featured position.
+ * Home page FAQ: the questions customers actually ask. All answers start closed in a calm
+ * two-column grid of numbered cards; clicking any card expands it in place.
  */
 export default function FAQ() {
   const [open, setOpen] = useState<string[]>(INITIAL_OPEN);
@@ -36,6 +47,7 @@ export default function FAQ() {
   const card = (f: Faq, index: number, featured = false) => {
     const n = index + 1;
     const isOpen = open.includes(f.q);
+    const rowStart = MD_ROW_START[Math.floor(index / 2)] ?? "";
     const questionId = `${baseId}-q${n}`;
     const panelId = `${baseId}-a${n}`;
     const meta = META[f.group];
@@ -43,21 +55,21 @@ export default function FAQ() {
     return (
       <li
         key={f.q}
-        className={`overflow-hidden rounded-[20px] bg-white ring-1 transition-all duration-300 ${
+        className={`flex flex-col overflow-hidden rounded-[20px] bg-white ring-1 transition-all duration-300 ${
           isOpen
-            ? "ring-leaf/35 shadow-soft"
-            : "ring-forest/[0.07] hover:ring-leaf/25 hover:shadow-soft"
+            ? `md:col-span-2 ${rowStart} ring-leaf/35 shadow-soft`
+            : "h-full ring-forest/[0.07] hover:ring-leaf/25 hover:shadow-soft"
         }`}
       >
-        <h3>
+        <h3 className={isOpen ? undefined : "flex-1"}>
           <button
             type="button"
             id={questionId}
             aria-expanded={isOpen}
             aria-controls={panelId}
             onClick={() => toggle(f.q)}
-            className={`focus-ring flex w-full items-start gap-3 text-left sm:gap-4 ${
-              featured ? "p-5 sm:p-7" : "p-4 sm:p-5"
+            className={`focus-ring flex h-full w-full items-start gap-3 text-left sm:gap-4 ${
+              isOpen ? "p-5 sm:p-7" : "p-4 sm:p-5"
             }`}
           >
             <span
@@ -129,9 +141,6 @@ export default function FAQ() {
     );
   };
 
-  const featured = ALL_FAQS.find((f) => open.includes(f.q));
-  const remaining = ALL_FAQS.filter((f) => f !== featured);
-
   return (
     <section id="faq" aria-labelledby="faq-title" className="relative overflow-hidden py-16 md:py-24">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-gradient-to-b from-sand/20 to-transparent" />
@@ -153,13 +162,8 @@ export default function FAQ() {
         </Reveal>
 
         <div className="mt-8 md:mt-12">
-          {featured && (
-            <ul className="mb-4">
-              {card(featured, ALL_FAQS.indexOf(featured), true)}
-            </ul>
-          )}
           <ul className="grid gap-3.5 md:grid-cols-2 md:gap-4">
-            {remaining.map((f) => card(f, ALL_FAQS.indexOf(f)))}
+            {ALL_FAQS.map((f, index) => card(f, index))}
           </ul>
         </div>
       </div>

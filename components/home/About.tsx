@@ -5,7 +5,7 @@ import Reveal from "./Reveal";
 import SectionHeading from "./SectionHeading";
 
 const values = [
-  { icon: StoneIcon, title: "Traditional recipes", body: "Traditional podis, inspired by South Indian home cooking." },
+  { icon: StoneIcon, title: "Traditional recipes", body: "Wholesome recipes, inspired by classic home cooking." },
   { icon: PinIcon, title: "Local roots", body: "Sourced and packed in Chennai." },
   { icon: FamilyIcon, title: "Family run", body: "Two founders, personally involved in every batch." },
   { icon: SproutIcon, title: "Thoughtful choices", body: "Simple ingredients, selected with care." },
@@ -23,7 +23,7 @@ export default function About({ aboutLink = true, titleAs = "h2" }: { aboutLink?
               id="about-title"
               as={titleAs}
               eyebrow="Our story"
-              title={<>Rooted in South Indian <span className="italic text-clay">tradition</span></>}
+              title={<>Rooted in timeless <span className="italic text-clay">tradition</span></>}
             />
             <div className="mt-6 space-y-4 text-base leading-relaxed text-ink/70 sm:text-lg">
               <p>{story.inspiration}</p>

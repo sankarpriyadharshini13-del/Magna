@@ -7,7 +7,7 @@ import { team } from "@/data/brand";
 
 export const metadata: Metadata = {
   title: "About Us | Magna Eco Bites",
-  description: "Magna Eco Bites crafts authentic, stone-ground South Indian pantry staples in small batches in Kolathur, Chennai. Pure, natural and made the traditional way.",
+  description: "Magna Eco Bites crafts authentic, stone-ground pantry staples in small batches in Chennai. Pure, natural and made the traditional way.",
 };
 
 const principles = [
@@ -48,7 +48,7 @@ export default function AboutPage() {
             </h1>
 
             <p className="mx-auto mt-6 max-w-3xl text-base leading-relaxed text-ink/75 sm:text-lg sm:leading-relaxed">
-              At Magna Eco Bites, we believe that great food starts with patience, honesty, and respect for tradition. Rooted in Kolathur, Chennai, we craft authentic South Indian pantry staples, including stone-ground podis, unrefined sweeteners, cold-pressed oils, and wholesome grain mixes, the exact way our grandmothers made them in their own kitchens.
+              At Magna Eco Bites, we believe that great food starts with patience, honesty, and respect for tradition. Rooted in Chennai, we craft authentic, 100% natural pantry staples and wholesome mixes, made the traditional way with care.
             </p>
           </Reveal>
         </div>
@@ -82,15 +82,15 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* From our kitchen to yours + Short bio */}
+      {/* From our farm and factory + Short bio */}
       <section className="relative overflow-hidden bg-cream py-16 sm:py-20 md:py-24">
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
           <div className="lg:col-span-6">
             <Reveal>
               <SectionHeading
-                eyebrow="From Our Kitchen to Yours"
+                eyebrow="From Our Farm & Factory"
                 title={<>Everyday nourishment, <span className="italic text-clay">timeless flavour</span></>}
-                lead="Whether it is a spoonful of our signature Idli Podi paired with sesame oil, nutrient-rich Moringa blends, or pure country sugar for your morning filter coffee, Magna Eco Bites brings everyday nourishment and timeless South Indian flavour to homes, restaurants, and communities worldwide."
+                lead="Magna Eco Bites brings everyday nourishment and timeless traditional flavour to homes, restaurants, and communities worldwide."
               />
             </Reveal>
           </div>
@@ -102,7 +102,7 @@ export default function AboutPage() {
                 <div aria-hidden="true" className="pointer-events-none absolute -left-16 -bottom-16 h-48 w-48 rounded-full bg-leaf/20 blur-2xl" />
                 <span aria-hidden="true" className="relative font-display text-5xl leading-none text-honey/70">“</span>
                 <p className="relative mt-2 font-display text-xl leading-relaxed text-cream sm:text-2xl">
-                  Magna Eco Bites brings you 100% natural, stone-ground South Indian staples crafted in small batches in Chennai. Sourced directly from Tamil Nadu farms and prepared without additives or shortcuts, we deliver pure, traditional flavours from our kitchen to yours.
+                  Magna Eco Bites brings you 100% natural, stone-ground staples crafted in small batches in Chennai. Sourced directly from Tamil Nadu farms and prepared without additives or shortcuts, we deliver pure, traditional flavours from our farm and factory to your home.
                 </p>
               </blockquote>
             </Reveal>

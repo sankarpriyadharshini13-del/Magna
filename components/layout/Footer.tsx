@@ -1,5 +1,5 @@
+import Image from "next/image";
 import Link from "next/link";
-import Logo from "@/components/ui/Logo";
 import { ArrowIcon, MailIcon, PhoneIcon, PinIcon, WhatsAppIcon } from "@/components/ui/Icons";
 import { site } from "@/data/site";
 
@@ -34,9 +34,24 @@ const FacebookMark = () => (
 
 const WhatsAppMark = () => <WhatsAppIcon width={17} height={17} />;
 
+const YouTubeMark = () => (
+  <svg {...socialBase}>
+    <rect x="2.5" y="5.5" width="19" height="13" rx="4" />
+    <path d="m10 9.5 5 2.5-5 2.5v-5Z" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+const LinkedInMark = () => (
+  <svg {...socialBase} fill="currentColor" stroke="none">
+    <path d="M6.94 8.5H4.1V18h2.84V8.5Zm.18-2.64a1.64 1.64 0 1 0-3.28 0 1.64 1.64 0 0 0 3.28 0ZM19.9 12.66c0-2.8-1.5-4.32-3.7-4.32-1.7 0-2.46.94-2.88 1.6V8.5h-2.83c.04.8 0 9.5 0 9.5h2.83v-5.3c0-.28.02-.57.1-.77.23-.57.74-1.15 1.6-1.15 1.13 0 1.58.86 1.58 2.13V18h2.83l.47-5.34Z" />
+  </svg>
+);
+
 const socialLinks = [
   { name: "Instagram", href: "https://instagram.com/magnaecobites", Icon: InstagramMark },
   { name: "Facebook", href: "https://facebook.com/magnaecobites", Icon: FacebookMark },
+  { name: "YouTube", href: "https://youtube.com/@magnaecobites", Icon: YouTubeMark },
+  { name: "LinkedIn", href: "https://linkedin.com/company/magnaecobites", Icon: LinkedInMark },
   { name: "WhatsApp", href: `https://wa.me/91${site.phone}`, Icon: WhatsAppMark },
 ];
 
@@ -69,18 +84,24 @@ export default function Footer() {
       </div>
       <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-24 h-72 w-72 rounded-full bg-honey/10 blur-3xl" />
 
-      <div className="relative mx-auto max-w-7xl px-4 pb-8 pt-14 sm:px-6 sm:pt-16 lg:px-8 lg:pt-20">
-        <div className="grid gap-12 sm:grid-cols-2 xl:grid-cols-12 xl:gap-x-12">
+      <div className="relative mx-auto max-w-7xl px-4 pb-8 pt-12 sm:px-6 sm:pt-14 lg:px-8 lg:pt-16">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-x-10">
           {/* Brand */}
-          <div className="sm:col-span-2 xl:col-span-4">
-            <Logo onDark emblemSrc="/images/magna-emblem-logo1.png" />
-            <p className="mt-7 font-display text-[1.6rem] leading-[1.22] text-cream sm:text-[1.75rem]">
-              A little tradition.
+          <div className="flex flex-col items-center text-center sm:col-span-2 lg:col-span-3 lg:items-start lg:text-left">
+            <Link href="/" aria-label="Magna Eco Bites, home" className="focus-ring inline-block rounded-2xl">
+              <Image
+                src="/images/footer-logo.png"
+                alt="Magna Eco Bites — Pure Nature. Powerful You."
+                width={1254}
+                height={1254}
+                sizes="(min-width: 640px) 192px, 176px"
+                className="h-auto w-44 object-contain sm:w-48"
+              />
+            </Link>
+            <p className="mt-4 max-w-[18rem] text-sm leading-relaxed text-cream/65">
+              Carefully prepared and packed in Chennai.
             </p>
-            <p className="mt-4 max-w-[21rem] text-sm leading-relaxed text-cream/60">
-              Carefully prepared and packed with care in our kitchen.
-            </p>
-            <div className="mt-7 flex gap-2.5">
+            <div className="mt-5 flex flex-wrap justify-center gap-2.5 lg:justify-start">
               {socialLinks.map((social) =>
                 social.href ? (
                   <a
@@ -107,7 +128,7 @@ export default function Footer() {
           </div>
 
           {/* Explore — row links with a trailing arrow, the reference footer's signature move */}
-          <nav aria-label="Explore" className="sm:col-span-2 xl:col-span-3">
+          <nav aria-label="Explore" className="sm:col-span-1 lg:col-span-3">
             <h2 className={headingClass}>Explore</h2>
             <ul className="mt-4 border-t border-cream/10">
               {exploreLinks.map((l) => (
@@ -130,9 +151,9 @@ export default function Footer() {
           </nav>
 
           {/* Policies */}
-          <nav aria-label="Policies" className="sm:col-span-1 xl:col-span-2">
+          <nav aria-label="Policies" className="sm:col-span-1 lg:col-span-2">
             <h2 className={headingClass}>Policies</h2>
-            <ul className="mt-7 space-y-3.5">
+            <ul className="mt-4 space-y-3 border-t border-cream/10 pt-3">
               {policies.map((p) => (
                 <li key={p.href}>
                   <Link
@@ -147,7 +168,7 @@ export default function Footer() {
           </nav>
 
           {/* Reach us — the reference footer's rounded info panel */}
-          <div className="sm:col-span-1 xl:col-span-3">
+          <div className="sm:col-span-2 lg:col-span-4">
             <h2 className={headingClass}>Reach us</h2>
             <div className="mt-4 rounded-2xl border border-cream/10 bg-cream/[0.04] p-5">
               <ul className="space-y-4">
@@ -159,7 +180,7 @@ export default function Footer() {
                     href={`https://maps.google.com/?q=${encodeURIComponent(site.address)}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="focus-ring -m-1 min-w-0 rounded-lg p-1 break-words text-[13px] font-semibold text-cream transition-all duration-200 hover:-translate-y-0.5 hover:bg-cream/[0.08] hover:text-honey active:translate-y-0 active:scale-[0.98]"
+                    className="focus-ring min-w-0 rounded break-words text-[13px] font-semibold text-cream transition-colors duration-200 hover:text-honey"
                   >
                     {site.address}
                   </a>
@@ -172,7 +193,7 @@ export default function Footer() {
                     <span className="block text-[13px] font-semibold text-cream">Email us</span>
                     <a
                       href={`mailto:${site.email}`}
-                      className="focus-ring -m-1 mt-0.5 block break-all rounded-lg p-1 text-xs text-cream/65 transition-all duration-200 hover:-translate-y-0.5 hover:bg-cream/[0.08] hover:text-honey active:translate-y-0 active:scale-[0.98]"
+                      className="focus-ring mt-0.5 block break-all rounded text-xs text-cream/65 transition-colors duration-200 hover:text-honey"
                     >
                       {site.email}
                     </a>
@@ -186,7 +207,7 @@ export default function Footer() {
                     <span className="block text-[13px] font-semibold text-cream">Phone</span>
                     <a
                       href={`tel:+91${site.phone}`}
-                      className="focus-ring -m-1 mt-0.5 block rounded-lg p-1 text-xs text-cream/65 transition-all duration-200 hover:-translate-y-0.5 hover:bg-cream/[0.08] hover:text-honey active:translate-y-0 active:scale-[0.98]"
+                      className="focus-ring mt-0.5 block rounded text-xs text-cream/65 transition-colors duration-200 hover:text-honey"
                     >
                       {site.phone}
                     </a>
@@ -207,7 +228,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="mt-14 flex flex-col gap-4 border-t border-cream/10 pt-6 sm:mt-16 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-12 flex flex-col gap-4 border-t border-cream/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-cream/55">
             © {new Date().getFullYear()} Magna Eco Bites. All rights reserved.
           </p>

@@ -21,12 +21,12 @@ export const differentiators = [
   },
   {
     title: "Our Traditional Way of Making",
-    body: "Time-honoured recipes, ground on stone in our own kitchen. No factory lines, no shortcuts to the taste you grew up with.",
+    body: "Time-honoured recipes, ground on stone in Chennai. Small batches, no shortcuts to the taste you grew up with.",
     icon: "stone",
   },
   {
     title: "Small batches, family run",
-    body: "Two founders run the show: Mageshwaran oversees sourcing and quality, Sathish runs the kitchen. Small batches, made fresh.",
+    body: "Two founders run the show: Mageshwaran oversees sourcing and quality, and Sathish oversees our farm and factory. Small batches, made fresh.",
     icon: "family",
   },
 ] as const;
