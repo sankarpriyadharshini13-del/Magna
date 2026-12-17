@@ -11,6 +11,7 @@ import { site } from "@/data/site";
 import { productPages } from "@/lib/channels";
 import { getPageVisibility } from "@/lib/server/pageVisibility";
 import { getPublicProducts } from "@/lib/server/publicProducts";
+import distributorHero from "@/public/images/distributor-hero.jpg";
 
 export const metadata: Metadata = {
   title: "Distribution Partners | Magna Eco Bites",
@@ -217,19 +218,18 @@ export default async function DistributorsPage() {
           </div>
 
           <div className="lg:col-span-5">
-            <Reveal delay={100} className="h-full">
-              <div className="relative mx-auto aspect-[4/3] w-full max-w-md overflow-hidden rounded-[2rem] bg-sand/40 shadow-lift ring-1 ring-forest/10 lg:aspect-auto lg:h-full lg:max-w-none">
-                <Image
-                  src="/images/distributor-hero.jpg"
-                  alt="Wholesale shipping cartons stacked on wooden pallets inside a distribution warehouse with a delivery truck at the loading bay"
-                  fill
-                  priority
-                  quality={78}
-                  sizes="(min-width: 1024px) 40vw, 92vw"
-                  className="object-cover"
-                />
-              </div>
-            </Reveal>
+            <div className="animate-hero-scale-in relative mx-auto aspect-[4/3] w-full max-w-md overflow-hidden rounded-[2rem] bg-sand/40 shadow-lift ring-1 ring-forest/10 lg:aspect-auto lg:h-full lg:max-w-none">
+              <Image
+                src={distributorHero}
+                alt="Wholesale shipping cartons stacked on wooden pallets inside a distribution warehouse with a delivery truck at the loading bay"
+                fill
+                priority
+                placeholder="blur"
+                quality={76}
+                sizes="(min-width: 1024px) 40vw, 92vw"
+                className="object-cover"
+              />
+            </div>
           </div>
         </div>
       </section>

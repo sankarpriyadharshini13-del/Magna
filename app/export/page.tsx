@@ -12,6 +12,8 @@ import { productPages } from "@/lib/channels";
 import { getExportBrochure } from "@/lib/server/exportBrochure";
 import { getPageVisibility } from "@/lib/server/pageVisibility";
 import { getPublicProducts } from "@/lib/server/publicProducts";
+import exportPortHero from "@/public/images/export-port-hero.jpg";
+import exportAgroHero from "@/public/images/export-agro-hero.jpg";
 
 export const metadata: Metadata = {
   title: "Global Exports | Magna Eco Bites",
@@ -65,7 +67,6 @@ const trust = [
 
 type Certification = {
   title: string;
-  body: string;
   logoSrc: string;
   logoAlt: string;
 };
@@ -73,37 +74,31 @@ type Certification = {
 const certifications: Certification[] = [
   {
     title: "Health Certificate",
-    body: "Officially issued food safety and hygiene certification validating suitability for international human consumption.",
     logoSrc: "/images/certifications/health-certificate-logo.png",
     logoAlt: "Health Certificate seal",
   },
   {
     title: "IEC (Import Export Code)",
-    body: "Directorate General of Foreign Trade (DGFT), Government of India.",
     logoSrc: "/images/certifications/iec-logo.png",
     logoAlt: "IEC Import Export Code official logo",
   },
   {
     title: "APEDA Registration",
-    body: "Agricultural and Processed Food Products Export Development Authority.",
     logoSrc: "/images/certifications/apeda-logo.png",
     logoAlt: "APEDA official logo",
   },
   {
     title: "FSSAI Central License",
-    body: "Food Safety and Standards Authority of India.",
     logoSrc: "/images/fssai-logo.png",
     logoAlt: "FSSAI official logo",
   },
   {
     title: "MSME Udyam Certified",
-    body: "Ministry of Micro, Small & Medium Enterprises.",
     logoSrc: "/images/certifications/msme-logo.png",
     logoAlt: "MSME Udyam official logo",
   },
   {
     title: "Phytosanitary, Fumigation & Certificate of Origin (CoO)",
-    body: "Issued per consignment as required by importing destination authorities.",
     logoSrc: "/images/certifications/phytosanitary-logo.png",
     logoAlt: "Phytosanitary and Certificate of Origin seal",
   },
@@ -143,19 +138,18 @@ export default async function ExportPage() {
           </div>
 
           <div className="lg:col-span-5">
-            <Reveal delay={100} className="h-full">
-              <div className="relative mx-auto aspect-[4/3] w-full max-w-md overflow-hidden rounded-[2rem] bg-sand/40 shadow-lift ring-1 ring-forest/10 lg:aspect-auto lg:h-full lg:max-w-none">
-                <Image
-                  src="/images/export-port-hero.jpg"
-                  alt="Ocean cargo container ship berthed at a sunlit international seaport terminal with stacked shipping containers and gantry cranes"
-                  fill
-                  priority
-                  quality={78}
-                  sizes="(min-width: 1024px) 40vw, 92vw"
-                  className="object-cover"
-                />
-              </div>
-            </Reveal>
+            <div className="animate-hero-scale-in relative mx-auto aspect-[4/3] w-full max-w-md overflow-hidden rounded-[2rem] bg-sand/40 shadow-lift ring-1 ring-forest/10 lg:aspect-auto lg:h-full lg:max-w-none">
+              <Image
+                src={exportPortHero}
+                alt="Ocean cargo container ship berthed at a sunlit international seaport terminal with stacked shipping containers and gantry cranes"
+                fill
+                priority
+                placeholder="blur"
+                quality={76}
+                sizes="(min-width: 1024px) 40vw, 92vw"
+                className="object-cover"
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -166,10 +160,11 @@ export default async function ExportPage() {
             <Reveal>
               <div className="relative mx-auto aspect-[4/3] w-full max-w-md overflow-hidden rounded-[2rem] bg-sand/40 shadow-lift ring-1 ring-forest/10 lg:max-w-none">
                 <Image
-                  src="/images/export-agro-hero.jpg"
+                  src={exportAgroHero}
                   alt="Indian GI-tagged spices, cold-pressed oil bottles, wholesome grains, and kraft export packaging"
                   fill
-                  quality={78}
+                  placeholder="blur"
+                  quality={76}
                   sizes="(min-width: 1024px) 40vw, 92vw"
                   className="object-cover"
                 />
@@ -346,7 +341,7 @@ export default async function ExportPage() {
           </Reveal>
           <Reveal>
             <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6">
-              {certifications.map(({ title, body, logoSrc, logoAlt }) => (
+              {certifications.map(({ title, logoSrc, logoAlt }) => (
                 <li key={title} className="h-full">
                   <article className="group flex h-full flex-col rounded-[1.75rem] border border-forest/10 bg-white p-6 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-leaf/30 hover:shadow-lift">
                     <div className="flex h-28 w-full items-center justify-center overflow-hidden rounded-2xl border border-forest/[0.07] bg-cream/40 p-4">
@@ -358,14 +353,9 @@ export default async function ExportPage() {
                         className="max-h-20 w-auto max-w-full rounded-lg object-contain transition-transform duration-300 group-hover:scale-105"
                       />
                     </div>
-                    <div className="mt-5 flex flex-1 flex-col text-center">
-                      <h3 className="font-display text-base font-semibold leading-snug text-forest sm:text-lg">
-                        {title}
-                      </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-ink/70">
-                        {body}
-                      </p>
-                    </div>
+                    <h3 className="mt-5 flex flex-1 items-center justify-center text-center font-display text-base font-semibold leading-snug text-forest sm:text-lg">
+                      {title}
+                    </h3>
                   </article>
                 </li>
               ))}
