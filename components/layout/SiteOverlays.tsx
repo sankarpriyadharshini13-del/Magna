@@ -8,8 +8,7 @@ const CartDrawer = dynamic(() => import("@/components/cart/CartDrawer"), { ssr: 
 const SearchDialog = dynamic(() => import("@/components/search/SearchDialog"), { ssr: false });
 const CheckoutDialog = dynamic(() => import("@/components/checkout/CheckoutDialog"), { ssr: false });
 
-const OVERLAYS = ["cart", "search", "checkout"] as const;
-type Overlay = (typeof OVERLAYS)[number];
+type Overlay = "cart" | "search" | "checkout";
 
 const NONE: Record<Overlay, boolean> = { cart: false, search: false, checkout: false };
 

@@ -1,7 +1,7 @@
-import { revalidateTag } from "next/cache";
 import { HttpError, dbError, handle, json, readJson } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/guard";
 import { int, mapProduct } from "@/lib/server/model";
+import { revalidateStorefrontProducts } from "@/lib/server/revalidateStorefront";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +23,7 @@ export const POST = handle<{ params: { id: string } }>(async (req, { params }) =
     if (upErr) throw dbError(upErr);
     if (data && data.length) {
       await client.from("stock_log").insert({ text: `Stock added · ${p.name}`, delta: qty, product_id: p.id });
-      revalidateTag("public-products");
+      revalidateStorefrontProducts();
       return json({ product: mapProduct(data[0]) });
     }
   }

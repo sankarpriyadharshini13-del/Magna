@@ -48,11 +48,11 @@ const LinkedInMark = () => (
 );
 
 const socialLinks = [
-  { name: "Instagram", href: "https://instagram.com/magnaecobites", Icon: InstagramMark },
-  { name: "Facebook", href: "https://facebook.com/magnaecobites", Icon: FacebookMark },
-  { name: "YouTube", href: "https://youtube.com/@magnaecobites", Icon: YouTubeMark },
-  { name: "LinkedIn", href: "https://linkedin.com/company/magnaecobites", Icon: LinkedInMark },
-  { name: "WhatsApp", href: `https://wa.me/91${site.phone}`, Icon: WhatsAppMark },
+  { name: "Instagram", href: "", Icon: InstagramMark },
+  { name: "Facebook", href: "", Icon: FacebookMark },
+  { name: "YouTube", href: "", Icon: YouTubeMark },
+  { name: "LinkedIn", href: "", Icon: LinkedInMark },
+  { name: "WhatsApp", href: `https://wa.me/91${site.phone}?text=${encodeURIComponent("Hello Magna Eco Bites")}`, Icon: WhatsAppMark },
 ];
 
 const exploreLinks = [...site.nav, { href: "/#contact", label: "Contact" }];
@@ -209,7 +209,7 @@ export default function Footer() {
                       href={`tel:+91${site.phone}`}
                       className="focus-ring mt-0.5 block rounded text-xs text-cream/65 transition-colors duration-200 hover:text-honey"
                     >
-                      {site.phone}
+                      +91 {site.phone}
                     </a>
                   </span>
                 </li>

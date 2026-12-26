@@ -1969,7 +1969,6 @@ export default function ProductsScreen() {
           body="This deletes the product and its photos. Past orders keep their line items. This can't be undone."
           confirmLabel="Remove product"
           onConfirm={async () => {
-            const rest = data.products.filter((p) => p.id !== product.id);
             const res = await mutate(`/api/admin/products/${product.id}`, "DELETE", undefined, `${product.name} removed.`);
             if (res.ok) closePanel();
           }}

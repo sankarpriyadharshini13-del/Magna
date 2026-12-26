@@ -1,7 +1,7 @@
-import { revalidateTag } from "next/cache";
 import { HttpError, dbError, handle, json, readJson } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/guard";
 import { mergeSettings } from "@/lib/server/model";
+import { revalidateStorefrontSettings } from "@/lib/server/revalidateStorefront";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +26,6 @@ export const POST = handle(async (req) => {
 
   const { error: saveErr } = await client.from("app_settings").upsert({ id: 1, data: settings });
   if (saveErr) throw dbError(saveErr);
-  revalidateTag("public-settings");
+  revalidateStorefrontSettings();
   return json({ settings });
 });

@@ -527,7 +527,7 @@ export function parseProduct(body: Row): ProductInput {
   originalPrice = packPrices[packSizes[0] ?? ""]?.originalPrice ?? null;
 
   // Parse packStock: a JSON object mapping pack size to quantity
-  let packStock: Record<string, number> = {};
+  const packStock: Record<string, number> = {};
   if (body.packStock !== undefined && body.packStock !== null) {
     if (typeof body.packStock !== "object" || body.packStock === null || Array.isArray(body.packStock)) {
       throw bad("Pack stock must be an object mapping pack sizes to quantities.");

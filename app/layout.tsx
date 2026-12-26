@@ -11,7 +11,7 @@ const manrope = Manrope({ subsets: ["latin"], variable: "--font-body", display: 
 // site's display serif — no extra wordmark webfont is loaded for it.
 
 export const metadata: Metadata = {
-  title: "Magna Eco Bites | A Little Tradition.",
+  title: "Magna Eco Bites | Pure Nature. Powerful You.",
   description: "100% natural pantry staples and traditional foods, carefully prepared and packed in Chennai.",
 };
 export const viewport: Viewport = { themeColor: "#1b3d2a", width: "device-width", initialScale: 1 };

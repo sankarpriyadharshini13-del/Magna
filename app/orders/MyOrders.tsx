@@ -167,7 +167,7 @@ function OrderCard({ o, defaultOpen, onReviewed }: { o: MyOrder; defaultOpen: bo
                     i.review ? (
                       <div className="mt-2 rounded-xl bg-leaf/[0.07] p-2.5">
                         <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-forest">Your review <Stars value={i.review.rating} size={14} /></p>
-                        {i.review.message && <p className="mt-1 text-xs leading-relaxed text-ink/75">"{i.review.message}"</p>}
+                        {i.review.message && <p className="mt-1 text-xs leading-relaxed text-ink/75">&ldquo;{i.review.message}&rdquo;</p>}
                       </div>
                     ) : isReviewing ? (
                       <div className="mt-2 rounded-xl bg-sand/50 p-3">

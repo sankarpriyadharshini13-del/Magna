@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Reveal from "@/components/home/Reveal";
 import ProductCard from "@/components/product/ProductCard";
 import { CheckIcon, ChevronIcon, CloseIcon, SearchIcon } from "@/components/ui/Icons";
+import { useProducts } from "@/context/ProductsContext";
+import { sellsOnline } from "@/lib/channels";
 import { defaultPackSize, priceForPack } from "@/lib/pack";
 import type { Product } from "@/types";
 
@@ -21,7 +23,12 @@ const productPrice = (product: Product): number => {
   return priceForPack(product, size).price ?? Number.MAX_SAFE_INTEGER;
 };
 
-export default function ShopCatalog({ products }: { products: Product[] }) {
+export default function ShopCatalog({ products: initialProducts }: { products: Product[] }) {
+  const { products: contextProducts } = useProducts();
+  const products = useMemo(
+    () => (contextProducts.length || initialProducts.length === 0 ? contextProducts.filter(sellsOnline) : initialProducts),
+    [contextProducts, initialProducts],
+  );
   const [query, setQuery] = useState("");
   const [activeTag, setActiveTag] = useState("All");
   const [sort, setSort] = useState<SortMode>("featured");

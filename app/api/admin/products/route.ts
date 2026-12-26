@@ -1,6 +1,6 @@
-import { revalidateTag } from "next/cache";
 import { HttpError, dbError, handle, json, readJson } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/guard";
+import { revalidateStorefrontProducts } from "@/lib/server/revalidateStorefront";
 import { channelsOf, mapProduct, offerItemsOf, parseProduct, skuFor, slugify } from "@/lib/server/model";
 import { PRODUCT_COLORS } from "@/lib/admin/defaults";
 import { cleanPackSizes, packHasContent } from "@/lib/pack";
@@ -419,7 +419,7 @@ export const POST = handle(async (req) => {
       const { error: deleteError } = await client.from("products").delete().eq("id", savedProduct.id);
       if (deleteError) rollbackFailures.push(`offer ${String(savedProduct.id)}: ${deleteError.message}`);
     }
-    revalidateTag("public-products");
+    revalidateStorefrontProducts();
     if (rollbackFailures.length) {
       throw new HttpError(
         500,
@@ -456,6 +456,6 @@ export const POST = handle(async (req) => {
       product_id: saved.id,
     });
   }
-  revalidateTag("public-products");
+  revalidateStorefrontProducts();
   return json({ product: mapProduct(savedProduct) }, existing ? 200 : 201);
 });

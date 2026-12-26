@@ -346,6 +346,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       if (msg) toast(msg);
       loadedSections.current.clear();
       void load(activeSection.current, true, true);
+      if (path.startsWith("/api/admin/products") || path.startsWith("/api/admin/settings/pages")) {
+        window.dispatchEvent(new Event("magna-products-changed"));
+      }
       return res as ApiResult<never>;
     },
     [api, load, toast],

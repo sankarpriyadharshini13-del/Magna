@@ -1,7 +1,7 @@
-import { revalidateTag } from "next/cache";
 import { HttpError, dbError, handle, json } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/guard";
 import { BUCKET, storagePrefix } from "@/lib/server/model";
+import { revalidateStorefrontProducts } from "@/lib/server/revalidateStorefront";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +16,6 @@ export const DELETE = handle<{ params: { id: string } }>(async (req, { params })
   const prefix = storagePrefix();
   const paths = (product.images as string[]).filter((u) => u.startsWith(prefix)).map((u) => u.slice(prefix.length));
   if (paths.length) await client.storage.from(BUCKET).remove(paths);
-  revalidateTag("public-products");
+  revalidateStorefrontProducts();
   return json({ ok: true, name: product.name });
 });

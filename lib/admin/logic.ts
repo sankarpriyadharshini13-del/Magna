@@ -1,7 +1,7 @@
 import { formatInr } from "@/lib/format";
 import { availableStock } from "@/lib/stock";
 import { addWorkingDays, startOfDay } from "./format";
-import type { AdminData, AdminProduct, Customer, Order, OrderChannel, OrderStatus, PaymentStatus } from "./types";
+import type { AdminData, AdminProduct, Customer, Order, OrderStatus, PaymentStatus } from "./types";
 
 export const LOW_STOCK = 10;
 export const FEE_RATE = 0.02;

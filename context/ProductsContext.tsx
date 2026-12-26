@@ -14,11 +14,11 @@ const ProductsContext = createContext<ProductsValue | null>(null);
 
 const POLL_MS = 120_000;
 /**
- * The catalogue is already read on the server for every page, so a client-side re-read that happens
- * moments later is wasted work: it re-downloads the whole catalogue and re-renders everything that
- * shows a price or a stock badge. Read it at most once every minute (or five, while idle).
+ * The catalogue is already read on the server for every page, so back-to-back client fetches are
+ * skipped; a short 3s window ensures returning from /admin or switching tabs picks up product edits
+ * and visibility changes right away.
  */
-const MIN_REFRESH_MS = 60_000;
+const MIN_REFRESH_MS = 3_000;
 
 /**
  * Storefront catalogue. The layout renders it from the database on the server; this provider keeps it
@@ -33,7 +33,17 @@ export function ProductsProvider({ initial, children }: { initial: Product[]; ch
   /** When the catalogue was last read (the server just read it for this render). */
   const lastRead = useRef(Date.now());
   const pathname = usePathname();
+  const prevPathname = useRef(pathname);
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
+
+  // Keep client state in sync if the server re-renders RootLayout with a newer catalogue.
+  useEffect(() => {
+    const next = JSON.stringify(initial);
+    if (next === known.current) return;
+    known.current = next;
+    lastRead.current = Date.now();
+    setProducts(initial);
+  }, [initial]);
 
   const refresh = useCallback(async () => {
     if (inFlight.current) return;
@@ -55,23 +65,31 @@ export function ProductsProvider({ initial, children }: { initial: Product[]; ch
     }
   }, []);
 
-  // Re-read on client-side navigation (the initial mount already has the server's catalogue), but only
-  // once the copy in the browser is old enough to be worth asking for.
+  // Re-read on client-side navigation: refresh immediately when leaving /admin, or after MIN_REFRESH_MS.
   useEffect(() => {
-    if (Date.now() - lastRead.current >= MIN_REFRESH_MS) refresh();
+    const wasAdmin = prevPathname.current.startsWith("/admin");
+    prevPathname.current = pathname;
+    if (wasAdmin && !pathname.startsWith("/admin")) {
+      void refresh();
+      return;
+    }
+    if (Date.now() - lastRead.current >= MIN_REFRESH_MS) void refresh();
   }, [pathname, refresh]);
 
-  // Tab focus and a slow poll keep a page that stays open for hours in step with the admin panel.
+  // Tab focus, admin mutation events, and a slow poll keep open tabs in step with the admin panel.
   useEffect(() => {
+    const onChanged = () => void refresh();
     const check = () => {
       if (document.visibilityState !== "visible") return;
       if (Date.now() - lastRead.current < MIN_REFRESH_MS) return;
-      refresh();
+      void refresh();
     };
+    window.addEventListener("magna-products-changed", onChanged);
     window.addEventListener("focus", check);
     document.addEventListener("visibilitychange", check);
     const timer = setInterval(check, POLL_MS);
     return () => {
+      window.removeEventListener("magna-products-changed", onChanged);
       window.removeEventListener("focus", check);
       document.removeEventListener("visibilitychange", check);
       clearInterval(timer);

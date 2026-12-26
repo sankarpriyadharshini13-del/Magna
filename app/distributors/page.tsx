@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import type { SVGProps } from "react";
 import SiteShell from "@/components/layout/SiteShell";
-import ProductCategorySections from "@/components/product/ProductCategorySections";
+import LiveChannelCatalog from "@/components/product/LiveChannelCatalog";
 import TradeRequestForms from "@/components/enquiry/TradeRequestForms";
 import Reveal from "@/components/home/Reveal";
 import SectionHeading from "@/components/home/SectionHeading";
-import { ArrowIcon, CheckIcon, GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
+import { CheckIcon, GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
 import { site } from "@/data/site";
 import { productPages } from "@/lib/channels";
 import { getPageVisibility } from "@/lib/server/pageVisibility";
@@ -247,20 +247,12 @@ export default async function DistributorsPage() {
             <p className="mt-8 rounded-[1.5rem] bg-sand/60 p-8 text-center text-ink/65">
               Our distributor catalogue is being updated. Please contact us for the current range.
             </p>
-          ) : range.length === 0 ? (
-            <p className="mt-8 rounded-[1.5rem] bg-sand/60 p-8 text-center text-ink/65">
-              No distributor products are listed right now. Please check back soon.
-            </p>
           ) : (
-            <>
-              <ProductCategorySections products={range} page="distributors" groupByCategory={false} />
-              <div className="mt-10 flex justify-center">
-                <a href="#enquire" className="btn-primary">
-                  Wholesale Enquiry / Sample
-                  <ArrowIcon width={16} height={16} />
-                </a>
-              </div>
-            </>
+            <LiveChannelCatalog
+              page="distributors"
+              emptyMessage="No distributor products are listed right now. Please check back soon."
+              ctaLabel="Wholesale Enquiry / Sample"
+            />
           )}
         </div>
       </section>

@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import type { SVGProps } from "react";
 import SiteShell from "@/components/layout/SiteShell";
-import ProductCategorySections from "@/components/product/ProductCategorySections";
+import LiveChannelCatalog from "@/components/product/LiveChannelCatalog";
 import TradeRequestForms from "@/components/enquiry/TradeRequestForms";
 import Reveal from "@/components/home/Reveal";
 import SectionHeading from "@/components/home/SectionHeading";
-import { ArrowIcon, GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
+import { GlobeIcon, MailIcon, PinIcon } from "@/components/ui/Icons";
 import { site } from "@/data/site";
 import { productPages } from "@/lib/channels";
 import { getExportBrochure } from "@/lib/server/exportBrochure";
@@ -216,20 +216,12 @@ export default async function ExportPage() {
             <p className="mt-8 rounded-[1.5rem] bg-sand/60 p-8 text-center text-ink/65">
               Our export catalogue is being updated. Please contact us for the current range.
             </p>
-          ) : exportItems.length === 0 ? (
-            <p className="mt-8 rounded-[1.5rem] bg-sand/60 p-8 text-center text-ink/65">
-              No export products are listed right now. Please check back soon.
-            </p>
           ) : (
-            <>
-              <ProductCategorySections products={exportItems} page="export" groupByCategory={false} />
-              <div className="mt-10 flex justify-center">
-                <a href="#enquire" className="btn-primary">
-                  Request a Quote / Sample
-                  <ArrowIcon width={16} height={16} />
-                </a>
-              </div>
-            </>
+            <LiveChannelCatalog
+              page="export"
+              emptyMessage="No export products are listed right now. Please check back soon."
+              ctaLabel="Request a Quote / Sample"
+            />
           )}
         </div>
       </section>
@@ -409,9 +401,9 @@ export default async function ExportPage() {
           </Reveal>
 
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3 text-xs text-ink/70 sm:text-sm">
-            <a href="mailto:export.magna@gmail.com" className="focus-ring inline-flex items-center gap-2 rounded-full border border-forest/10 bg-white/70 px-4 py-2 transition-all duration-200 hover:-translate-y-0.5 hover:border-leaf/30 hover:bg-white hover:text-leaf hover:shadow-sm active:translate-y-0 active:scale-[0.98]">
+            <a href="mailto:export.magnaecobites@gmail.com" className="focus-ring inline-flex items-center gap-2 rounded-full border border-forest/10 bg-white/70 px-4 py-2 transition-all duration-200 hover:-translate-y-0.5 hover:border-leaf/30 hover:bg-white hover:text-leaf hover:shadow-sm active:translate-y-0 active:scale-[0.98]">
               <MailIcon width={16} height={16} className="text-leaf" />
-              <span>export.magna@gmail.com</span>
+              <span>export.magnaecobites@gmail.com</span>  
             </a>
             <a
               href="https://magnaecobites.com"

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { formatInr } from "@/lib/format";
-import { Badge } from "../ui";
 import { BagIcon, ArrowIcon } from "@/components/ui/Icons";
 
 interface ProductPreviewCardProps {
@@ -320,7 +319,7 @@ export default function ProductPreviewCard({
               color: "rgba(27, 26, 21, 0.6)",
             }}
           >
-            Hidden. Customers won&apos;t see this until you switch on "Visible on website".
+            Hidden. Customers won&apos;t see this until you switch on &ldquo;Visible on website&rdquo;.
           </p>
         )}
       </div>

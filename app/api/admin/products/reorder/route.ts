@@ -1,6 +1,6 @@
-import { revalidateTag } from "next/cache";
 import { HttpError, dbError, handle, json, readJson } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/guard";
+import { revalidateStorefrontProducts } from "@/lib/server/revalidateStorefront";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +42,6 @@ export const POST = handle(async (req) => {
       throw dbError(res.error);
     }
   }
-  revalidateTag("public-products");
+  revalidateStorefrontProducts();
   return json({ ok: true });
 });

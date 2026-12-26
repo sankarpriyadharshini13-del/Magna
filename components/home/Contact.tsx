@@ -53,7 +53,7 @@ export default function Contact() {
                 <span className="min-w-0">
                   <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-honey">Phone / WhatsApp</span>
                   <a href={`tel:+91${site.phone}`} className="focus-ring block rounded text-sm transition-colors duration-200 hover:text-honey sm:text-base">
-                    {site.phone}
+                    +91 {site.phone}
                   </a>
                   <a
                     href={`https://wa.me/91${site.phone}?text=${encodeURIComponent("Hello Magna Eco Bites")}`}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import SiteShell from "@/components/layout/SiteShell";
 import Reveal from "@/components/home/Reveal";
 import ShopCatalog from "@/components/shop/ShopCatalog";
+import ShopHeroCounts from "@/components/shop/ShopHeroCounts";
 import { sellsOnline } from "@/lib/channels";
 import { getPageVisibility } from "@/lib/server/pageVisibility";
 import { getPublicProducts } from "@/lib/server/publicProducts";
@@ -15,7 +16,6 @@ export default async function ShopPage() {
   const [allProducts, visibility] = await Promise.all([getPublicProducts(), getPageVisibility()]);
   const open = visibility.ecommerce !== false;
   const products = open ? allProducts.filter(sellsOnline) : [];
-  const comboCount = products.filter((p) => (p.offerItems?.length ?? 0) > 0).length;
 
   return (
     <SiteShell>
@@ -40,24 +40,7 @@ export default async function ShopPage() {
                 </p>
               </div>
 
-              {open && products.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <a
-                    href="#all-products"
-                    className="focus-ring rounded-full border border-forest/15 bg-white/80 px-4 py-2 text-xs font-semibold text-forest shadow-sm transition-colors hover:border-forest"
-                  >
-                    {products.length} {products.length === 1 ? "Product" : "Products"}
-                  </a>
-                  {comboCount > 0 && (
-                    <a
-                      href="#combos"
-                      className="focus-ring rounded-full border border-honey/40 bg-honey/15 px-4 py-2 text-xs font-semibold text-forest transition-colors hover:bg-honey/25"
-                    >
-                      {comboCount} Starter {comboCount === 1 ? "Combo" : "Combos"}
-                    </a>
-                  )}
-                </div>
-              )}
+              {open && <ShopHeroCounts />}
             </div>
           </Reveal>
         </div>
