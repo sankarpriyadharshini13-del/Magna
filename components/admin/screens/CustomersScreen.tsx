@@ -82,7 +82,10 @@ export default function CustomersScreen() {
   const toggleSelected = (id: string) => setSelectedId((cur) => (cur === id ? null : id));
   const active = scoped.find((c) => c.id === selectedId) ?? null;
   const st = active ? stats.get(active.id) : undefined;
-  const history = active ? data.orders.filter((o) => o.customerId === active.id) : [];
+  const history = useMemo(
+    () => (active ? data.orders.filter((o) => o.customerId === active.id) : []),
+    [active, data.orders],
+  );
 
   const favourite = useMemo(() => {
     const units = new Map<string, number>();

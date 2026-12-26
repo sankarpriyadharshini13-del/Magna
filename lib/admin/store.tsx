@@ -259,9 +259,10 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Load each admin screen's data only when it is first opened.
+  const userId = user?.id ?? null;
   useEffect(() => {
     if (!ready) return;
-    if (!user) {
+    if (!userId) {
       activeUserId.current = null;
       dataRef.current = null;
       loadedSections.current.clear();
@@ -270,8 +271,8 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       setSectionLoading(false);
       return;
     }
-    if (activeUserId.current !== user.id) {
-      activeUserId.current = user.id;
+    if (activeUserId.current !== userId) {
+      activeUserId.current = userId;
       dataRef.current = null;
       loadedSections.current.clear();
       lastOrder.current = null;
@@ -294,7 +295,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [ready, user?.id, section, load]);
+  }, [ready, userId, section, load]);
 
   useEffect(() => {
     const tick = setInterval(() => setNow(new Date()), 60_000);

@@ -1246,6 +1246,7 @@ export default function ProductsScreen() {
                       <span className="p-media-n">{i + 1}</span>
                       <span className="p-media-drag" aria-hidden="true">Drag</span>
                       {item.type === "image" ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
                         <img src={item.url} alt={`Photo ${i + 1}`} />
                       ) : (
                         <video src={item.url} poster={firstImage || undefined} muted playsInline preload="metadata" />
