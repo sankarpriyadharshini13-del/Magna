@@ -309,7 +309,7 @@ export default function CheckoutDialog() {
               ? howToPay === "cod" ? "Placing your order…" : "Confirming payment…"
               : stage === "paying"
                 ? howToPay === "cod" ? "Placing your order…" : "Opening secure payment…"
-                : howToPay === "cod" ? `Place order · pay ${formatInr(subtotal)} on delivery` : `Pay ${formatInr(subtotal)} securely`}
+                : howToPay === "cod" ? `Buy Product · pay ${formatInr(subtotal)} on delivery` : `Pay ${formatInr(subtotal)} securely`}
           </button>
         )}
         <p className="mt-2 text-center text-xs text-ink/50">

@@ -33,7 +33,7 @@ export default function CartDrawer() {
         </p>
       )}
       <button type="button" className="btn-primary mt-4 w-full" onClick={() => open("checkout")}>
-        Place order
+        Buy Product
       </button>
       <p className="mt-2 text-center text-xs text-ink/50">
         Pay online at checkout.{" "}
