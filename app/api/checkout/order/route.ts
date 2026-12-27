@@ -1,10 +1,11 @@
 import { HttpError, dbError, handle, json, readJson } from "@/lib/server/http";
 import { requireUser } from "@/lib/server/guard";
-import { str } from "@/lib/server/model";
+import { channelsOf, str } from "@/lib/server/model";
 import { orderLabel } from "@/lib/admin/format";
 import { cleanPackSizes } from "@/lib/pack";
 import { availablePackStock, availableStock } from "@/lib/stock";
 import { loadSettings, notifyOrderPlaced } from "@/lib/server/orders";
+import { revalidateStorefrontProducts } from "@/lib/server/revalidateStorefront";
 import { randomUUID } from "node:crypto";
 import { credentialsFrom, credentialsReady, providerFor } from "@/lib/server/payments";
 import { createOrder } from "@/lib/server/razorpay";
@@ -27,6 +28,9 @@ export const POST = handle(async (req) => {
   }
   const sb = serviceClient();
   const settings = await loadSettings(sb);
+  if (settings.pages.ecommerce === false) {
+    throw new HttpError(403, "Our online shop is currently unavailable. Please check back soon.");
+  }
   const provider = providerFor(settings);
   const credentials = credentialsFrom(settings);
   const dummy = provider === "dummy";
@@ -79,8 +83,11 @@ export const POST = handle(async (req) => {
 
   const select = (cols: string) =>
     sb.from("products").select(cols).in("id", Array.from(totals.keys()));
-  // `pack_sizes` and `channel` arrive with a later migration: fall back until then.
-  let res = await select("id, name, pack_size, pack_sizes, pack_prices, pack_stock, channel, price, stock, visible");
+  // Fall back gracefully if optional migration columns aren't applied yet.
+  let res = await select("id, name, pack_size, pack_sizes, pack_prices, pack_stock, channel, show_ecommerce, show_distributors, show_export, price, stock, visible");
+  if (res.error && ["42703", "PGRST204"].includes(res.error.code ?? "")) {
+    res = await select("id, name, pack_size, pack_sizes, pack_prices, pack_stock, channel, price, stock, visible");
+  }
   if (res.error && ["42703", "PGRST204"].includes(res.error.code ?? "")) {
     res = await select("id, name, pack_size, price, stock, visible");
   }
@@ -94,6 +101,9 @@ export const POST = handle(async (req) => {
     pack_prices?: Record<string, { price?: number | null; originalPrice?: number | null }> | null;
     pack_stock?: Record<string, number> | null;
     channel?: string | null;
+    show_ecommerce?: boolean;
+    show_distributors?: boolean;
+    show_export?: boolean;
     price: number | null;
     stock: number;
     visible: boolean;
@@ -102,7 +112,9 @@ export const POST = handle(async (req) => {
   for (const [id, qty] of totals) {
     const p = rows?.find((r) => r.id === id);
     if (!p || !p.visible) throw new HttpError(409, "An item in your cart is no longer available. Please remove it and try again.");
-    if (p.channel === "export") throw new HttpError(409, `${p.name} is part of our export range and is quoted by enquiry. Remove it from the cart to continue.`);
+    if (!channelsOf(p).includes("ecommerce")) {
+      throw new HttpError(409, `${p.name} is not available for online checkout. Remove it from the cart to continue.`);
+    }
     const stock = availableStock({
       stock: p.stock,
       packStock: p.pack_stock,
@@ -145,11 +157,8 @@ export const POST = handle(async (req) => {
 
   const paise = Math.round(amount * 100);
 
-  if (wantsCod) {
-    // Cash on delivery: remember the cart, place the order straight away and leave the money to be
-    // collected on the doorstep. No gateway order is created, so nothing is charged online.
-    const checkoutId = `cod_${randomUUID()}`;
-    const { error: insErr } = await sb.from("pending_checkouts").insert({
+  const insertPending = async (checkoutId: string) => {
+    const baseRow = {
       razorpay_order_id: checkoutId,
       user_id: user.id,
       email: user.email,
@@ -163,8 +172,19 @@ export const POST = handle(async (req) => {
       subtotal,
       shipping,
       amount,
-    });
-    if (insErr) throw dbError(insErr);
+    };
+    let ins = await sb.from("pending_checkouts").insert({ ...baseRow, country });
+    if (ins.error && ["42703", "PGRST204"].includes(ins.error.code ?? "")) {
+      ins = await sb.from("pending_checkouts").insert(baseRow);
+    }
+    if (ins.error) throw dbError(ins.error);
+  };
+
+  if (wantsCod) {
+    // Cash on delivery: remember the cart, place the order straight away and leave the money to be
+    // collected on the doorstep. No gateway order is created, so nothing is charged online.
+    const checkoutId = `cod_${randomUUID()}`;
+    await insertPending(checkoutId);
     // finalize_checkout records every order as paid (that is what it was built for), so the new order
     // is switched to "cash on delivery · payment pending" right after: stock, totals and the timeline
     // are already correct, only the payment state has to be told the truth.
@@ -176,18 +196,25 @@ export const POST = handle(async (req) => {
     });
     if (fErr) throw dbError(fErr, "Your order couldn't be saved. Please try again or order by email.");
     const orderNumber = Number((result as { order_number: number }).order_number);
-    const { error: mErr } = await sb
+    let mRes = await sb
       .from("orders")
-      .update({ payment_mode: "cod", payment_status: "pending", method: "Cash" })
+      .update({ payment_mode: "cod", payment_status: "pending", method: "Cash", ship_country: country })
       .eq("number", orderNumber);
-    if (mErr) {
-      throw dbError(mErr, `Order #${orderNumber} was saved but couldn't be marked as cash on delivery. Please contact us with this order number.`);
+    if (mRes.error && ["42703", "PGRST204"].includes(mRes.error.code ?? "")) {
+      mRes = await sb
+        .from("orders")
+        .update({ payment_mode: "cod", payment_status: "pending", method: "Cash" })
+        .eq("number", orderNumber);
+    }
+    if (mRes.error) {
+      throw dbError(mRes.error, `Order #${orderNumber} was saved but couldn't be marked as cash on delivery. Please contact us with this order number.`);
     }
     await sb
       .from("order_events")
       .update({ label: "Order placed", note: "Cash on delivery · pay on delivery" })
       .eq("order_number", orderNumber)
       .eq("label", "Order placed & paid");
+    revalidateStorefrontProducts();
     await notifyOrderPlaced(sb, orderNumber);
     return json({ provider: "cod", orderNumber, label: orderLabel(orderNumber, settings.invoice.numberFormat), amount });
   }
@@ -195,22 +222,7 @@ export const POST = handle(async (req) => {
   const gatewayOrderId = dummy
     ? `dummy_${randomUUID()}`
     : (await createOrder(credentials, paise, `mb_${Date.now()}`, { email: user.email, user_id: user.id })).id;
-  const { error: insErr } = await sb.from("pending_checkouts").insert({
-    razorpay_order_id: gatewayOrderId,
-    user_id: user.id,
-    email: user.email,
-    name,
-    phone: phoneDigits,
-    address,
-    city,
-    state,
-    pincode,
-    items,
-    subtotal,
-    shipping,
-    amount,
-  });
-  if (insErr) throw dbError(insErr);
+  await insertPending(gatewayOrderId);
 
   return json({
     provider,

@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowIcon, CloseIcon, PlusIcon } from "@/components/ui/Icons";
+import SelectDropdown from "@/components/ui/SelectDropdown";
 import { useAuth } from "@/context/AuthContext";
 import { getAccessToken } from "@/services/auth";
 import type { Product } from "@/types";
@@ -182,26 +183,24 @@ export default function TradeSampleRequestForm({
             <div key={row.key} className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
                 <label htmlFor={`sample-product-${row.key}`} className="sr-only">Product {index + 1}</label>
-                <select
+                <SelectDropdown
                   id={`sample-product-${row.key}`}
-                  className={classFor("products")}
+                  variant="field"
                   value={row.productId}
-                  onChange={(event) =>
-                    setRows((current) => current.map((item) => item.key === row.key ? { ...item, productId: event.target.value } : item))
+                  placeholder="Select a product"
+                  invalid={Boolean(errors.products)}
+                  options={[
+                    { value: "", label: "Select a product" },
+                    ...products.map((product) => ({
+                      value: product.id,
+                      label: product.name,
+                      disabled: rows.some((item) => item.key !== row.key && item.productId === product.id),
+                    })),
+                  ]}
+                  onChange={(nextValue) =>
+                    setRows((current) => current.map((item) => item.key === row.key ? { ...item, productId: nextValue } : item))
                   }
-                  aria-invalid={Boolean(errors.products)}
-                >
-                  <option value="">Select a product</option>
-                  {products.map((product) => (
-                    <option
-                      key={product.id}
-                      value={product.id}
-                      disabled={rows.some((item) => item.key !== row.key && item.productId === product.id)}
-                    >
-                      {product.name}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
               {rows.length > 1 && (
                 <button

@@ -1,7 +1,7 @@
-import { revalidateTag } from "next/cache";
 import { dbError, handle, json, readJson } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/guard";
 import { mergeSettings, parseSettings, redactSettings } from "@/lib/server/model";
+import { revalidateStorefrontSettings } from "@/lib/server/revalidateStorefront";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +17,6 @@ export const PUT = handle(async (req) => {
   const settings = parseSettings(await readJson(req, 400_000), current);
   const { error } = await client.from("app_settings").upsert({ id: 1, data: settings });
   if (error) throw dbError(error);
-  revalidateTag("public-settings");
+  revalidateStorefrontSettings();
   return json({ settings: redactSettings(settings) });
 });

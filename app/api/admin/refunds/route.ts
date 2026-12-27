@@ -75,12 +75,13 @@ export const POST = handle(async (req) => {
 
   const refunded = previous + amount;
   // Compare-and-set on the previous refunded amount so a double click can't refund twice.
-  const { data: upd, error: upErr } = await client
+  // Use `.is(..., null)` when the stored value is NULL because SQL `NULL = 0` is false.
+  let cas = client
     .from("orders")
     .update({ payment_refunded: refunded, payment_status: refunded >= total ? "refunded" : "partial_refund" })
-    .eq("number", orderNumber)
-    .eq("payment_refunded", previous)
-    .select("number");
+    .eq("number", orderNumber);
+  cas = o.payment_refunded == null ? cas.is("payment_refunded", null) : cas.eq("payment_refunded", o.payment_refunded);
+  const { data: upd, error: upErr } = await cas.select("number");
   if (upErr) throw dbError(upErr);
   if (!upd?.length) throw new HttpError(409, "This order was just refunded by someone else. Refresh and check.");
 

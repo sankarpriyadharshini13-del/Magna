@@ -2,6 +2,7 @@ import { HttpError, handle, json, readJson } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/guard";
 import { orderSaveError, parseOrder } from "@/lib/server/model";
 import { loadEmailOrder, notifyOrderUpdated, orderFingerprint } from "@/lib/server/orders";
+import { revalidateStorefrontProducts } from "@/lib/server/revalidateStorefront";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ export const PUT = handle<{ params: { number: string } }>(async (req, { params }
   const before = orderFingerprint(await loadEmailOrder(client, number));
   const { data, error } = await client.rpc("admin_save_order", { p_number: number, p: input });
   if (error) throw orderSaveError(error);
+  revalidateStorefrontProducts();
   await notifyOrderUpdated(client, number, before);
   return json({ number: Number(data) });
 });

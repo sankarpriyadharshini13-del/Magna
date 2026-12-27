@@ -1,6 +1,7 @@
 import { HttpError, dbError, handle, json, readJson } from "@/lib/server/http";
 import { requireAdmin } from "@/lib/server/guard";
 import { notifyOrderStatus } from "@/lib/server/orders";
+import { revalidateStorefrontProducts } from "@/lib/server/revalidateStorefront";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,9 @@ export const POST = handle(async (req) => {
   const { data, error } = await client.rpc("admin_cancel_orders", { p_numbers: unique, p_reason: reason });
   if (error) throw dbError(error);
   const cancelled = ((data ?? []) as (number | string)[]).map(Number);
-  if (cancelled.length) await notifyOrderStatus(client, cancelled, "cancelled");
+  if (cancelled.length) {
+    revalidateStorefrontProducts();
+    await notifyOrderStatus(client, cancelled, "cancelled");
+  }
   return json({ cancelled: cancelled.length, skipped: unique.length - cancelled.length });
 });

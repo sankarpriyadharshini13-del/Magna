@@ -1,5 +1,6 @@
 import { handle, json } from "@/lib/server/http";
 import { loadSettings, notifyOrderPlaced } from "@/lib/server/orders";
+import { revalidateStorefrontProducts } from "@/lib/server/revalidateStorefront";
 import { credentialsFrom, credentialsReady, providerFor } from "@/lib/server/payments";
 import { mapMethod, verifyWebhookSignature, webhookConfigured } from "@/lib/server/razorpay";
 import { serviceClient, serviceConfigured } from "@/lib/server/supabase";
@@ -44,6 +45,17 @@ export const POST = handle(async (req) => {
     return json({ error: "finalize failed" }, 500); // Razorpay retries
   }
   const r = result as { order_number: number; created: boolean };
-  if (r.created) await notifyOrderPlaced(sb, Number(r.order_number));
+  if (r.created) {
+    const orderNumber = Number(r.order_number);
+    const countryRes = await sb.from("pending_checkouts").select("country").eq("razorpay_order_id", p.order_id).maybeSingle();
+    const country = !countryRes.error && typeof (countryRes.data as { country?: unknown } | null)?.country === "string"
+      ? (countryRes.data as { country: string }).country.trim()
+      : "";
+    if (country) {
+      await sb.from("orders").update({ ship_country: country }).eq("number", orderNumber);
+    }
+    revalidateStorefrontProducts();
+    await notifyOrderPlaced(sb, orderNumber);
+  }
   return json({ ok: true, orderNumber: r.order_number });
 });

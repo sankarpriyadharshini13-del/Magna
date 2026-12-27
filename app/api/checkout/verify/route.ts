@@ -2,6 +2,7 @@ import { orderLabel } from "@/lib/admin/format";
 import { HttpError, dbError, handle, json, readJson } from "@/lib/server/http";
 import { requireUser } from "@/lib/server/guard";
 import { loadSettings, notifyOrderPlaced } from "@/lib/server/orders";
+import { revalidateStorefrontProducts } from "@/lib/server/revalidateStorefront";
 import { credentialsFrom, credentialsReady, providerFor } from "@/lib/server/payments";
 import { capturePayment, fetchPayment, mapMethod, verifyPaymentSignature } from "@/lib/server/razorpay";
 import { serviceClient, serviceConfigured } from "@/lib/server/supabase";
@@ -46,7 +47,17 @@ export const POST = handle(async (req) => {
   });
   if (fErr) throw dbError(fErr, "Your payment went through but the order couldn't be saved. Contact us with your payment ID.");
   const orderNumber = Number((result as { order_number: number }).order_number);
-  if ((result as { created: boolean }).created) await notifyOrderPlaced(sb, orderNumber);
+  if ((result as { created: boolean }).created) {
+    const countryRes = await sb.from("pending_checkouts").select("country").eq("razorpay_order_id", orderId).maybeSingle();
+    const country = !countryRes.error && typeof (countryRes.data as { country?: unknown } | null)?.country === "string"
+      ? (countryRes.data as { country: string }).country.trim()
+      : "";
+    if (country) {
+      await sb.from("orders").update({ ship_country: country }).eq("number", orderNumber);
+    }
+    revalidateStorefrontProducts();
+    await notifyOrderPlaced(sb, orderNumber);
+  }
 
   return json({ orderNumber, label: orderLabel(orderNumber, settings.invoice.numberFormat) });
 });

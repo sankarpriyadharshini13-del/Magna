@@ -13,6 +13,7 @@ import OrderFormModal from "../OrderFormModal";
 import InvoiceDeliveryCard from "../InvoiceDeliveryCard";
 import EmailCustomerModal from "../EmailCustomerModal";
 import EnquiryQuoteModal from "../EnquiryQuoteModal";
+import SelectDropdown from "@/components/ui/SelectDropdown";
 import { Badge, ConfirmModal, Topbar, useQueryParam } from "../ui";
 
 const PAGE = 9;
@@ -341,29 +342,43 @@ export default function OrdersScreen() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(165px, 1fr))", gap: 12 }}>
             <div className="adm-fg" style={{ marginBottom: 0 }}>
               <label className="adm-fl" htmlFor="of-status">Status</label>
-              <select id="of-status" className="adm-sel" value={filter} onChange={(e) => { setFilter(e.target.value as Filter); setPage(1); }}>
-                {FILTERS.map((f) => <option key={f} value={f}>{f === "All" ? "All statuses" : f}</option>)}
-              </select>
+              <SelectDropdown
+                id="of-status"
+                variant="admin"
+                value={filter}
+                options={FILTERS.map((f) => ({ value: f, label: f === "All" ? "All statuses" : f }))}
+                onChange={(v) => { setFilter(v as Filter); setPage(1); }}
+              />
             </div>
             <div className="adm-fg" style={{ marginBottom: 0 }}>
               <label className="adm-fl" htmlFor="of-channel">Channel</label>
-              <select id="of-channel" className="adm-sel" value={channel} onChange={(e) => { setChannel(e.target.value as "all" | OrderChannel); setPage(1); }}>
-                <option value="all">All channels</option>
-                {CHANNELS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-              </select>
+              <SelectDropdown
+                id="of-channel"
+                variant="admin"
+                value={channel}
+                options={[{ value: "all", label: "All channels" }, ...CHANNELS.map((c) => ({ value: c.id, label: c.label }))]}
+                onChange={(v) => { setChannel(v as "all" | OrderChannel); setPage(1); }}
+              />
             </div>
             <div className="adm-fg" style={{ marginBottom: 0 }}>
               <label className="adm-fl" htmlFor="of-payment">Payment</label>
-              <select id="of-payment" className="adm-sel" value={paymentFilter} onChange={(e) => { setPaymentFilter(e.target.value as PaymentFilter); setPage(1); }}>
-                {PAYMENT_FILTERS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-              </select>
+              <SelectDropdown
+                id="of-payment"
+                variant="admin"
+                value={paymentFilter}
+                options={PAYMENT_FILTERS.map((p) => ({ value: p.id, label: p.label }))}
+                onChange={(v) => { setPaymentFilter(v as PaymentFilter); setPage(1); }}
+              />
             </div>
             <div className="adm-fg" style={{ marginBottom: 0 }}>
               <label className="adm-fl" htmlFor="of-product">Product</label>
-              <select id="of-product" className="adm-sel" value={productFilter} onChange={(e) => { setProductFilter(e.target.value); setPage(1); }}>
-                <option value="all">All products</option>
-                {productNames.map((name) => <option key={name} value={name}>{name}</option>)}
-              </select>
+              <SelectDropdown
+                id="of-product"
+                variant="admin"
+                value={productFilter}
+                options={[{ value: "all", label: "All products" }, ...productNames.map((name) => ({ value: name, label: name }))]}
+                onChange={(v) => { setProductFilter(v); setPage(1); }}
+              />
             </div>
             <div className="adm-fg" style={{ marginBottom: 0 }}>
               <label className="adm-fl" htmlFor="of-location">Location</label>

@@ -8,6 +8,7 @@ import { useAdminData } from "@/lib/admin/store";
 import { TRACKING_STATUSES, type AdminProduct, type Customer, type Order, type PaymentMode } from "@/lib/admin/types";
 import { formatInr } from "@/lib/format";
 import { availablePackStock, availableStock } from "@/lib/stock";
+import SelectDropdown, { type SelectOption } from "@/components/ui/SelectDropdown";
 import { Modal } from "./ui";
 
 const METHODS = [
@@ -338,18 +339,20 @@ export default function OrderFormModal({
       onBlur={opts.onBlur}
     />
   );
-  const productOptions = (key: number) =>
-    data.products.map((p: AdminProduct) => {
+  const productOptions = (key: number): SelectOption[] => [
+    { value: "", label: "Choose a product…" },
+    ...data.products.map((p: AdminProduct) => {
       const listed = sizesFor(p);
       const sizes = listed.length ? listed : [""];
       // A product with every pack size already on another line can't be added a second time.
       const allUsed = sizes.every((s) => lines.some((l) => l.key !== key && l.productId === p.id && l.packSize === s));
-      return (
-        <option key={p.id} value={p.id} disabled={allUsed}>
-          {p.name}{!p.visible ? " (hidden from shop)" : ""}{available(p.id) <= 0 ? " (out of stock)" : ""}
-        </option>
-      );
-    });
+      return {
+        value: p.id,
+        label: `${p.name}${!p.visible ? " (hidden from shop)" : ""}${available(p.id) <= 0 ? " (out of stock)" : ""}`,
+        disabled: allUsed,
+      };
+    }),
+  ];
   /** Every pack size a product is sold in; older products fall back to their single saved size. */
   const sizesFor = (p?: AdminProduct) =>
     p ? (p.packSizes?.length ? p.packSizes : [p.packSize].filter(Boolean)) : [];
@@ -376,9 +379,13 @@ export default function OrderFormModal({
     );
   };
   const methodSelect = (
-    <select className="mo-in mo-sel" aria-label="Paid by" value={method} onChange={(e) => setMethod(e.target.value)}>
-      {METHODS.map((m) => <option key={m.v} value={m.v}>Paid by {m.l}</option>)}
-    </select>
+    <SelectDropdown
+      variant="admin-sm"
+      ariaLabel="Paid by"
+      value={method}
+      options={METHODS.map((m) => ({ value: m.v, label: `Paid by ${m.l}` }))}
+      onChange={(v) => setMethod(v)}
+    />
   );
 
   const bulk = kind === "bulk";
@@ -542,15 +549,14 @@ export default function OrderFormModal({
                       ) : removed ? (
                         <span title="This product was removed from the catalogue">{l.name} <em>(removed)</em></span>
                       ) : (
-                        <select
-                          className={`mo-prod-sel${l.productId ? " set" : ""}`}
-                          aria-label={`Product ${idx + 1}`}
+                        <SelectDropdown
+                          variant="admin-sm"
+                          ariaLabel={`Product ${idx + 1}`}
                           value={l.productId ?? ""}
-                          onChange={(e) => chooseProduct(l.key, e.target.value)}
-                        >
-                          <option value="">Choose a product…</option>
-                          {productOptions(l.key)}
-                        </select>
+                          placeholder="Choose a product…"
+                          options={productOptions(l.key)}
+                          onChange={(v) => chooseProduct(l.key, v)}
+                        />
                       )}
                     </td>
                     <td className="mo-pack">
@@ -564,19 +570,19 @@ export default function OrderFormModal({
                           aria-label={`Pack size for ${l.name}`}
                         />
                       ) : sizes.length > 1 ? (
-                        <select
-                          className="mo-pack-sel"
-                          aria-label={`Pack size of product ${idx + 1}`}
+                        <SelectDropdown
+                          variant="admin-sm"
+                          ariaLabel={`Pack size of product ${idx + 1}`}
                           value={l.packSize}
-                          onChange={(e) => {
-                            const packSize = e.target.value;
+                          options={[
+                            ...(l.packSize && !sizes.includes(l.packSize) ? [{ value: l.packSize, label: l.packSize }] : []),
+                            ...sizes.map((s) => ({ value: s, label: s, disabled: packUsed(l.key, l.productId, s) })),
+                          ]}
+                          onChange={(packSize) => {
                             const price = priceForProductPack(l.productId ? products.get(l.productId) : undefined, packSize);
                             update(l.key, { packSize, ...(price != null ? { price: String(price) } : {}) });
                           }}
-                        >
-                          {l.packSize && !sizes.includes(l.packSize) && <option value={l.packSize}>{l.packSize}</option>}
-                          {sizes.map((s) => <option key={s} value={s} disabled={packUsed(l.key, l.productId, s)}>{s}</option>)}
-                        </select>
+                        />
                       ) : (
                         l.packSize || sizes[0] || "—"
                       )}
@@ -638,21 +644,22 @@ export default function OrderFormModal({
                   field("mo-pay", "Payment", <div className="mo-in mo-static">Paid on the website ({order!.method})</div>)
                 ) : (
                   field("mo-pay", "Payment", (
-                    <select
+                    <SelectDropdown
                       id="mo-pay"
-                      className="mo-in mo-sel"
+                      variant="admin"
                       value={mode}
-                      onChange={(e) => {
-                        setMode(e.target.value as Mode);
+                      options={[
+                        { value: "paid", label: "Fully paid" },
+                        { value: "advance", label: mode === "advance" && advanceNum > 0 ? `Advance ${formatInr(advanceNum)} received` : "Advance received" },
+                        { value: "pending", label: "Not paid yet" },
+                      ]}
+                      onChange={(nextMode) => {
+                        setMode(nextMode as Mode);
                         clearErr("advance");
                         // The advance amount is entered in the order summary.
-                        if (e.target.value === "advance") requestAnimationFrame(() => document.getElementById("mo-advance")?.focus());
+                        if (nextMode === "advance") requestAnimationFrame(() => document.getElementById("mo-advance")?.focus());
                       }}
-                    >
-                      <option value="paid">Fully paid</option>
-                      <option value="advance">{mode === "advance" && advanceNum > 0 ? `Advance ${formatInr(advanceNum)} received` : "Advance received"}</option>
-                      <option value="pending">Not paid yet</option>
-                    </select>
+                    />
                   ))
                 )}
               </div>
@@ -666,9 +673,13 @@ export default function OrderFormModal({
                 <div className="mo-row">
                   {field("mo-dispatch", "Dispatch date", input("mo-dispatch", dispatchDate, setDispatchDate, { type: "date" }))}
                   {field("mo-tstatus", "Status", (
-                    <select id="mo-tstatus" className="mo-in mo-sel" value={trackingStatus} onChange={(e) => setTrackingStatus(e.target.value)}>
-                      {TRACKING_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-                    </select>
+                    <SelectDropdown
+                      id="mo-tstatus"
+                      variant="admin"
+                      value={trackingStatus}
+                      options={TRACKING_STATUSES}
+                      onChange={(v) => setTrackingStatus(v)}
+                    />
                   ))}
                   {field("mo-trackingUrl", "Tracking link (optional)", input("mo-trackingUrl", trackingUrl, setTrackingUrl, { err: errors.trackingUrl, placeholder: "https://...", maxLength: 300 }), errors.trackingUrl)}
                 </div>

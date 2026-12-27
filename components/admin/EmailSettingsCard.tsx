@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { EMAIL_TEMPLATE_BY_KEY, EMAIL_TEMPLATE_DEFS, EMAIL_VARIABLES } from "@/lib/admin/emailTemplates";
 import { useAdminData } from "@/lib/admin/store";
 import type { EmailTemplate, EmailTemplateKey, Settings } from "@/lib/admin/types";
+import SelectDropdown from "@/components/ui/SelectDropdown";
 import { Badge, Toggle } from "./ui";
 
 /**
@@ -224,14 +225,16 @@ function TemplateEditor({ draft, onChange }: { draft: Settings; onChange: (patch
         <div className="email-template-controls">
           <div>
             <label className="adm-fl" htmlFor="tpl-key">Template</label>
-            <select id="tpl-key" className="adm-sel" value={key} onChange={(e) => setKey(e.target.value as EmailTemplateKey)}>
-              {EMAIL_TEMPLATE_DEFS.map((d) => (
-                <option key={d.key} value={d.key}>
-                  {d.label}
-                  {draft.email.templates[d.key].enabled ? "" : " (off)"}
-                </option>
-              ))}
-            </select>
+            <SelectDropdown
+              id="tpl-key"
+              variant="admin"
+              value={key}
+              options={EMAIL_TEMPLATE_DEFS.map((d) => ({
+                value: d.key,
+                label: `${d.label}${draft.email.templates[d.key].enabled ? "" : " (off)"}`,
+              }))}
+              onChange={(v) => setKey(v as EmailTemplateKey)}
+            />
           </div>
           <div className="adm-tg-row email-template-toggle">
             <span>Send this email</span>

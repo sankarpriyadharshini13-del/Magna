@@ -14,6 +14,7 @@ import { availablePackStock, availableStock } from "@/lib/stock";
 import { formatInr } from "@/lib/format";
 import { MAX_PRODUCT_PHOTOS, MAX_PRODUCT_VIDEOS } from "@/types";
 import type { ProductMedia, ProductOfferItem, ProductPage } from "@/types";
+import SelectDropdown from "@/components/ui/SelectDropdown";
 import { Badge, ConfirmModal, Modal, Toggle, Topbar } from "../ui";
 import ProductPreviewCard from "./ProductPreviewCard";
 
@@ -940,30 +941,32 @@ export default function ProductsScreen() {
               </div>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", margin: "0 0 12px" }}>
-              <select
-                className="adm-sel"
-                style={{ width: 168, height: 34 }}
-                aria-label="Filter products by visibility"
+              <SelectDropdown
+                variant="admin-sm"
+                style={{ width: 168 }}
+                ariaLabel="Filter products by visibility"
                 value={visibility}
-                onChange={(e) => setVisibility(e.target.value as VisibilityFilter)}
-              >
-                <option value="all">All products</option>
-                <option value="live">Live on site</option>
-                <option value="hidden">Hidden from site</option>
-              </select>
+                options={[
+                  { value: "all", label: "All products" },
+                  { value: "live", label: "Live on site" },
+                  { value: "hidden", label: "Hidden from site" },
+                ]}
+                onChange={(v) => setVisibility(v as VisibilityFilter)}
+              />
               {channel !== "export" && (
-                <select
-                  className="adm-sel"
-                  style={{ width: 168, height: 34 }}
-                  aria-label="Filter products by stock"
+                <SelectDropdown
+                  variant="admin-sm"
+                  style={{ width: 168 }}
+                  ariaLabel="Filter products by stock"
                   value={stockFilter}
-                  onChange={(e) => setStockFilter(e.target.value as StockFilter)}
-                >
-                  <option value="all">Any stock level</option>
-                  <option value="in">In stock</option>
-                  <option value="low">Low stock (≤ {LOW_STOCK})</option>
-                  <option value="out">Out of stock</option>
-                </select>
+                  options={[
+                    { value: "all", label: "Any stock level" },
+                    { value: "in", label: "In stock" },
+                    { value: "low", label: `Low stock (≤ ${LOW_STOCK})` },
+                    { value: "out", label: "Out of stock" },
+                  ]}
+                  onChange={(v) => setStockFilter(v as StockFilter)}
+                />
               )}
               {filtering && (
                 <button type="button" className="adm-btn sm" onClick={clearProductFilters}>Clear filters</button>
@@ -1340,16 +1343,23 @@ export default function ProductsScreen() {
                     <div className="p-offer-item-grid">
                       <div>
                         <label className="adm-fl" htmlFor={`offer-product-${index}`}>Existing product</label>
-                        <select
+                        <SelectDropdown
                           id={`offer-product-${index}`}
-                          className={`adm-sel${errors.offerItems && !item.productId ? " err" : ""}`}
+                          variant="admin"
+                          invalid={Boolean(errors.offerItems && !item.productId)}
                           value={item.productId}
+                          placeholder="Select a product"
                           disabled={lockedOfferComponents}
-                          onChange={(e) => {
-                            const nextProduct = data.products.find((candidate) => candidate.id === e.target.value);
+                          options={[
+                            { value: "", label: "Select a product" },
+                            ...(!selected && item.productId ? [{ value: item.productId, label: item.name }] : []),
+                            ...candidates.map((candidate) => ({ value: candidate.id, label: candidate.name })),
+                          ]}
+                          onChange={(nextId) => {
+                            const nextProduct = data.products.find((candidate) => candidate.id === nextId);
                             const next = [...draft.offerItems];
                             next[index] = {
-                              productId: e.target.value,
+                              productId: nextId,
                               name: nextProduct?.name ?? "",
                               quantity: item.quantity || 1,
                               packSize: nextProduct?.packSizes.find(Boolean) ?? nextProduct?.packSize ?? "",
@@ -1358,13 +1368,9 @@ export default function ProductsScreen() {
                             };
                             set("offerItems", next);
                             syncOfferPackSize(next);
-                            if (e.target.value) openOfferStockPrompt(index, e.target.value);
+                            if (nextId) openOfferStockPrompt(index, nextId);
                           }}
-                        >
-                          <option value="">Select a product</option>
-                          {!selected && item.productId && <option value={item.productId}>{item.name}</option>}
-                          {candidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}
-                        </select>
+                        />
                       </div>
                       <div>
                         <label className="adm-fl" htmlFor={`offer-quantity-${index}`}>Units per combo</label>
@@ -1387,23 +1393,22 @@ export default function ProductsScreen() {
                       <div>
                         <label className="adm-fl" htmlFor={`offer-pack-${index}`}>Included pack size</label>
                         {sizes.length ? (
-                          <select
+                          <SelectDropdown
                             id={`offer-pack-${index}`}
-                            className="adm-sel"
+                            variant="admin"
                             value={item.packSize}
                             disabled={!selected}
-                            onChange={(e) => {
+                            options={sizes.map((size) => ({ value: size, label: size }))}
+                            onChange={(nextSize) => {
                               const next = [...draft.offerItems];
                               const quantity = item.stockMode === "full"
-                                ? selected ? availablePackStock(selected, e.target.value) ?? 0 : item.quantity
+                                ? selected ? availablePackStock(selected, nextSize) ?? 0 : item.quantity
                                 : item.quantity;
-                              next[index] = { ...item, packSize: e.target.value, quantity };
+                              next[index] = { ...item, packSize: nextSize, quantity };
                               set("offerItems", next);
                               syncOfferPackSize(next);
                             }}
-                          >
-                            {sizes.map((size) => <option key={size} value={size}>{size}</option>)}
-                          </select>
+                          />
                         ) : (
                           <input
                             id={`offer-pack-${index}`}

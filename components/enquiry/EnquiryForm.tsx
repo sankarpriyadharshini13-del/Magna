@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useRef, useState, type FormEvent } from "react";
-import { ArrowIcon, ChevronIcon, CloseIcon, PlusIcon } from "@/components/ui/Icons";
+import { ArrowIcon, CloseIcon, PlusIcon } from "@/components/ui/Icons";
+import SelectDropdown from "@/components/ui/SelectDropdown";
 import { useAuth } from "@/context/AuthContext";
 import { getAccessToken } from "@/services/auth";
 import { packSizesOf } from "@/lib/pack";
@@ -668,28 +669,23 @@ function ProductPicker({
                     Product
                   </label>
                   <div className="relative min-w-0">
-                    <select
+                    <SelectDropdown
                       id={`enq-product-${key}`}
+                      variant="field"
                       value={productId}
-                      aria-label={i === 0 ? undefined : `Product ${i + 1}`}
-                      aria-invalid={Boolean(errors[`product-${key}`]) || undefined}
-                      onChange={(event) => {
-                        onChange(key, { productId: event.target.value, packSize: "" });
+                      placeholder="Select a product"
+                      ariaLabel={i === 0 ? undefined : `Product ${i + 1}`}
+                      invalid={Boolean(errors[`product-${key}`])}
+                      options={[
+                        { value: "", label: "Select a product" },
+                        ...products.map((product) => ({ value: product.id, label: product.name })),
+                      ]}
+                      onChange={(nextValue) => {
+                        onChange(key, { productId: nextValue, packSize: "" });
                         onClearError(`product-${key}`);
                         onClearError(`packSize-${key}`);
                       }}
-                      className={`${field} cursor-pointer appearance-none pr-10 [&>option]:text-ink ${
-                        errors[`product-${key}`] ? invalidField : ""
-                      }`}
-                    >
-                      <option value="">Select a product</option>
-                      {products.map((product) => (
-                        <option key={product.id} value={product.id}>
-                          {product.name}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronIcon width={16} height={16} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-ink/50" />
+                    />
                   </div>
                   <FieldError message={errors[`product-${key}`]} />
                 </div>
@@ -699,27 +695,22 @@ function ProductPicker({
                     Pack Size
                   </label>
                   <div className="relative min-w-0">
-                    <select
+                    <SelectDropdown
                       id={`enq-pack-${key}`}
+                      variant="field"
                       value={packSize}
-                      aria-label={i === 0 ? undefined : `Pack size for product ${i + 1}`}
-                      aria-invalid={Boolean(errors[`packSize-${key}`]) || undefined}
-                      onChange={(event) => {
-                        onChange(key, { packSize: event.target.value });
+                      placeholder={packSizePlaceholder}
+                      ariaLabel={i === 0 ? undefined : `Pack size for product ${i + 1}`}
+                      invalid={Boolean(errors[`packSize-${key}`])}
+                      options={[
+                        { value: "", label: packSizePlaceholder },
+                        ...packSizes.map((size) => ({ value: size, label: size })),
+                      ]}
+                      onChange={(nextValue) => {
+                        onChange(key, { packSize: nextValue });
                         onClearError(`packSize-${key}`);
                       }}
-                      className={`${field} cursor-pointer appearance-none pr-10 [&>option]:text-ink ${
-                        errors[`packSize-${key}`] ? invalidField : ""
-                      }`}
-                    >
-                      <option value="">{packSizePlaceholder}</option>
-                      {packSizes.map((size) => (
-                        <option key={`${selectedProduct?.id}-${size}`} value={size}>
-                          {size}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronIcon width={16} height={16} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-ink/50" />
+                    />
                   </div>
                   <FieldError message={errors[`packSize-${key}`]} />
                 </div>

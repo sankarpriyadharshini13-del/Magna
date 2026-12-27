@@ -4,6 +4,7 @@ import { useState } from "react";
 import { EMAIL_TEMPLATE_BY_KEY } from "@/lib/admin/emailTemplates";
 import { useAdminData } from "@/lib/admin/store";
 import type { EmailTemplateKey, Order } from "@/lib/admin/types";
+import SelectDropdown from "@/components/ui/SelectDropdown";
 import { Modal } from "./ui";
 
 /** The order emails the Orders panel can resend by hand (mirrors the API's allow-list). */
@@ -64,11 +65,13 @@ export default function EmailCustomerModal({
     >
       <div className="adm-fg">
         <label className="adm-fl" htmlFor="em-key">Email</label>
-        <select id="em-key" className="adm-sel" value={key} onChange={(e) => { setKey(e.target.value as EmailTemplateKey); setErr(""); }}>
-          {KEYS.map((k) => (
-            <option key={k} value={k}>{EMAIL_TEMPLATE_BY_KEY[k].label}</option>
-          ))}
-        </select>
+        <SelectDropdown
+          id="em-key"
+          variant="admin"
+          value={key}
+          options={KEYS.map((k) => ({ value: k, label: EMAIL_TEMPLATE_BY_KEY[k].label }))}
+          onChange={(v) => { setKey(v as EmailTemplateKey); setErr(""); }}
+        />
       </div>
       <p className="adm-muted" style={{ margin: "0 0 12px", fontSize: 12.5, lineHeight: 1.5 }}>
         {EMAIL_TEMPLATE_BY_KEY[key].description}

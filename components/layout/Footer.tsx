@@ -85,23 +85,28 @@ export default function Footer() {
       <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-24 h-72 w-72 rounded-full bg-honey/10 blur-3xl" />
 
       <div className="relative mx-auto max-w-7xl px-4 pb-8 pt-12 sm:px-6 sm:pt-14 lg:px-8 lg:pt-16">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-x-10">
+        <div className="grid grid-cols-1 items-start gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-x-8 xl:gap-x-10">
           {/* Brand */}
-          <div className="flex flex-col items-center text-center sm:col-span-2 lg:col-span-3 lg:items-start lg:text-left">
-            <Link href="/" aria-label="Magna Eco Bites, home" className="focus-ring inline-block rounded-2xl">
+          <div className="flex flex-col items-center text-center sm:col-span-2 lg:col-span-3">
+            <Link
+              href="/"
+              aria-label="Magna Eco Bites — Pure Nature. Powerful You., home"
+              className="focus-ring inline-block rounded-2xl"
+            >
               <Image
                 src="/images/footer-logo.png"
                 alt="Magna Eco Bites — Pure Nature. Powerful You."
-                width={1254}
-                height={1254}
-                sizes="(min-width: 640px) 192px, 176px"
-                className="h-auto w-44 object-contain sm:w-48"
+                width={749}
+                height={900}
+                quality={95}
+                sizes="(min-width: 1280px) 208px, (min-width: 1024px) 192px, (min-width: 640px) 208px, 192px"
+                className="h-auto w-48 object-contain sm:w-52 lg:w-48 xl:w-52"
               />
             </Link>
-            <p className="mt-4 max-w-[18rem] text-sm leading-relaxed text-cream/65">
+            <p className="mt-3 text-xs leading-relaxed text-cream/70 sm:text-[13px] lg:whitespace-nowrap">
               Carefully prepared and packed in Chennai.
             </p>
-            <div className="mt-5 flex flex-wrap justify-center gap-2.5 lg:justify-start">
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
               {socialLinks.map((social) =>
                 social.href ? (
                   <a
@@ -110,7 +115,7 @@ export default function Footer() {
                     target="_blank"
                     rel="noreferrer"
                     aria-label={social.name}
-                    className="focus-ring grid h-10 w-10 place-items-center rounded-full border border-cream/15 bg-cream/[0.04] text-cream/70 transition-all duration-200 hover:-translate-y-0.5 hover:border-honey/50 hover:bg-honey/10 hover:text-honey active:translate-y-0 active:scale-95"
+                    className="focus-ring grid h-9 w-9 place-items-center rounded-full border border-cream/15 bg-cream/[0.04] text-cream/70 transition-all duration-200 hover:-translate-y-0.5 hover:border-honey/50 hover:bg-honey/10 hover:text-honey active:translate-y-0 active:scale-95"
                   >
                     <social.Icon />
                   </a>
@@ -118,7 +123,7 @@ export default function Footer() {
                   <span
                     key={social.name}
                     aria-label={social.name}
-                    className="grid h-10 w-10 place-items-center rounded-full border border-cream/15 bg-cream/[0.04] text-cream/70"
+                    className="grid h-9 w-9 place-items-center rounded-full border border-cream/15 bg-cream/[0.04] text-cream/70"
                   >
                     <social.Icon />
                   </span>
@@ -153,12 +158,12 @@ export default function Footer() {
           {/* Policies */}
           <nav aria-label="Policies" className="sm:col-span-1 lg:col-span-2">
             <h2 className={headingClass}>Policies</h2>
-            <ul className="mt-4 space-y-3 border-t border-cream/10 pt-3">
+            <ul className="mt-4 border-t border-cream/10">
               {policies.map((p) => (
                 <li key={p.href}>
                   <Link
                     href={p.href}
-                    className="focus-ring rounded text-sm leading-relaxed text-cream/75 transition-colors duration-200 hover:text-honey"
+                    className="focus-ring flex items-center border-b border-cream/10 py-[15.5px] text-[15px] font-medium leading-tight text-cream/80 transition-colors duration-200 hover:text-honey"
                   >
                     {p.label}
                   </Link>
@@ -193,7 +198,7 @@ export default function Footer() {
                     <span className="block text-[13px] font-semibold text-cream">Email us</span>
                     <a
                       href={`mailto:${site.email}`}
-                      className="focus-ring mt-0.5 block break-all rounded text-xs text-cream/65 transition-colors duration-200 hover:text-honey"
+                      className="focus-ring mt-0.5 block break-words rounded text-xs text-cream/75 transition-colors duration-200 hover:text-honey"
                     >
                       {site.email}
                     </a>
