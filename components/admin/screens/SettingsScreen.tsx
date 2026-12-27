@@ -42,7 +42,7 @@ export default function SettingsScreen() {
       setDraft((d) => ({
         ...d,
         razorpay: { ...d.razorpay, keySecret: "", webhookSecret: "" },
-        email: { ...d.email, emailjs: { ...d.email.emailjs, privateKey: "" } },
+        email: { ...d.email, resend: { ...d.email.resend, apiKey: "" } },
       }));
     }
     setSaving(false);
@@ -212,8 +212,8 @@ export default function SettingsScreen() {
           <ToggleRow label="Abandoned cart reminder" checked={n.abandonedCart} onChange={(v) => upd("notifications", { abandonedCart: v })} />
           <ToggleRow label="WhatsApp updates to customer" checked={n.whatsapp} onChange={(v) => upd("notifications", { whatsapp: v })} />
           <div className="adm-note">
-            These switches choose which emails go out; the EmailJS card below holds the keys and the
-            wording. Reminders also need their spot in the schedule. See README → Email automation.
+            These switches choose which emails go out; the Resend card below holds the API key, sender
+            address and wording. Reminders also need their spot in the schedule. See README → Email automation.
           </div>
         </section>
 

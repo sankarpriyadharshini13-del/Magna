@@ -10,11 +10,10 @@ import { Badge, Toggle } from "./ui";
 /**
  * Admin → Settings → Emails.
  *
- * Everything the email automation needs lives here: the EmailJS keys, the two reminder timings, and
- * the template editor — a subject line and a message written as plain text, just like a normal email.
- * There is no HTML to learn: the message is turned into a styled email (store header, paragraphs,
- * links, footer) when it is sent. Sends are signed with the private key, so a customer's browser never
- * sees the EmailJS account details.
+ * Everything the email automation needs lives here: the Resend API key, verified sender email,
+ * the two reminder timings, and the template editor — a subject line and a message written as plain
+ * text, just like a normal email. There is no HTML to learn: the message is turned into a styled
+ * email (store header, paragraphs, links, footer) when it is sent. The API key stays on the server.
  */
 
 interface Props {
@@ -27,14 +26,14 @@ interface Props {
 export default function EmailSettingsCard({ draft, upd, onClearSecret }: Props) {
   const { api, toast } = useAdminData();
   const email = draft.email;
-  const ej = email.emailjs;
-  const emailJsConfigured = Boolean(ej.serviceId && ej.templateId && ej.publicKey && ej.hasPrivateKey);
+  const rs = email.resend;
+  const resendConfigured = Boolean(rs.hasApiKey && rs.fromEmail);
   const [to, setTo] = useState("");
   const [sending, setSending] = useState(false);
 
   const settings = (patch: Partial<Settings["email"]>) => upd("email", patch);
-  const setEmailJs = (patch: Partial<Settings["email"]["emailjs"]>) =>
-    settings({ emailjs: { ...ej, ...patch } });
+  const setResend = (patch: Partial<Settings["email"]["resend"]>) =>
+    settings({ resend: { ...rs, ...patch } });
 
   const sendTest = async () => {
     setSending(true);
@@ -49,7 +48,7 @@ export default function EmailSettingsCard({ draft, upd, onClearSecret }: Props) 
   return (
     <section className="adm-card email-settings-card" style={{ gridColumn: "1 / -1" }}>
       <div className="adm-card-h">
-        <h2>Emails: EmailJS</h2>
+        <h2>Emails: Resend</h2>
         <span className="adm-muted">{email.enabled ? "Sending is on" : "Sending is off"}</span>
       </div>
 
@@ -63,67 +62,83 @@ export default function EmailSettingsCard({ draft, upd, onClearSecret }: Props) 
         <Toggle label="Send automated email" checked={email.enabled} onChange={(v) => settings({ enabled: v })} />
       </div>
 
-      <details className="settings-credentials">
-        <summary>
-          <span>
-            <b>EmailJS credentials</b>
-            <small>Required for sending automated emails</small>
-          </span>
-          <span className={`settings-credential-status${emailJsConfigured ? " ready" : ""}`}>
-            {emailJsConfigured ? "Configured" : "Setup required"}
-          </span>
-        </summary>
-        <div className="settings-credentials-body">
-          <div className="adm-row2 adm-fg">
-            <div>
-              <label className="adm-fl" htmlFor="ej-service">Service ID</label>
-              <input id="ej-service" className="adm-in" placeholder="service_xxxxxxx" value={ej.serviceId} onChange={(e) => setEmailJs({ serviceId: e.target.value })} />
-            </div>
-            <div>
-              <label className="adm-fl" htmlFor="ej-template">Template ID</label>
-              <input id="ej-template" className="adm-in" placeholder="template_xxxxxxx" value={ej.templateId} onChange={(e) => setEmailJs({ templateId: e.target.value })} />
+      <div
+        style={{
+          marginBottom: 14,
+          padding: "14px 16px",
+          borderRadius: 12,
+          border: "1px solid var(--line-soft)",
+          background: "var(--cream)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 12 }}>
+          <div>
+            <b style={{ color: "var(--ink)", fontSize: 13.5 }}>Resend API settings</b>
+            <div className="adm-muted" style={{ fontSize: 12 }}>
+              Paste your Resend API key and verified sender email below, then click <b>Save changes</b>.
             </div>
           </div>
-          <div className="adm-row2 adm-fg">
-            <div>
-              <label className="adm-fl" htmlFor="ej-public">Public key</label>
-              <input id="ej-public" className="adm-in" placeholder="Public key from EmailJS → Account" value={ej.publicKey} onChange={(e) => setEmailJs({ publicKey: e.target.value })} />
-            </div>
-            <div>
-              <label className="adm-fl" htmlFor="ej-from">Sender name</label>
-              <input id="ej-from" className="adm-in" placeholder={draft.store.name} value={ej.fromName} onChange={(e) => setEmailJs({ fromName: e.target.value })} />
-            </div>
-          </div>
+          <span className={`settings-credential-status${resendConfigured ? " ready" : ""}`}>
+            {resendConfigured ? "Configured" : "Setup required"}
+          </span>
+        </div>
 
-          <div className="adm-fg">
-            <label className="adm-fl" htmlFor="ej-private">
-              Private key {ej.hasPrivateKey && <span className="adm-muted">· saved</span>}
-            </label>
+        <div className="adm-row2 adm-fg">
+          <div>
+            <label className="adm-fl" htmlFor="rs-from-email">From email (verified in Resend)</label>
             <input
-              id="ej-private"
+              id="rs-from-email"
               className="adm-in"
-              type="password"
-              autoComplete="off"
-              placeholder={ej.hasPrivateKey ? "Saved. Type a new key to replace it." : "Private key (kept on the server)"}
-              value={ej.privateKey}
-              onChange={(e) => setEmailJs({ privateKey: e.target.value, hasPrivateKey: e.target.value ? true : ej.hasPrivateKey })}
+              type="email"
+              placeholder="orders@yourdomain.com"
+              value={rs.fromEmail}
+              onChange={(e) => setResend({ fromEmail: e.target.value })}
             />
-            {ej.hasPrivateKey && (
-              <button
-                type="button"
-                className="adm-btn sm"
-                style={{ marginTop: 8 }}
-                onClick={() => {
-                  setEmailJs({ privateKey: "", hasPrivateKey: false });
-                  onClearSecret("emailjsPrivateKey");
-                }}
-              >
-                Remove saved key
-              </button>
-            )}
+          </div>
+          <div>
+            <label className="adm-fl" htmlFor="rs-from-name">Sender name</label>
+            <input
+              id="rs-from-name"
+              className="adm-in"
+              placeholder={draft.store.name}
+              value={rs.fromName}
+              onChange={(e) => setResend({ fromName: e.target.value })}
+            />
           </div>
         </div>
-      </details>
+
+        <div className="adm-fg" style={{ marginBottom: 0 }}>
+          <label className="adm-fl" htmlFor="rs-api-key">
+            Resend API key {rs.hasApiKey && <span className="adm-muted">· saved</span>}
+          </label>
+          <input
+            id="rs-api-key"
+            className="adm-in"
+            type="password"
+            autoComplete="off"
+            placeholder={rs.hasApiKey ? "Saved. Paste a new API key to replace it." : "re_xxxxxxxxxxxxxxxxx"}
+            value={rs.apiKey}
+            onChange={(e) => setResend({ apiKey: e.target.value, hasApiKey: e.target.value ? true : rs.hasApiKey })}
+          />
+          {rs.hasApiKey && (
+            <button
+              type="button"
+              className="adm-btn sm"
+              style={{ marginTop: 8 }}
+              onClick={() => {
+                setResend({ apiKey: "", hasApiKey: false });
+                onClearSecret("resendApiKey");
+              }}
+            >
+              Remove saved key
+            </button>
+          )}
+        </div>
+        <div className="adm-note" style={{ marginTop: 10 }}>
+          Get your key from <b>Resend Dashboard → API Keys</b> and verify your domain under <b>Domains</b>.
+          For quick testing before verifying a domain, you can use <code>onboarding@resend.dev</code>.
+        </div>
+      </div>
 
       <div className="adm-row2 adm-fg">
         <div>

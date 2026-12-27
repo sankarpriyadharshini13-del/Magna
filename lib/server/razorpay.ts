@@ -19,7 +19,7 @@ async function call<T>(
   path: string,
   init: { method?: string; body?: unknown } = {},
   /** Turns Razorpay's own error description into a message worth showing (defaults to a generic one). */
-  describeError?: (description: string) => string,
+  describeError?: (description: string, status: number) => string,
 ): Promise<T> {
   if (!credentialsReady(credentials)) throw new HttpError(503, "Online payment isn't set up yet.", "payments_not_configured");
   const res = await fetch(`${API}${path}`, {
@@ -32,7 +32,15 @@ async function call<T>(
   if (!res.ok) {
     const description = json?.error?.description ?? "";
     console.error("[razorpay]", path, res.status, description);
-    throw new HttpError(502, describeError?.(description) ?? "The payment gateway didn't respond as expected. Please try again.");
+    throw new HttpError(
+      502,
+      describeError?.(description, res.status) ??
+        (res.status === 401
+          ? "Razorpay rejected the API keys. Check Key ID and Key Secret in Admin → Settings → Payments."
+          : description
+            ? `Payment gateway error: ${description}`
+            : "The payment gateway didn't respond as expected. Please try again."),
+    );
   }
   return json;
 }
@@ -54,7 +62,17 @@ export interface RzpPayment {
 }
 
 export const createOrder = (credentials: GatewayCredentials, amountPaise: number, receipt: string, notes: Record<string, string>) =>
-  call<RzpOrder>(credentials, "/orders", { method: "POST", body: { amount: amountPaise, currency: "INR", receipt, notes } });
+  call<RzpOrder>(
+    credentials,
+    "/orders",
+    { method: "POST", body: { amount: amountPaise, currency: "INR", receipt, notes } },
+    (description, status) =>
+      status === 401
+        ? "Razorpay rejected your Key ID / Key Secret. Verify them in Admin → Settings → Payments."
+        : description
+          ? `Razorpay couldn't create the order: ${description}`
+          : "The payment gateway didn't respond as expected. Please try again.",
+  );
 
 export const fetchPayment = (credentials: GatewayCredentials, paymentId: string) =>
   call<RzpPayment>(credentials, `/payments/${encodeURIComponent(paymentId)}`);

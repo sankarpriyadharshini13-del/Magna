@@ -326,7 +326,7 @@ export function mergeSettings(saved: Row | null | undefined): Settings {
   const s = (saved ?? {}) as Partial<Settings>;
   const razorpay = { ...d.razorpay, ...(s.razorpay ?? {}) };
   const email = { ...d.email, ...(s.email ?? {}) } as Settings["email"];
-  const emailjs = { ...d.email.emailjs, ...(email.emailjs ?? {}) };
+  const resend = { ...d.email.resend, ...(email.resend ?? {}) };
   // Templates saved one-by-one: a key missing from the row falls back to the shipped default, and a
   // half-saved template keeps its default subject/body rather than sending an empty email.
   // Older rows stored HTML in `html`; that is turned into plain text so the editor always has copy it
@@ -355,7 +355,7 @@ export function mergeSettings(saved: Row | null | undefined): Settings {
     exportBrochure: { ...d.exportBrochure, ...(s.exportBrochure ?? {}) },
     email: {
       ...email,
-      emailjs: { ...emailjs, hasPrivateKey: Boolean(emailjs.privateKey) },
+      resend: { ...resend, hasApiKey: Boolean(resend.apiKey) },
       reviewReminderDays: Number.isFinite(email.reviewReminderDays) ? email.reviewReminderDays : d.email.reviewReminderDays,
       abandonedCartHours: Number.isFinite(email.abandonedCartHours) ? email.abandonedCartHours : d.email.abandonedCartHours,
       templates,
@@ -364,8 +364,8 @@ export function mergeSettings(saved: Row | null | undefined): Settings {
 }
 
 /**
- * Settings as handed to the browser: the secrets (Razorpay key secret, webhook secret, EmailJS
- * private key) are blanked and replaced by `has*` flags, so the admin panel can say "saved" without
+ * Settings as handed to the browser: the secrets (Razorpay key secret, webhook secret, Resend
+ * API key) are blanked and replaced by `has*` flags, so the admin panel can say "saved" without
  * the values ever leaving the server.
  */
 export function redactSettings(settings: Settings): Settings {
@@ -380,10 +380,10 @@ export function redactSettings(settings: Settings): Settings {
     },
     email: {
       ...settings.email,
-      emailjs: {
-        ...settings.email.emailjs,
-        privateKey: "",
-        hasPrivateKey: Boolean(settings.email.emailjs.privateKey),
+      resend: {
+        ...settings.email.resend,
+        apiKey: "",
+        hasApiKey: Boolean(settings.email.resend.apiKey),
       },
     },
   };
@@ -658,7 +658,7 @@ export function parseSettings(body: Row, current?: Settings | null): Settings {
   const iv = (s.invoice ?? {}) as Row;
   const eb = (s.exportBrochure ?? {}) as Row;
   const em = (s.email ?? {}) as Row;
-  const ej = (em.emailjs ?? {}) as Row;
+  const rs = (em.resend ?? {}) as Row;
   const email = str(store.email, "Store email", 200, { required: true });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw bad("Enter a valid store email address.");
   const numberFormat = str(iv.numberFormat, "Invoice number format", 20, { required: true });
@@ -698,7 +698,11 @@ export function parseSettings(body: Row, current?: Settings | null): Settings {
     current?.razorpay.webhookSecret ?? "",
     "razorpayWebhookSecret",
   );
-  const privateKey = secret(ej.privateKey, "EmailJS private key", current?.email.emailjs.privateKey ?? "", "emailjsPrivateKey");
+  const apiKey = secret(rs.apiKey, "Resend API key", current?.email.resend.apiKey ?? "", "resendApiKey");
+  const fromEmail = str(rs.fromEmail, "From email", 200);
+  if (fromEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fromEmail)) {
+    throw bad("Enter a valid sender email address.");
+  }
 
   // Email templates: only keys the client sends are replaced; the typed message keeps its whitespace.
   const templates = { ...d.email.templates };
@@ -760,13 +764,11 @@ export function parseSettings(body: Row, current?: Settings | null): Settings {
     exportBrochure,
     email: {
       enabled: bool(em.enabled, false),
-      emailjs: {
-        serviceId: str(ej.serviceId, "EmailJS service ID", 120),
-        templateId: str(ej.templateId, "EmailJS template ID", 120),
-        publicKey: str(ej.publicKey, "EmailJS public key", 200),
-        privateKey,
-        hasPrivateKey: Boolean(privateKey),
-        fromName: str(ej.fromName, "Sender name", 120) || d.email.emailjs.fromName,
+      resend: {
+        apiKey,
+        hasApiKey: Boolean(apiKey),
+        fromEmail,
+        fromName: str(rs.fromName, "Sender name", 120) || d.email.resend.fromName,
       },
       reviewReminderDays: int(em.reviewReminderDays ?? d.email.reviewReminderDays, "Review reminder days", 1, 90),
       abandonedCartHours: int(em.abandonedCartHours ?? d.email.abandonedCartHours, "Abandoned cart hours", 1, 720),

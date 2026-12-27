@@ -43,7 +43,7 @@ export const defaultSettings = (): Settings => ({
   },
   email: {
     enabled: false,
-    emailjs: { serviceId: "", templateId: "", publicKey: "", privateKey: "", hasPrivateKey: false, fromName: "Magna Eco Bites" },
+    resend: { apiKey: "", hasApiKey: false, fromEmail: "", fromName: "Magna Eco Bites" },
     reviewReminderDays: 5,
     abandonedCartHours: 4,
     templates: defaultEmailTemplates(),

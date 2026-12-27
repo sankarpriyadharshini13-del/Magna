@@ -80,8 +80,8 @@ export default function EmailLogCard() {
       </div>
 
       <p className="adm-muted" style={{ margin: "0 0 10px", fontSize: 12.5, lineHeight: 1.5 }}>
-        Every automatic email is recorded here, including failures. Fix the cause (EmailJS keys, the
-        customer&apos;s address), then press <b>Retry</b>. The same saved template is re-sent.
+        Every automatic email is recorded here, including failures. Fix the cause (Resend API key,
+        verified sender domain, or the customer&apos;s address), then press <b>Retry</b>. The same saved template is re-sent.
       </p>
 
       {error && <p className="adm-err">{error}</p>}

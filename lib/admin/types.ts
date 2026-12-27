@@ -241,23 +241,21 @@ export interface EmailTemplate {
   html?: string;
 }
 
-export interface EmailJsSettings {
-  serviceId: string;
-  templateId: string;
-  /** EmailJS "public key" (user_id). Safe to show. */
-  publicKey: string;
-  /** EmailJS "private key" (accessToken). Never sent to the browser. */
-  privateKey: string;
-  /** True when a private key is saved — drives the "saved" placeholder. */
-  hasPrivateKey: boolean;
-  /** Name the recipient sees as the sender (set in the EmailJS template as {{from_name}}). */
+export interface ResendSettings {
+  /** Resend API key (`re_…`). Never sent to the browser. */
+  apiKey: string;
+  /** True when an API key is saved in Settings — drives the "saved" placeholder. */
+  hasApiKey: boolean;
+  /** Verified sender email address (e.g. orders@yourdomain.com). Falls back to EMAIL_FROM env. */
+  fromEmail: string;
+  /** Display name recipients see as the sender. */
   fromName: string;
 }
 
 export interface EmailSettings {
   /** Master switch: off = no automated email at all. */
   enabled: boolean;
-  emailjs: EmailJsSettings;
+  resend: ResendSettings;
   /** Days after delivery before the review reminder goes out. */
   reviewReminderDays: number;
   /** Hours of inactivity before an abandoned-cart reminder goes out. */

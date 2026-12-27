@@ -4,26 +4,16 @@ import type { Settings } from "@/lib/admin/types";
 import { serviceClient, serviceConfigured } from "./supabase";
 
 /**
- * EMAIL TRANSPORT — EmailJS over HTTPS.
+ * EMAIL TRANSPORT — Resend over HTTPS.
  *
- * The shop keeps exactly one EmailJS template (`service_id` / `template_id` / `user_id`) that
- * forwards `{{to_email}}`, `{{to_name}}`, `{{subject}}` and `{{{content}}}`. All of the design lives
- * in Admin → Settings, so the owner can rewrite every email without touching code or EmailJS.
- *
- * Three things shape this module:
- *   1. EmailJS' free plan allows 1 request/second and 50 KB per request → sends are queued with a
- *      ~1.1 s gap and oversized bodies are refused with a readable error.
- *   2. Nothing here may ever break a payment, a status change or an enquiry save → every failure is
- *      logged and returned, never thrown.
- *   3. Automated emails are de-duplicated through the `email_log` table (unique on
- *      kind + ref + recipient where status = 'sent'), so a retried webhook can't email twice.
+ * Sends rendered HTML emails straight through Resend's REST API (`POST https://api.resend.com/emails`).
+ * Credentials come from Admin → Settings → Emails (`settings.email.resend`), with optional fallback
+ * to `RESEND_API_KEY` and `EMAIL_FROM` environment variables.
  */
 
-const ENDPOINT = "https://api.emailjs.com/api/v1.0/email/send";
-/** EmailJS rejects requests over 50 KB; leave headroom for the JSON envelope. */
-const MAX_BODY_BYTES = 46_000;
-/** One request per second on the free plan, plus a little slack. */
-const MIN_GAP_MS = 1_100;
+const ENDPOINT = "https://api.resend.com/emails";
+/** Light spacing between sequential sends to stay comfortably under Resend's per-second rate limit. */
+const MIN_GAP_MS = 250;
 
 export interface OutgoingEmail {
   to: string;
@@ -39,22 +29,34 @@ export interface SendResult {
   error?: string;
 }
 
-/** EmailJS is usable only when the master switch is on and all four credentials are saved. */
-export function emailReady(settings: Settings | null | undefined): boolean {
-  const email = settings?.email;
-  if (!email?.enabled) return false;
-  const j = email.emailjs;
-  return Boolean(j.serviceId?.trim() && j.templateId?.trim() && j.publicKey?.trim() && j.privateKey?.trim());
+function resolveApiKey(settings: Settings | null | undefined): string {
+  return (settings?.email?.resend?.apiKey || process.env.RESEND_API_KEY || "").trim();
 }
 
-export const emailNotConfigured = "EmailJS isn't set up yet. Add your Service ID, Template ID, public key and private key in Admin → Settings.";
+function resolveFrom(settings: Settings | null | undefined): string {
+  const fromEmail = (settings?.email?.resend?.fromEmail || "").trim();
+  const fromName = (settings?.email?.resend?.fromName || settings?.store?.name || "Magna Eco Bites").trim();
+  if (fromEmail) {
+    const cleanName = fromName.replace(/[<>"]/g, "").trim();
+    return cleanName ? `${cleanName} <${fromEmail}>` : fromEmail;
+  }
+  return (process.env.EMAIL_FROM || "").trim();
+}
+
+/** Resend is usable when the master switch is on, an API key exists, and a sender address is configured. */
+export function emailReady(settings: Settings | null | undefined): boolean {
+  if (!settings?.email?.enabled) return false;
+  return Boolean(resolveApiKey(settings) && resolveFrom(settings));
+}
+
+export const emailNotConfigured =
+  "Resend isn't set up yet. Paste your Resend API key and verified sender email in Admin → Settings → Emails, then click Save changes.";
 
 /* --------------------------------------------------------------- rate-limited queue */
 
 let lastSentAt = 0;
 let queue: Promise<unknown> = Promise.resolve();
 
-/** Runs `job` after the previous send finished and at least MIN_GAP_MS has passed. */
 function enqueue<T>(job: () => Promise<T>): Promise<T> {
   const run = queue.then(async () => {
     const wait = lastSentAt + MIN_GAP_MS - Date.now();
@@ -65,7 +67,6 @@ function enqueue<T>(job: () => Promise<T>): Promise<T> {
       lastSentAt = Date.now();
     }
   });
-  // Keep the chain alive even when a job rejects.
   queue = run.catch(() => undefined);
   return run;
 }
@@ -73,59 +74,69 @@ function enqueue<T>(job: () => Promise<T>): Promise<T> {
 /* ------------------------------------------------------------------------- sending */
 
 async function post(settings: Settings, message: OutgoingEmail): Promise<SendResult> {
-  const j = settings.email.emailjs;
+  const apiKey = resolveApiKey(settings);
+  const from = resolveFrom(settings);
   const payload = {
-    service_id: j.serviceId.trim(),
-    template_id: j.templateId.trim(),
-    user_id: j.publicKey.trim(),
-    accessToken: j.privateKey.trim(),
-    template_params: {
-      to_email: message.to,
-      to_name: message.name || message.to,
-      from_name: j.fromName || settings.store.name,
-      subject: message.subject,
-      content: message.html,
-    },
+    from,
+    to: [message.to.trim()],
+    subject: message.subject,
+    html: message.html,
+    ...(settings.store.email ? { reply_to: settings.store.email.trim() } : {}),
   };
-  const body = JSON.stringify(payload);
-  if (body.length > MAX_BODY_BYTES) {
-    return {
-      ok: false,
-      error: `This email is too big for EmailJS (${Math.round(body.length / 1024)} KB, limit ~50 KB). Shorten the template in Admin → Settings.`,
-    };
-  }
+
   try {
     const res = await fetch(ENDPOINT, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify(payload),
       cache: "no-store",
       signal: AbortSignal.timeout(15_000),
     });
     if (res.ok) return { ok: true };
-    const text = (await res.text().catch(() => "")).slice(0, 300);
+    const text = (await res.text().catch(() => "")).slice(0, 400);
     return { ok: false, error: describeFailure(res.status, text) };
   } catch (error) {
     const timedOut = error instanceof DOMException && error.name === "TimeoutError";
-    return { ok: false, error: timedOut ? "EmailJS timed out. Please try again." : "Couldn't reach EmailJS. Check the server's internet connection." };
+    return {
+      ok: false,
+      error: timedOut
+        ? "Resend timed out. Please try again."
+        : "Couldn't reach Resend. Check the server's internet connection.",
+    };
   }
 }
 
-/** Turns EmailJS' terse text responses into something the admin can act on. */
 function describeFailure(status: number, text: string): string {
-  if (status === 412 || /gmail|non-browser/i.test(text)) {
-    return "EmailJS refused the request: enable \"Allow API for non-browser applications\" (Account → Security) and add this site's domain to the allowed origins.";
+  let detail = text;
+  try {
+    const parsed = JSON.parse(text) as { message?: string; error?: string };
+    detail = parsed.message || parsed.error || text;
+  } catch {
+    // Plain text response.
   }
-  if (status === 401 || status === 403) return "EmailJS rejected the credentials. Check the public key, private key and service ID in Admin → Settings.";
-  if (status === 429) return "EmailJS rate limit reached (200 emails/month on the free plan). Try again shortly or upgrade the plan.";
-  if (status === 400 && /template/i.test(text)) return "EmailJS couldn't find that template ID. Check Admin → Settings.";
-  return text ? `EmailJS error ${status}: ${text}` : `EmailJS error ${status}.`;
+  if (status === 401 || status === 403) {
+    return detail
+      ? `Resend rejected the API key or sender domain: ${detail}`
+      : "Resend rejected the API key. Check your Resend API key in Admin → Settings.";
+  }
+  if (status === 422) {
+    return detail
+      ? `Resend validation error: ${detail}`
+      : "Resend couldn't send from that email address. Make sure the sender domain is verified in Resend.";
+  }
+  if (status === 429) {
+    return "Resend rate limit reached. Please try again shortly.";
+  }
+  return detail ? `Resend error ${status}: ${detail}` : `Resend error ${status}.`;
 }
 
 /* --------------------------------------------------------------- public sending API */
 
 /**
- * Sends one email straight through EmailJS. No de-duplication — used for manual admin sends and the
+ * Sends one email straight through Resend. No de-duplication — used for manual admin sends and the
  * "send test email" button, where a second copy is exactly what the admin asked for.
  */
 export async function sendEmail(settings: Settings, message: OutgoingEmail): Promise<SendResult> {
@@ -141,7 +152,6 @@ export interface LoggedEmail extends OutgoingEmail {
   ref: string;
 }
 
-/** The service-role client used for `email_log`. Missing service key = no de-duplication. */
 function logClient(): SupabaseClient | null {
   try {
     return serviceConfigured ? serviceClient() : null;
@@ -150,7 +160,6 @@ function logClient(): SupabaseClient | null {
   }
 }
 
-/** Best-effort audit row; a missing migration or a network blip must never surface to the user. */
 function record(db: SupabaseClient, message: LoggedEmail, recipient: string, result: SendResult) {
   try {
     void db
@@ -190,7 +199,6 @@ export async function sendLoggedEmail(settings: Settings, message: LoggedEmail):
       .eq("recipient", recipient)
       .eq("status", "sent")
       .limit(1);
-    // A missing email_log table simply means no de-duplication.
     if (!error && (data?.length ?? 0) > 0) return { ok: true, skipped: true };
   }
   const result = await sendEmail(settings, { ...message, to: recipient });
