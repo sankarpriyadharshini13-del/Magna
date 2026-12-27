@@ -61,10 +61,10 @@ html, body { overflow-x: clip; }
      On mobile, the slogan stays on one line and aligns to the wordmark. */
 
   .brand-lockup {
-    --brand-fs: min(18px, calc((100vw - 195px) / 13.8));
+    --brand-fs: min(15.5px, calc((100vw - 196px) / 13.8));
     display: inline-flex;
     align-items: center;
-    gap: calc(var(--brand-fs) * 0.7);
+    gap: calc(var(--brand-fs) * 0.55);
     color: var(--color-forest-ink);
   }
   .brand-lockup--dark { color: var(--color-ivory); }
@@ -80,7 +80,7 @@ html, body { overflow-x: clip; }
     flex-direction: column;
     align-items: center;
     white-space: nowrap;
-    padding-bottom: calc(var(--brand-fs) * 0.65);
+    padding-bottom: calc(var(--brand-fs) * 0.72);
   }
   /* MAGNA and ECO BITES share one baseline, so the brand reads on a single line. */
   .brand-lockup__wordmark {
@@ -121,7 +121,10 @@ html, body { overflow-x: clip; }
   .brand-lockup__tag-line { display: inline; }
 
   @media (min-width: 640px) {
-    .brand-lockup { --brand-fs: min(18px, calc((100vw - 280px) / 13.8)); }
+    .brand-lockup {
+      --brand-fs: min(18px, calc((100vw - 280px) / 13.8));
+      gap: calc(var(--brand-fs) * 0.7);
+    }
     .brand-lockup__stack { padding-bottom: 0; }
     .brand-lockup__tag {
       position: static;

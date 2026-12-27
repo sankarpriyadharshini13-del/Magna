@@ -98,15 +98,12 @@ export default function Footer() {
                 alt="Magna Eco Bites — Pure Nature. Powerful You."
                 width={749}
                 height={900}
-                quality={95}
-                sizes="(min-width: 1280px) 208px, (min-width: 1024px) 192px, (min-width: 640px) 208px, 192px"
-                className="h-auto w-48 object-contain sm:w-52 lg:w-48 xl:w-52"
+                quality={100}
+                sizes="(min-width: 1280px) 240px, (min-width: 1024px) 224px, (min-width: 640px) 224px, 208px"
+                className="h-auto w-52 object-contain sm:w-56 lg:w-56 xl:w-60"
               />
             </Link>
-            <p className="mt-3 text-xs leading-relaxed text-cream/70 sm:text-[13px] lg:whitespace-nowrap">
-              Carefully prepared and packed in Chennai.
-            </p>
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <div className="mt-5 flex flex-wrap justify-center gap-2.5">
               {socialLinks.map((social) =>
                 social.href ? (
                   <a
