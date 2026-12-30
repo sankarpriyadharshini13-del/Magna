@@ -442,15 +442,7 @@ export default function OrdersScreen() {
             <table className="adm-table adm-table-readable">
               <thead>
                 <tr>
-                  <th style={{ width: 30 }}>
-                    <input
-                      type="checkbox"
-                      className="adm-cb"
-                      aria-label="Select all on this page"
-                      checked={rows.length > 0 && rows.every((o) => selected.includes(o.number))}
-                      onChange={(e) => setSelected(e.target.checked ? Array.from(new Set([...selected, ...rows.map((o) => o.number)])) : selected.filter((n) => !rows.some((o) => o.number === n)))}
-                    />
-                  </th>
+                  <th style={{ width: 30 }} aria-label="Select order" />
                   <th>Order</th><th>Customer</th><th className="o-loc">Customer location</th><th>Amount</th><th>Delivery Charge</th><th className="o-pay">Payment</th><th>Status</th><th aria-label="Edit" />
                 </tr>
               </thead>

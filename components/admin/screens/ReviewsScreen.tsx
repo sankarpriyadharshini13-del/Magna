@@ -24,7 +24,7 @@ type Filter = "all" | 1 | 2 | 3 | 4 | 5;
 type Visibility = "all" | "live" | "hidden";
 
 export default function ReviewsScreen() {
-  const { data, mutate, label, now } = useAdminData();
+  const { data, mutate, patchData, label, now } = useAdminData();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [visibility, setVisibility] = useState<Visibility>("all");
@@ -58,16 +58,24 @@ export default function ReviewsScreen() {
 
   const maxCount = Math.max(1, ...stats.dist.map((d) => d.count));
 
-  const [busyId, setBusyId] = useState<string | null>(null);
   const togglePublished = async (r: Review, published: boolean) => {
-    setBusyId(r.id);
-    await mutate(
+    const previous = r.published;
+    patchData((prev) => ({
+      ...prev,
+      reviews: prev.reviews.map((item) => (item.id === r.id ? { ...item, published } : item)),
+    }));
+    const res = await mutate(
       `/api/admin/reviews/${r.id}`,
       "PUT",
       { published },
       published ? `${r.customerName}'s review is now live on the home page.` : `${r.customerName}'s review is hidden from the website.`,
     );
-    setBusyId(null);
+    if (!res.ok) {
+      patchData((prev) => ({
+        ...prev,
+        reviews: prev.reviews.map((item) => (item.id === r.id ? { ...item, published: previous } : item)),
+      }));
+    }
   };
 
   const exportExcel = () =>
@@ -176,7 +184,6 @@ export default function ReviewsScreen() {
                       <Toggle
                         checked={r.published}
                         label={`Show ${r.customerName}'s review on the website`}
-                        disabled={busyId === r.id}
                         onChange={(v) => togglePublished(r, v)}
                       />
                     </label>

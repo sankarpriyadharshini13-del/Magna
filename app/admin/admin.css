@@ -158,8 +158,8 @@
 .adm-fg { margin-bottom: 12px; }
 .adm-err { color: #b8332b; font-size: 12px; margin-top: 4px; }
 
-.adm-tg { position: relative; width: 40px; height: 22px; border-radius: 99px; border: 0; background: #d3cfc0; flex: none; padding: 0; transition: background .15s; }
-.adm-tg::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; background: #fff; border-radius: 50%; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.adm-tg { position: relative; width: 40px; height: 22px; border-radius: 99px; border: 0; background: #d3cfc0; flex: none; padding: 0; cursor: pointer; transition: background .12s ease; will-change: background; }
+.adm-tg::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; background: #fff; border-radius: 50%; transition: transform .12s ease; will-change: transform; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
 .adm-tg[aria-checked="true"] { background: var(--forest); }
 .adm-tg[aria-checked="true"]::after { transform: translateX(18px); }
 .adm-tg:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }

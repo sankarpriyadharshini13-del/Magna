@@ -159,7 +159,7 @@ function matchesProduct(p: AdminProduct, query: string) {
 }
 
 export default function ProductsScreen() {
-  const { data, mutate, uploadImage, uploadVideo, toast, lastSync } = useAdminData();
+  const { data, mutate, patchData, uploadImage, uploadVideo, toast, lastSync } = useAdminData();
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState({ done: 0, total: 0 });
@@ -183,6 +183,8 @@ export default function ProductsScreen() {
   const [errors, setErrors] = useState<Partial<Record<keyof Draft, string>>>({});
   const [position, setPosition] = useState("");
   const [modal, setModal] = useState<null | "remove" | "preview">(null);
+  /** Product waiting for the "Hide or remove permanently?" popup when unchecking its last page. */
+  const [lastPageTarget, setLastPageTarget] = useState<{ product: AdminProduct; page: ProductPage } | null>(null);
   const [over, setOver] = useState(false);
   const [mediaDraggingIndex, setMediaDraggingIndex] = useState<number | null>(null);
   const [mediaDragOverIndex, setMediaDragOverIndex] = useState<number | null>(null);
@@ -431,8 +433,19 @@ export default function ProductsScreen() {
 
   /** Page-wide switch: off hides every product on this page without touching each product's choices. */
   const pageShown = data.settings.pages?.[channel] !== false;
-  const setPageVisibility = (enabled: boolean) =>
-    mutate(
+  const setPageVisibility = async (enabled: boolean) => {
+    const previous = data.settings.pages?.[channel] !== false;
+    patchData((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        pages: {
+          ...prev.settings.pages,
+          [channel]: enabled,
+        },
+      },
+    }));
+    const res = await mutate(
       "/api/admin/settings/pages",
       "POST",
       { page: channel, enabled },
@@ -440,6 +453,19 @@ export default function ProductsScreen() {
         ? `All products are showing on ${activeChannel.title} again.`
         : `All products are hidden from ${activeChannel.title}. Switch it back on any time.`,
     );
+    if (!res.ok) {
+      patchData((prev) => ({
+        ...prev,
+        settings: {
+          ...prev.settings,
+          pages: {
+            ...prev.settings.pages,
+            [channel]: previous,
+          },
+        },
+      }));
+    }
+  };
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
     setDraft((d) => ({ ...d, [k]: v }));
@@ -585,25 +611,60 @@ export default function ProductsScreen() {
     video: p.video,
   });
 
-  const toggleVisible = (p: AdminProduct, visible: boolean) =>
-    mutate("/api/admin/products", "POST", payloadOf(p, visible), visible ? `${p.name} is now visible on every page.` : `${p.name} is now hidden from every page.`);
+  const toggleVisible = async (p: AdminProduct, visible: boolean) => {
+    const previous = p.visible;
+    patchData((prev) => ({
+      ...prev,
+      products: prev.products.map((item) => (item.id === p.id ? { ...item, visible } : item)),
+    }));
+    if (selectedId === p.id) {
+      setDraft((d) => ({ ...d, visible }));
+    }
+    const res = await mutate(
+      "/api/admin/products",
+      "POST",
+      payloadOf(p, visible),
+      visible ? `${p.name} is now visible on every page.` : `${p.name} is now hidden from every page.`,
+    );
+    if (!res.ok) {
+      patchData((prev) => ({
+        ...prev,
+        products: prev.products.map((item) => (item.id === p.id ? { ...item, visible: previous } : item)),
+      }));
+      if (selectedId === p.id) {
+        setDraft((d) => ({ ...d, visible: previous }));
+      }
+    }
+  };
 
   const pageTitle = (page: ProductPage) => PAGES.find((entry) => entry.id === page)?.title ?? page;
 
-  const savePageAssignment = (p: AdminProduct, page: ProductPage, show: boolean, category = p.category) => {
+  const savePageAssignment = async (p: AdminProduct, page: ProductPage, show: boolean, category = p.category) => {
     const pages = show ? Array.from(new Set([...p.channels, page])) : p.channels.filter((current) => current !== page);
     if (!pages.length) {
-      return toast(
-        `${p.name} has to stay on at least one page. Use “Visible on website” to hide it everywhere.`,
-        "error",
-      );
+      setLastPageTarget({ product: p, page });
+      return;
     }
-    return mutate(
+    const previousChannels = p.channels;
+    const previousCategory = p.category;
+    patchData((prev) => ({
+      ...prev,
+      products: prev.products.map((item) => (item.id === p.id ? { ...item, channels: pages, category } : item)),
+    }));
+    const res = await mutate(
       "/api/admin/products",
       "POST",
       { ...payloadOf(p), channels: pages, category },
       show ? `${p.name} now shows on ${pageTitle(page)}.` : `${p.name} is hidden from ${pageTitle(page)}.`,
     );
+    if (!res.ok) {
+      patchData((prev) => ({
+        ...prev,
+        products: prev.products.map((item) =>
+          item.id === p.id ? { ...item, channels: previousChannels, category: previousCategory } : item,
+        ),
+      }));
+    }
   };
 
   /** Per-page switch in the table: the master "Visible on website" toggle still hides it everywhere. */
@@ -941,18 +1002,17 @@ export default function ProductsScreen() {
               </div>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", margin: "0 0 12px" }}>
-              <SelectDropdown
-                variant="admin-sm"
-                style={{ width: 168 }}
-                ariaLabel="Filter products by visibility"
-                value={visibility}
-                options={[
-                  { value: "all", label: "All products" },
-                  { value: "live", label: "Live on site" },
-                  { value: "hidden", label: "Hidden from site" },
-                ]}
-                onChange={(v) => setVisibility(v as VisibilityFilter)}
-              />
+              <div className="adm-chips" role="tablist" aria-label="Filter products by visibility" style={{ margin: 0 }}>
+                <button type="button" role="tab" aria-selected={visibility === "all"} className={`adm-chip${visibility === "all" ? " on" : ""}`} onClick={() => setVisibility("all")}>
+                  All <em>{listed.length}</em>
+                </button>
+                <button type="button" role="tab" aria-selected={visibility === "live"} className={`adm-chip${visibility === "live" ? " on" : ""}`} onClick={() => setVisibility("live")}>
+                  Live <em>{live.length}</em>
+                </button>
+                <button type="button" role="tab" aria-selected={visibility === "hidden"} className={`adm-chip${visibility === "hidden" ? " on" : ""}`} onClick={() => setVisibility("hidden")}>
+                  Hidden <em>{drafts}</em>
+                </button>
+              </div>
               {channel !== "export" && (
                 <SelectDropdown
                   variant="admin-sm"
@@ -1967,6 +2027,49 @@ export default function ProductsScreen() {
               </div>
             </div>
           )}
+        </Modal>
+      )}
+      {lastPageTarget && (
+        <Modal
+          title={`Remove ${lastPageTarget.product.name}?`}
+          onClose={() => setLastPageTarget(null)}
+          footer={
+            <>
+              <button type="button" className="adm-btn" onClick={() => setLastPageTarget(null)}>Cancel</button>
+              <button
+                type="button"
+                className="adm-btn"
+                onClick={() => {
+                  const target = lastPageTarget.product;
+                  setLastPageTarget(null);
+                  void toggleVisible(target, false);
+                }}
+              >
+                Hide product
+              </button>
+              <button
+                type="button"
+                className="adm-btn dng"
+                onClick={async () => {
+                  const target = lastPageTarget.product;
+                  setLastPageTarget(null);
+                  const res = await mutate(`/api/admin/products/${target.id}`, "DELETE", undefined, `${target.name} removed permanently.`);
+                  if (res.ok && selectedId === target.id) closePanel();
+                }}
+              >
+                Yes, remove permanently
+              </button>
+            </>
+          }
+        >
+          <p style={{ color: "var(--text)", lineHeight: 1.55 }}>
+            <b>{lastPageTarget.product.name}</b> is only listed on <b>{pageTitle(lastPageTarget.page)}</b>.
+            Do you want to remove it permanently or hide it instead?
+          </p>
+          <p className="adm-muted" style={{ marginTop: 10, fontSize: 12.5, lineHeight: 1.5 }}>
+            <b>Hide product</b> keeps it saved under the <b>Hidden</b> tab so you can show it again anytime.{" "}
+            <b>Yes, remove permanently</b> deletes the product and its photos (past orders keep their line items).
+          </p>
         </Modal>
       )}
       {modal === "remove" && product && (

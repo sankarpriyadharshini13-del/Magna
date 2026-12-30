@@ -39,6 +39,8 @@ interface AdminContextValue {
   lastSync: Date | null;
   toasts: ToastItem[];
   dismissToast: (id: number) => void;
+  /** Apply an immediate optimistic update to cached admin data so toggles/switches feel instant. */
+  patchData: (updater: (prev: AdminData) => AdminData) => void;
   /** Re-read the current screen's data from the database. */
   refresh: () => Promise<void>;
   /** Authenticated call to the admin API. Doesn't toast and doesn't refresh. */
@@ -336,6 +338,14 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     return res as ApiResult<never>;
   }, []);
 
+  const patchData = useCallback<AdminContextValue["patchData"]>((updater) => {
+    const current = dataRef.current;
+    if (!current) return;
+    const next = updater(current);
+    dataRef.current = next;
+    setData(next);
+  }, []);
+
   const mutate = useCallback<AdminContextValue["mutate"]>(
     async (path, method, body, success) => {
       const res = await api(path, { method, body: body ?? (method === "DELETE" ? undefined : {}) });
@@ -454,6 +464,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       lastSync,
       toasts,
       dismissToast,
+      patchData,
       refresh: () => load(activeSection.current),
       api,
       mutate,
@@ -467,7 +478,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         void load(activeSection.current).finally(() => setSectionLoading(false));
       },
     }),
-    [status, errorMessage, sectionLoading, sectionErrorMessage, data, now, label, toast, lastSync, toasts, dismissToast, load, api, mutate, uploadImage, uploadVideo, uploadBrochure],
+    [status, errorMessage, sectionLoading, sectionErrorMessage, data, now, label, toast, lastSync, toasts, dismissToast, load, api, mutate, patchData, uploadImage, uploadVideo, uploadBrochure],
   );
 
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;

@@ -37,6 +37,7 @@ export function orderTone(s: OrderStatus): Tone {
 }
 
 export function productStatus(p: AdminProduct): { label: string; tone: Tone } {
+  if (!p.visible) return { label: "Hidden", tone: "gray" };
   // Products that aren't sold online (Export / distributor only) have no shop stock state.
   if (!p.channels.includes("ecommerce")) return { label: "Active · enquiry only", tone: "green" };
   const stock = availableStock(p) ?? 0;
