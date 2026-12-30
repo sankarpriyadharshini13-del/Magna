@@ -1045,8 +1045,9 @@ export default function ProductsScreen() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((p) => {
+                  {filtered.map((p, rowIndex) => {
                     const st = productStatus(p);
+                    const tipBelow = rowIndex === 0 && filtered.length > 1;
                     return (
                       <tr
                         key={p.id}
@@ -1133,12 +1134,18 @@ export default function ProductsScreen() {
                           <div style={{ display: "inline-flex", gap: 4 }}>
                             {PAGES.map((page) => {
                               const on = p.channels.includes(page.id);
+                              const tip = p.offerItems.length
+                                ? "Create a new offer to change its pages"
+                                : `${on ? "Hide" : "Show"} ${p.name} on ${page.title}`;
                               return (
                                 <button
                                   key={page.id}
                                   type="button"
                                   aria-pressed={on}
-                                  title={p.offerItems.length ? "Create a new offer to change its pages" : `${on ? "Hide" : "Show"} ${p.name} on ${page.title}`}
+                                  aria-label={tip}
+                                  data-tip={tip}
+                                  data-tip-pos={tipBelow ? "bottom" : "top"}
+                                  className="adm-tip-btn"
                                   onClick={() => togglePage(p, page.id, !on)}
                                   disabled={p.offerItems.length > 0}
                                   style={{
@@ -1146,7 +1153,7 @@ export default function ProductsScreen() {
                                     borderRadius: 999,
                                     fontSize: 11,
                                     fontWeight: 600,
-                                    cursor: "pointer",
+                                    cursor: p.offerItems.length > 0 ? "not-allowed" : "pointer",
                                     border: `1px solid ${on ? "rgba(59,90,58,.45)" : "rgba(0,0,0,.12)"}`,
                                     background: on ? "rgba(59,90,58,.1)" : "transparent",
                                     color: on ? "var(--forest, #3b5a3a)" : "var(--muted)",

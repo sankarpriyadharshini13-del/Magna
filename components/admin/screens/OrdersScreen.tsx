@@ -217,8 +217,17 @@ export default function OrdersScreen() {
   /** When the order was cancelled (from its timeline), for the details panel. */
   const cancelledAt = active?.timeline.find((e) => e.label === "Cancelled")?.at ?? null;
 
-  // Ticking a checkbox only selects the order for bulk actions; clicking the row opens its details.
-  const toggleSel = (n: number) => setSelected((s) => (s.includes(n) ? s.filter((x) => x !== n) : [...s, n]));
+  // Ticking a checkbox selects the order and opens its details panel; clicking the row focuses that order.
+  const toggleSel = (n: number) => {
+    const removing = selected.includes(n);
+    const next = removing ? selected.filter((x) => x !== n) : [...selected, n];
+    setSelected(next);
+    if (!removing) {
+      setActiveNo(n);
+    } else if (activeNo === n) {
+      setActiveNo(next.length ? next[next.length - 1] : null);
+    }
+  };
   const pickRow = (n: number) => {
     setActiveNo(n);
     setSelected([n]);
