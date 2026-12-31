@@ -9,6 +9,36 @@ import { availableStock } from "@/lib/stock";
 import { useAdmin } from "@/lib/admin/store";
 import { useAuth } from "@/context/AuthContext";
 import AdminLogin from "./AdminLogin";
+import CustomersScreen from "./screens/CustomersScreen";
+import DashboardScreen from "./screens/DashboardScreen";
+import OrdersScreen from "./screens/OrdersScreen";
+import PaymentsScreen from "./screens/PaymentsScreen";
+import ProductsScreen from "./screens/ProductsScreen";
+import ReviewsScreen from "./screens/ReviewsScreen";
+import SettingsScreen from "./screens/SettingsScreen";
+
+function normalizeAdminPath(path: string | null | undefined): string {
+  const clean = (path ?? "/admin").split("?")[0].split("#")[0].replace(/\/+$/, "");
+  if (clean.startsWith("/admin/orders")) return "/admin/orders";
+  if (clean.startsWith("/admin/products")) return "/admin/products";
+  if (clean.startsWith("/admin/customers")) return "/admin/customers";
+  if (clean.startsWith("/admin/reviews")) return "/admin/reviews";
+  if (clean.startsWith("/admin/payments")) return "/admin/payments";
+  if (clean.startsWith("/admin/settings")) return "/admin/settings";
+  return "/admin";
+}
+
+function AdminActiveScreen({ href }: { href: string }) {
+  switch (href) {
+    case "/admin/orders": return <OrdersScreen />;
+    case "/admin/products": return <ProductsScreen />;
+    case "/admin/customers": return <CustomersScreen />;
+    case "/admin/reviews": return <ReviewsScreen />;
+    case "/admin/payments": return <PaymentsScreen />;
+    case "/admin/settings": return <SettingsScreen />;
+    default: return <DashboardScreen />;
+  }
+}
 
 const NAV: { group?: string; items: { href: string; label: string }[] }[] = [
   {
@@ -40,12 +70,43 @@ function Notice({ title, children }: { title: string; children: React.ReactNode 
  * from /api/admin/*, which re-checks the session and the admin role on the server.
  */
 export default function AdminShell({ children }: { children: React.ReactNode }) {
+  void children;
   const pathname = usePathname();
   const router = useRouter();
   const { status, errorMessage, sectionErrorMessage, retry, data, toasts, dismissToast } = useAdmin();
   const { user, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [activeHref, setActiveHref] = useState(() => normalizeAdminPath(pathname));
+
+  /** Sync tab state when Next.js router navigates (e.g. router.push("/admin/orders?order=1032")). */
+  useEffect(() => {
+    setActiveHref(normalizeAdminPath(pathname));
+    setOpen(false);
+  }, [pathname]);
+
+  /** Keep browser Back / Forward buttons in sync with instant client-side tab switches. */
+  useEffect(() => {
+    const onPopState = () => {
+      setActiveHref(normalizeAdminPath(window.location.pathname));
+      setOpen(false);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  /** Switch admin tabs instantly in-memory and update the URL without a Next.js route roundtrip. */
+  const navigateTab = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    const target = normalizeAdminPath(href);
+    setActiveHref(target);
+    setOpen(false);
+    if (window.location.pathname !== target || window.location.search) {
+      window.history.pushState(null, "", target);
+    }
+    window.scrollTo({ top: 0 });
+  };
 
   /** Sidebar "Sign out": end the session, then leave the admin area for the home page. */
   const signOutToHome = async () => {
@@ -56,8 +117,6 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       router.replace("/");
     }
   };
-
-  useEffect(() => setOpen(false), [pathname]);
 
   const toastLayer = (
     <div className="adm-toasts" role="status" aria-live="polite">
@@ -136,9 +195,16 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <div key={gi} style={{ display: "contents" }}>
               {g.group && <div className="adm-nav-label">{g.group}</div>}
               {g.items.map((it) => {
-                const active = it.href === "/admin" ? pathname === "/admin" : pathname.startsWith(it.href);
+                const active = activeHref === it.href;
                 return (
-                  <Link key={it.href} href={it.href} prefetch className={`adm-nav-item${active ? " active" : ""}`} aria-current={active ? "page" : undefined}>
+                  <Link
+                    key={it.href}
+                    href={it.href}
+                    prefetch={false}
+                    onClick={(e) => navigateTab(e, it.href)}
+                    className={`adm-nav-item${active ? " active" : ""}`}
+                    aria-current={active ? "page" : undefined}
+                  >
                     {it.label}
                     {it.href === "/admin/orders" && badge > 0 && <span className="adm-badge-n">{badge}</span>}
                     {it.href === "/admin/products" && stockAlerts.length > 0 && (
@@ -190,7 +256,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <button type="button" className="adm-btn sm" onClick={retry}>Try again</button>
           </div>
         )}
-        {children}
+        <AdminActiveScreen href={activeHref} />
       </main>
       {toastLayer}
     </div>
