@@ -128,7 +128,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <span>Admin Console</span>
           </div>
         </div>
-        <Link href="/" className="adm-home-link">
+        <Link href="/" prefetch className="adm-home-link">
           <span aria-hidden="true">←</span> Home
         </Link>
         <nav className="adm-nav">
@@ -138,7 +138,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
               {g.items.map((it) => {
                 const active = it.href === "/admin" ? pathname === "/admin" : pathname.startsWith(it.href);
                 return (
-                  <Link key={it.href} href={it.href} className={`adm-nav-item${active ? " active" : ""}`} aria-current={active ? "page" : undefined}>
+                  <Link key={it.href} href={it.href} prefetch className={`adm-nav-item${active ? " active" : ""}`} aria-current={active ? "page" : undefined}>
                     {it.label}
                     {it.href === "/admin/orders" && badge > 0 && <span className="adm-badge-n">{badge}</span>}
                     {it.href === "/admin/products" && stockAlerts.length > 0 && (

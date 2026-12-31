@@ -17,7 +17,7 @@ interface ToastItem {
 }
 
 export type AdminStatus = "loading" | "signed-out" | "forbidden" | "error" | "ready";
-export type AdminDataSection = "dashboard" | "orders" | "products" | "customers" | "payments" | "reviews" | "settings";
+export type AdminDataSection = "all" | "dashboard" | "orders" | "products" | "customers" | "payments" | "reviews" | "settings";
 
 export interface ApiResult<T = unknown> {
   ok: boolean;
@@ -180,6 +180,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const loadedSections = useRef(new Set<AdminDataSection>());
   const activeSection = useRef(section);
   const activeUserId = useRef<string | null>(null);
+  const preloadedAll = useRef(false);
   activeSection.current = section;
   const [lastSync, setLastSync] = useState<Date | null>(null);
   const toastRef = useRef(toast);
@@ -223,7 +224,13 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       const merged = { ...base, ...res.data };
       dataRef.current = merged;
       setData(merged);
-      loadedSections.current.add(target);
+      if (target === "all") {
+        (["dashboard", "orders", "products", "customers", "payments", "reviews", "settings"] as AdminDataSection[]).forEach((s) =>
+          loadedSections.current.add(s),
+        );
+      } else {
+        loadedSections.current.add(target);
+      }
       setLastSync(new Date());
       setSectionErrorMessage("");
       setStatus("ready");
@@ -277,6 +284,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       activeUserId.current = userId;
       dataRef.current = null;
       loadedSections.current.clear();
+      preloadedAll.current = false;
       lastOrder.current = null;
       lastStock.current = null;
       setData(null);
@@ -303,6 +311,20 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     const tick = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(tick);
   }, []);
+
+  // After the first admin screen is ready, quietly preload the remaining datasets once in the
+  // background so clicking between Dashboard, Orders, Products, Customers, Reviews, Payments and
+  // Settings is instant with no loading delay.
+  useEffect(() => {
+    if (status !== "ready" || preloadedAll.current) return;
+    preloadedAll.current = true;
+    const timer = setTimeout(() => {
+      if (document.visibilityState === "visible") {
+        void load("all", true);
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [status, load]);
 
   // Refresh only the visible screen's datasets in the background.
   useEffect(() => {
@@ -355,10 +377,26 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       }
       const msg = typeof success === "function" ? success(res.data as never) : success;
       if (msg) toast(msg);
-      loadedSections.current.clear();
-      void load(activeSection.current, true, true);
       if (path.startsWith("/api/admin/products") || path.startsWith("/api/admin/settings/pages")) {
+        loadedSections.current.delete("products");
+        loadedSections.current.delete("dashboard");
+        void load("products", true, true);
         window.dispatchEvent(new Event("magna-products-changed"));
+      } else if (path.startsWith("/api/admin/orders")) {
+        loadedSections.current.delete("orders");
+        loadedSections.current.delete("dashboard");
+        loadedSections.current.delete("customers");
+        loadedSections.current.delete("payments");
+        void load(activeSection.current, true, true);
+      } else if (path.startsWith("/api/admin/reviews")) {
+        loadedSections.current.delete("reviews");
+        void load("reviews", true, true);
+      } else if (path.startsWith("/api/admin/customers")) {
+        loadedSections.current.delete("customers");
+        void load("customers", true, true);
+      } else {
+        loadedSections.current.clear();
+        void load(activeSection.current, true, true);
       }
       return res as ApiResult<never>;
     },

@@ -18,7 +18,7 @@ const POLL_MS = 120_000;
  * skipped; a short 3s window ensures returning from /admin or switching tabs picks up product edits
  * and visibility changes right away.
  */
-const MIN_REFRESH_MS = 3_000;
+const MIN_REFRESH_MS = 30_000;
 
 /**
  * Storefront catalogue. The layout renders it from the database on the server; this provider keeps it

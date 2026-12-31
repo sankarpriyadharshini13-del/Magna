@@ -9,8 +9,29 @@ import { useAdminData } from "@/lib/admin/store";
 import type { OrderChannel } from "@/lib/admin/types";
 import { formatInr } from "@/lib/format";
 import { Badge, PromptModal, Topbar } from "../ui";
+import SelectDropdown from "@/components/ui/SelectDropdown";
 
 const tagTone = { VIP: "yellow", Repeat: "green", New: "blue" } as const;
+
+type TagFilter = "All" | "Repeat" | "VIP" | "New";
+const TAG_FILTERS: TagFilter[] = ["All", "Repeat", "VIP", "New"];
+
+type OrdersFilter = "all" | "0" | "1" | "2+" | "5+";
+const ORDERS_FILTERS: { id: OrdersFilter; label: string }[] = [
+  { id: "all", label: "Any order count" },
+  { id: "0", label: "No orders (0)" },
+  { id: "1", label: "1 order" },
+  { id: "2+", label: "2+ orders (Repeat)" },
+  { id: "5+", label: "5+ orders" },
+];
+
+type SortBy = "recent" | "spent" | "orders" | "name";
+const SORT_OPTIONS: { id: SortBy; label: string }[] = [
+  { id: "recent", label: "Last order (newest)" },
+  { id: "spent", label: "Total spent (high to low)" },
+  { id: "orders", label: "Most orders" },
+  { id: "name", label: "Name (A–Z)" },
+];
 
 const CHANNELS: { id: OrderChannel; label: string }[] = [
   { id: "ecommerce", label: "Ecommerce" },
@@ -18,11 +39,31 @@ const CHANNELS: { id: OrderChannel; label: string }[] = [
   { id: "export", label: "Export" },
 ];
 
+const matchesTagFilter = (orders: number, tag: "VIP" | "Repeat" | "New", filter: TagFilter) => {
+  if (filter === "All") return true;
+  if (filter === "Repeat") return orders >= 2;
+  if (filter === "VIP") return tag === "VIP";
+  return tag === "New";
+};
+
+const matchesOrdersFilter = (orders: number, filter: OrdersFilter) => {
+  if (filter === "all") return true;
+  if (filter === "0") return orders === 0;
+  if (filter === "1") return orders === 1;
+  if (filter === "2+") return orders >= 2;
+  return orders >= 5;
+};
+
 export default function CustomersScreen() {
   const router = useRouter();
   const { data, mutate, now, label } = useAdminData();
   const [query, setQuery] = useState("");
   const [channel, setChannel] = useState<"all" | OrderChannel>("all");
+  const [tagFilter, setTagFilter] = useState<TagFilter>("All");
+  const [ordersFilter, setOrdersFilter] = useState<OrdersFilter>("all");
+  const [locationQuery, setLocationQuery] = useState("");
+  const [sortBy, setSortBy] = useState<SortBy>("recent");
+  const [filterOpen, setFilterOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
 
@@ -57,24 +98,97 @@ export default function CustomersScreen() {
     return c;
   }, [channelsByCustomer]);
 
-  const sorted = useMemo(
-    () =>
-      [...scoped].sort((a, b) => (stats.get(b.id)?.last ?? "").localeCompare(stats.get(a.id)?.last ?? "")),
-    [scoped, stats],
+  const sorted = useMemo(() => {
+    const copy = [...scoped];
+    copy.sort((a, b) => {
+      const sa = stats.get(a.id);
+      const sb = stats.get(b.id);
+      if (sortBy === "spent") return (sb?.spent ?? 0) - (sa?.spent ?? 0);
+      if (sortBy === "orders") return (sb?.orders ?? 0) - (sa?.orders ?? 0);
+      if (sortBy === "name") return a.name.localeCompare(b.name);
+      return (sb?.last ?? "").localeCompare(sa?.last ?? "");
+    });
+    return copy;
+  }, [scoped, stats, sortBy]);
+
+  const searched = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const location = locationQuery.trim().toLowerCase();
+    const rawWords = q ? q.split(/\s+/) : [];
+    const words = rawWords.filter((w) => w !== "customer" && w !== "customers");
+    return sorted.filter((c) => {
+      const s = stats.get(c.id)!;
+      if (!matchesOrdersFilter(s.orders, ordersFilter)) return false;
+      if (location) {
+        const place = [c.area, c.city, c.state].filter(Boolean).join(" ").toLowerCase();
+        if (!place.includes(location)) return false;
+      }
+      if (!words.length) return true;
+      const chLabels = CHANNELS.filter((ch) => channelsByCustomer.get(c.id)?.has(ch.id)).map((ch) => ch.label);
+      const isRepeat = s.orders >= 2;
+      const haystack = [
+        c.name,
+        c.email,
+        c.phone,
+        c.phone.replace(/\D/g, ""),
+        c.area,
+        c.city,
+        c.state,
+        customerCity(c),
+        s.tag,
+        isRepeat ? "repeat repeated returning regular buyer" : "",
+        s.tag === "VIP" ? "vip top loyal" : "",
+        s.tag === "New" ? "new first time" : "",
+        String(s.orders),
+        String(s.spent),
+        ...chLabels,
+        ...c.notes.map((n) => n.text),
+      ]
+        .filter(Boolean)
+        .join(" \n ")
+        .toLowerCase();
+      return words.every((word) => {
+        if (haystack.includes(word)) return true;
+        const digits = word.replace(/\D/g, "");
+        return digits.length >= 3 && c.phone.replace(/\D/g, "").includes(digits);
+      });
+    });
+  }, [sorted, stats, query, locationQuery, ordersFilter, channelsByCustomer]);
+
+  const tagCounts = useMemo(() => {
+    const counts = { All: searched.length, Repeat: 0, VIP: 0, New: 0 } as Record<TagFilter, number>;
+    for (const c of searched) {
+      const s = stats.get(c.id)!;
+      if (s.orders >= 2) counts.Repeat += 1;
+      if (s.tag === "VIP") counts.VIP += 1;
+      if (s.tag === "New") counts.New += 1;
+    }
+    return counts;
+  }, [searched, stats]);
+
+  const list = useMemo(
+    () => searched.filter((c) => {
+      const s = stats.get(c.id)!;
+      return matchesTagFilter(s.orders, s.tag, tagFilter);
+    }),
+    [searched, stats, tagFilter],
   );
 
-  const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return sorted;
-    const digits = q.replace(/\D/g, "");
-    return sorted.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.city.toLowerCase().includes(q) ||
-        (c.area?.toLowerCase().includes(q) ?? false) ||
-        (digits.length >= 3 && c.phone.replace(/\D/g, "").includes(digits)),
-    );
-  }, [sorted, query]);
+  const activeFilters =
+    (tagFilter !== "All" ? 1 : 0) +
+    (channel !== "all" ? 1 : 0) +
+    (ordersFilter !== "all" ? 1 : 0) +
+    (locationQuery.trim() ? 1 : 0) +
+    (sortBy !== "recent" ? 1 : 0);
+
+  const clearFilters = () => {
+    setTagFilter("All");
+    setChannel("all");
+    setOrdersFilter("all");
+    setLocationQuery("");
+    setSortBy("recent");
+    setQuery("");
+  };
 
   // Details stay hidden until a customer is ticked or clicked; the same checkbox (or the × in the
   // panel) clears the selection again, and the details card is not rendered at all while nothing is
@@ -142,9 +256,104 @@ export default function CustomersScreen() {
   return (
     <>
       <Topbar title="Customers" subtitle="Who is buying, how often, and from where">
-        <input className="adm-search" placeholder="Search name, phone, city..." aria-label="Search customers" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input
+          className="adm-search"
+          placeholder="Search name, phone, city, repeat, VIP..."
+          aria-label="Search customers"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <button
+          type="button"
+          className={`adm-btn lg${activeFilters ? " pri" : ""}`}
+          aria-expanded={filterOpen}
+          aria-controls="customer-filters"
+          onClick={() => setFilterOpen((open) => !open)}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M4 6h16M7 12h10M10 18h4" strokeLinecap="round" />
+          </svg>
+          Filters
+          {activeFilters > 0 && (
+            <span
+              style={{
+                display: "inline-grid", placeItems: "center", minWidth: 18, height: 18, padding: "0 5px",
+                borderRadius: 99, background: "rgba(255,255,255,.25)", color: "#fff", fontSize: 11, fontWeight: 700,
+              }}
+            >
+              {activeFilters}
+            </span>
+          )}
+        </button>
         <button type="button" className="adm-btn lg" onClick={exportExcel} disabled={!list.length}>Export Excel</button>
       </Topbar>
+
+      {filterOpen && (
+        <section id="customer-filters" className="adm-card" style={{ marginBottom: 14 }} aria-label="Customer filters">
+          <div className="adm-card-h" style={{ marginBottom: 10 }}>
+            <h2>Filter customers</h2>
+            <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span className="adm-muted">{list.length} of {shoppers.length} customers</span>
+              <button type="button" className="adm-btn sm" onClick={clearFilters} disabled={!activeFilters && !query.trim()}>Clear filters</button>
+            </span>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(165px, 1fr))", gap: 12 }}>
+            <div className="adm-fg" style={{ marginBottom: 0 }}>
+              <label className="adm-fl" htmlFor="cf-tag">Customer type</label>
+              <SelectDropdown
+                id="cf-tag"
+                variant="admin"
+                value={tagFilter}
+                options={TAG_FILTERS.map((t) => ({ value: t, label: t === "All" ? "All customers" : t === "Repeat" ? "Repeated" : t }))}
+                onChange={(v) => setTagFilter(v as TagFilter)}
+              />
+            </div>
+            <div className="adm-fg" style={{ marginBottom: 0 }}>
+              <label className="adm-fl" htmlFor="cf-channel">Channel</label>
+              <SelectDropdown
+                id="cf-channel"
+                variant="admin"
+                value={channel}
+                options={[{ value: "all", label: "All channels" }, ...CHANNELS.map((c) => ({ value: c.id, label: c.label }))]}
+                onChange={(v) => setChannel(v as "all" | OrderChannel)}
+              />
+            </div>
+            <div className="adm-fg" style={{ marginBottom: 0 }}>
+              <label className="adm-fl" htmlFor="cf-orders">Orders</label>
+              <SelectDropdown
+                id="cf-orders"
+                variant="admin"
+                value={ordersFilter}
+                options={ORDERS_FILTERS.map((o) => ({ value: o.id, label: o.label }))}
+                onChange={(v) => setOrdersFilter(v as OrdersFilter)}
+              />
+            </div>
+            <div className="adm-fg" style={{ marginBottom: 0 }}>
+              <label className="adm-fl" htmlFor="cf-location">City / State / Area</label>
+              <input
+                id="cf-location"
+                className="adm-in"
+                placeholder="e.g. Chennai, Tamil Nadu"
+                value={locationQuery}
+                onChange={(e) => setLocationQuery(e.target.value)}
+              />
+            </div>
+            <div className="adm-fg" style={{ marginBottom: 0 }}>
+              <label className="adm-fl" htmlFor="cf-sort">Sort by</label>
+              <SelectDropdown
+                id="cf-sort"
+                variant="admin"
+                value={sortBy}
+                options={SORT_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
+                onChange={(v) => setSortBy(v as SortBy)}
+              />
+            </div>
+          </div>
+          <p className="adm-muted" style={{ marginTop: 10 }}>
+            Search by name, phone, email, city, area, notes, or type keywords like “repeated customers”, “VIP”, or “new”.
+          </p>
+        </section>
+      )}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, marginBottom: 14 }}>
         {CHANNELS.map((c) => {
@@ -187,6 +396,26 @@ export default function CustomersScreen() {
         </div>
       </div>
 
+      <div className="adm-chips" role="tablist" aria-label="Filter customers by type">
+        {TAG_FILTERS.map((t) => (
+          <button
+            key={t}
+            type="button"
+            role="tab"
+            aria-selected={tagFilter === t}
+            className={`adm-chip${tagFilter === t ? " on" : ""}`}
+            onClick={() => setTagFilter(t)}
+          >
+            {t} <em>{tagCounts[t]}</em>
+          </button>
+        ))}
+        {(activeFilters > 0 || query.trim()) && (
+          <button type="button" className="adm-btn sm" style={{ marginLeft: "auto" }} onClick={clearFilters}>
+            Clear filters
+          </button>
+        )}
+      </div>
+
       <div className={`c-wrap ${active ? "open" : "closed"}`}>
         <section className="adm-card" style={{ minHeight: 628 }}>
           <div className="adm-scroll" style={{ maxHeight: 640 }}>
@@ -220,7 +449,15 @@ export default function CustomersScreen() {
                     </tr>
                   );
                 })}
-                {!list.length && <tr><td colSpan={7}><div className="adm-empty">No customers match “{query}”.</div></td></tr>}
+                {!list.length && (
+                  <tr>
+                    <td colSpan={7}>
+                      <div className="adm-empty">
+                        {query.trim() ? `No customers match “${query}”.` : "No customers match these filters."}
+                      </div>
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

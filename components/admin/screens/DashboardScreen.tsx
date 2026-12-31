@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { customerSub, LOW_STOCK, orderTone, orderTotal, orderUnits } from "@/lib/admin/logic";
+import { customerCity, customerStats, customerSub, LOW_STOCK, orderTone, orderTotal, orderUnits } from "@/lib/admin/logic";
 import { fmtDate, startOfDay } from "@/lib/admin/format";
 import { printInvoices } from "@/lib/admin/print";
 import { useAdminData } from "@/lib/admin/store";
@@ -58,6 +58,7 @@ export default function DashboardScreen() {
   const [customStartDate, setCustomStartDate] = useState<string>("");
   const [customEndDate, setCustomEndDate] = useState<string>("");
   const [showCustom, setShowCustom] = useState(false);
+  const [customerTab, setCustomerTab] = useState<"repeat" | "bulk">("repeat");
   const todayStr = new Date().toISOString().split("T")[0];
   const R = RANGES.find((r) => r.id === range)!;
 
@@ -144,6 +145,56 @@ export default function DashboardScreen() {
   const live = data.products.filter((p) => p.visible && p.channels.includes("ecommerce"));
   const low = live.filter((p) => (availableStock(p) ?? 0) <= LOW_STOCK);
   const customers = useMemo(() => new Map(data.customers.map((c) => [c.id, c])), [data.customers]);
+
+  /** Repeat customers (2+ non-enquiry orders) and bulk customers (bulk / distributor / export orders). */
+  const { repeatCustomers, bulkCustomers } = useMemo(() => {
+    const statMap = customerStats(data);
+    const repeatList = data.customers
+      .filter((c) => !c.team && (statMap.get(c.id)?.orders ?? 0) >= 2)
+      .map((c) => ({ customer: c, stat: statMap.get(c.id)! }))
+      .sort((a, b) => b.stat.spent - a.stat.spent || b.stat.orders - a.stat.orders);
+
+    const bulkMap = new Map<
+      string,
+      {
+        id: string;
+        name: string;
+        business: string;
+        city: string;
+        channels: Set<string>;
+        orders: number;
+        units: number;
+        spent: number;
+        last: string;
+      }
+    >();
+    for (const o of data.orders) {
+      const isBulk = o.kind === "bulk" || o.channel === "distributors" || o.channel === "export";
+      if (!isBulk) continue;
+      const c = customers.get(o.customerId);
+      const key = o.customerId || o.businessName || o.shipName || String(o.number);
+      const existing = bulkMap.get(key) ?? {
+        id: key,
+        name: o.shipName || c?.name || "—",
+        business: o.businessName || "",
+        city: o.location.city || (c ? customerCity(c) : "") || "—",
+        channels: new Set<string>(),
+        orders: 0,
+        units: 0,
+        spent: 0,
+        last: o.placedAt,
+      };
+      const chLabel = o.channel === "distributors" ? "Distributors" : o.channel === "export" ? "Export" : "Ecommerce";
+      existing.channels.add(chLabel);
+      existing.orders += 1;
+      existing.units += orderUnits(o);
+      if (o.status !== "Cancelled") existing.spent += orderTotal(o) - o.payment.refunded;
+      if (o.placedAt > existing.last) existing.last = o.placedAt;
+      bulkMap.set(key, existing);
+    }
+    const bulkList = [...bulkMap.values()].sort((a, b) => b.spent - a.spent || b.orders - a.orders);
+    return { repeatCustomers: repeatList, bulkCustomers: bulkList };
+  }, [data, customers]);
   const recent = data.orders
     .filter((o) => {
       const t = new Date(o.placedAt).getTime();
@@ -357,6 +408,101 @@ export default function DashboardScreen() {
                 {!recent.length && <tr><td colSpan={7}><div className="adm-empty">No orders in this period yet.</div></td></tr>}
               </tbody>
             </table>
+          </div>
+        </section>
+      </div>
+
+      <div className="adm-grid d-row3" style={{ marginTop: 14 }}>
+        <section className="adm-card">
+          <div className="adm-card-h" style={{ flexWrap: "wrap", gap: 10 }}>
+            <div>
+              <h2>Repeat &amp; Bulk Customers</h2>
+              <span>Key buyers across retail, distributor and export orders</span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <div className="adm-chips" role="tablist" aria-label="Customer highlight view" style={{ margin: 0 }}>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={customerTab === "repeat"}
+                  className={`adm-chip${customerTab === "repeat" ? " on" : ""}`}
+                  onClick={() => setCustomerTab("repeat")}
+                >
+                  Repeat <em>{repeatCustomers.length}</em>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={customerTab === "bulk"}
+                  className={`adm-chip${customerTab === "bulk" ? " on" : ""}`}
+                  onClick={() => setCustomerTab("bulk")}
+                >
+                  Bulk <em>{bulkCustomers.length}</em>
+                </button>
+              </div>
+              <button type="button" className="adm-btn sm" onClick={() => router.push("/admin/customers")}>
+                View all customers
+              </button>
+            </div>
+          </div>
+
+          <div className="adm-scroll">
+            {customerTab === "repeat" ? (
+              <table className="adm-table adm-table-readable">
+                <thead>
+                  <tr><th>Customer</th><th>City</th><th>Orders</th><th>Total spent</th><th>Last order</th><th>Tag</th><th /></tr>
+                </thead>
+                <tbody>
+                  {repeatCustomers.slice(0, 8).map(({ customer: c, stat: s }) => (
+                    <tr key={c.id} className="click" onClick={() => router.push(`/admin/orders?q=${encodeURIComponent(c.name)}`)}>
+                      <td className="b">
+                        {c.name}
+                        <span className="sub">{customerSub(c)}</span>
+                      </td>
+                      <td>{customerCity(c) || "—"}</td>
+                      <td>{s.orders}</td>
+                      <td className="b">{formatInr(s.spent)}</td>
+                      <td style={{ color: "var(--muted)" }}>{s.last ? fmtDate(s.last) : "—"}</td>
+                      <td><Badge tone={s.tag === "VIP" ? "yellow" : "green"}>{s.tag}</Badge></td>
+                      <td onClick={(e) => e.stopPropagation()} style={{ whiteSpace: "nowrap" }}>
+                        <button type="button" className="adm-btn sm" onClick={() => router.push(`/admin/orders?q=${encodeURIComponent(c.name)}`)}>Orders</button>
+                      </td>
+                    </tr>
+                  ))}
+                  {!repeatCustomers.length && (
+                    <tr><td colSpan={7}><div className="adm-empty">No repeat customers yet.</div></td></tr>
+                  )}
+                </tbody>
+              </table>
+            ) : (
+              <table className="adm-table adm-table-readable">
+                <thead>
+                  <tr><th>Customer / Business</th><th>Channel</th><th>City</th><th>Orders</th><th>Units</th><th>Total spent</th><th>Last order</th><th /></tr>
+                </thead>
+                <tbody>
+                  {bulkCustomers.slice(0, 8).map((b) => (
+                    <tr key={b.id} className="click" onClick={() => router.push(`/admin/orders?q=${encodeURIComponent(b.business || b.name)}`)}>
+                      <td className="b">
+                        {b.business || b.name}
+                        {b.business && <span className="sub">{b.name}</span>}
+                      </td>
+                      <td>{[...b.channels].join(" · ")}</td>
+                      <td>{b.city}</td>
+                      <td>{b.orders}</td>
+                      <td>{b.units}</td>
+                      <td className="b">{formatInr(b.spent)}</td>
+                      <td style={{ color: "var(--muted)" }}>{fmtDate(b.last)}</td>
+                      <td onClick={(e) => e.stopPropagation()} style={{ whiteSpace: "nowrap" }}>
+                        <button type="button" className="adm-btn sm" onClick={() => router.push(`/admin/orders?q=${encodeURIComponent(b.business || b.name)}`)}>Orders</button>
+                      </td>
+                    </tr>
+                  ))}
+                  {!bulkCustomers.length && (
+                    <tr><td colSpan={8}><div className="adm-empty">No bulk, distributor or export customers yet.</div></td></tr>
+                  )}
+                </tbody>
+              </table>
+            )}
           </div>
         </section>
       </div>

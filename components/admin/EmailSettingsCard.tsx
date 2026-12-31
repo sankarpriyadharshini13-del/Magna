@@ -286,7 +286,7 @@ function TemplateEditor({ draft, onChange }: { draft: Settings; onChange: (patch
           <p className="adm-muted email-template-hint">Plain text is fine; blank lines start a new paragraph.</p>
         </div>
 
-        <details className="email-template-variables">
+        <details className="email-template-variables" open>
           <summary>Insert order or customer details</summary>
           <div className="email-template-variable-list">
             {offered.map((v) => (

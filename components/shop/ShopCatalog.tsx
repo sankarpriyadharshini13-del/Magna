@@ -26,7 +26,7 @@ const productPrice = (product: Product): number => {
 export default function ShopCatalog({ products: initialProducts }: { products: Product[] }) {
   const { products: contextProducts } = useProducts();
   const products = useMemo(
-    () => (contextProducts.length || initialProducts.length === 0 ? contextProducts.filter(sellsOnline) : initialProducts),
+    () => (contextProducts ? contextProducts : initialProducts).filter(sellsOnline),
     [contextProducts, initialProducts],
   );
   const [query, setQuery] = useState("");
@@ -271,7 +271,7 @@ export default function ShopCatalog({ products: initialProducts }: { products: P
                 {offers.map((product, index) => (
                   <li key={product.id} className="h-full">
                     <Reveal delay={Math.min(index, 5) * 60} className="h-full">
-                      <ProductCard product={product} page="ecommerce" />
+                      <ProductCard product={product} priority={index < 3} page="ecommerce" />
                     </Reveal>
                   </li>
                 ))}

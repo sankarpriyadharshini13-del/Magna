@@ -31,6 +31,7 @@ export default function ProductImage({
       alt={product.imageAlt}
       fill
       sizes={sizes}
+      quality={80}
       priority={priority}
       className={`${fit === "contain" ? "object-contain" : "object-cover"} transition-transform duration-700 ${fit === "cover" ? "group-hover:scale-[1.03]" : ""}`}
     />

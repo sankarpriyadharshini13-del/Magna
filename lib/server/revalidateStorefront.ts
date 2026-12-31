@@ -7,6 +7,7 @@ export function revalidateStorefrontProducts() {
   revalidatePath("/shop");
   revalidatePath("/distributors");
   revalidatePath("/export");
+  revalidatePath("/products/[slug]", "page");
 }
 
 /** Invalidates cached storefront settings (page visibility, brochure) and affected pages. */
@@ -16,4 +17,5 @@ export function revalidateStorefrontSettings() {
   revalidatePath("/shop");
   revalidatePath("/distributors");
   revalidatePath("/export");
+  revalidatePath("/products/[slug]", "page");
 }

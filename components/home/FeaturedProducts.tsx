@@ -82,7 +82,7 @@ export default function FeaturedProducts() {
             >
               {items.map((p, i) => (
                 <li key={p.id} className="w-[78%] shrink-0 snap-start sm:w-auto">
-                  <Reveal noTranslate delay={Math.min(i, 5) * 80} className="h-full"><ProductCard product={p} /></Reveal>
+                  <Reveal noTranslate delay={Math.min(i, 5) * 80} className="h-full"><ProductCard product={p} priority={i < 4} /></Reveal>
                 </li>
               ))}
             </ul>

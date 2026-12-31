@@ -168,7 +168,7 @@ export default function ProductsScreen() {
   /** Which catalogue landing box is open. */
   const [channel, setChannel] = useState<ProductPage>("ecommerce");
   const [query, setQuery] = useState("");
-  const [visibility, setVisibility] = useState<VisibilityFilter>("all");
+  const [visibility, setVisibility] = useState<VisibilityFilter>("live");
   const [stockFilter, setStockFilter] = useState<StockFilter>("all");
   const [offerMode, setOfferMode] = useState(false);
   const [newOfferComponent, setNewOfferComponent] = useState<OfferComponentDraft | null>(null);
@@ -184,7 +184,12 @@ export default function ProductsScreen() {
   const [position, setPosition] = useState("");
   const [modal, setModal] = useState<null | "remove" | "preview">(null);
   /** Product waiting for the "Hide or remove permanently?" popup when unchecking its last page. */
-  const [lastPageTarget, setLastPageTarget] = useState<{ product: AdminProduct; page: ProductPage } | null>(null);
+  const [lastPageTarget, setLastPageTarget] = useState<{
+    product: AdminProduct;
+    page: ProductPage;
+    choosingPages?: boolean;
+    selectedPages?: ProductPage[];
+  } | null>(null);
   const [over, setOver] = useState(false);
   const [mediaDraggingIndex, setMediaDraggingIndex] = useState<number | null>(null);
   const [mediaDragOverIndex, setMediaDragOverIndex] = useState<number | null>(null);
@@ -431,10 +436,16 @@ export default function ProductsScreen() {
     if (!res.ok) setOrderPreview(null);
   };
 
-  /** Page-wide switch: off hides every product on this page without touching each product's choices. */
+  /** Page-wide switch: turns every product on this page off or on in one fast step. */
   const pageShown = data.settings.pages?.[channel] !== false;
   const setPageVisibility = async (enabled: boolean) => {
-    const previous = data.settings.pages?.[channel] !== false;
+    const previousPage = data.settings.pages?.[channel] !== false;
+    const previousVisibility = new Map(
+      data.products.filter((p) => p.channels.includes(channel)).map((p) => [p.id, p.visible]),
+    );
+    const editedOnChannel = Boolean(selectedId && previousVisibility.has(selectedId));
+    const previousDraftVisible = draft.visible;
+
     patchData((prev) => ({
       ...prev,
       settings: {
@@ -444,14 +455,21 @@ export default function ProductsScreen() {
           [channel]: enabled,
         },
       },
+      products: prev.products.map((item) =>
+        item.channels.includes(channel) ? { ...item, visible: enabled } : item,
+      ),
     }));
+    if (editedOnChannel) {
+      setDraft((d) => ({ ...d, visible: enabled }));
+    }
+
     const res = await mutate(
       "/api/admin/settings/pages",
       "POST",
       { page: channel, enabled },
       enabled
-        ? `All products are showing on ${activeChannel.title} again.`
-        : `All products are hidden from ${activeChannel.title}. Switch it back on any time.`,
+        ? `All ${activeChannel.title} products are now enabled.`
+        : `All ${activeChannel.title} products are now disabled.`,
     );
     if (!res.ok) {
       patchData((prev) => ({
@@ -460,10 +478,18 @@ export default function ProductsScreen() {
           ...prev.settings,
           pages: {
             ...prev.settings.pages,
-            [channel]: previous,
+            [channel]: previousPage,
           },
         },
+        products: prev.products.map((item) =>
+          previousVisibility.has(item.id)
+            ? { ...item, visible: previousVisibility.get(item.id) ?? item.visible }
+            : item,
+        ),
       }));
+      if (editedOnChannel) {
+        setDraft((d) => ({ ...d, visible: previousDraftVisible }));
+      }
     }
   };
 
@@ -611,28 +637,42 @@ export default function ProductsScreen() {
     video: p.video,
   });
 
-  const toggleVisible = async (p: AdminProduct, visible: boolean) => {
+  const toggleVisible = async (p: AdminProduct, visible: boolean, channels = p.channels) => {
+    if (visible && channels.length === 0) {
+      setLastPageTarget({
+        product: p,
+        page: channel,
+        choosingPages: true,
+        selectedPages: [],
+      });
+      return;
+    }
     const previous = p.visible;
+    const previousChannels = p.channels;
     patchData((prev) => ({
       ...prev,
-      products: prev.products.map((item) => (item.id === p.id ? { ...item, visible } : item)),
+      products: prev.products.map((item) => (item.id === p.id ? { ...item, visible, channels } : item)),
     }));
     if (selectedId === p.id) {
-      setDraft((d) => ({ ...d, visible }));
+      setDraft((d) => ({ ...d, visible, pages: channels }));
     }
     const res = await mutate(
       "/api/admin/products",
       "POST",
-      payloadOf(p, visible),
-      visible ? `${p.name} is now visible on every page.` : `${p.name} is now hidden from every page.`,
+      { ...payloadOf(p, visible), channels },
+      visible
+        ? `${p.name} is now live on ${channels.map(pageTitle).join(", ")}.`
+        : `${p.name} is now hidden from every page.`,
     );
     if (!res.ok) {
       patchData((prev) => ({
         ...prev,
-        products: prev.products.map((item) => (item.id === p.id ? { ...item, visible: previous } : item)),
+        products: prev.products.map((item) =>
+          item.id === p.id ? { ...item, visible: previous, channels: previousChannels } : item,
+        ),
       }));
       if (selectedId === p.id) {
-        setDraft((d) => ({ ...d, visible: previous }));
+        setDraft((d) => ({ ...d, visible: previous, pages: previousChannels }));
       }
     }
   };
@@ -958,7 +998,7 @@ export default function ProductsScreen() {
                       padding: "16px 18px",
                       borderRadius: 14,
                       border: `1.5px solid ${active ? "var(--forest, #3b5a3a)" : "rgba(59,90,58,.16)"}`,
-                      background: active ? "rgba(59,90,58,.07)" : "var(--card, #fff)",
+                      background: "var(--card, #fff)",
                       cursor: "pointer",
                     }}
                   >
@@ -1133,20 +1173,23 @@ export default function ProductsScreen() {
                         <td onClick={(e) => e.stopPropagation()} style={{ whiteSpace: "nowrap" }}>
                           <div style={{ display: "inline-flex", gap: 4 }}>
                             {PAGES.map((page) => {
-                              const on = p.channels.includes(page.id);
+                              const assigned = p.channels.includes(page.id);
+                              const activeOnPage = p.visible && assigned;
                               const tip = p.offerItems.length
                                 ? "Create a new offer to change its pages"
-                                : `${on ? "Hide" : "Show"} ${p.name} on ${page.title}`;
+                                : assigned && !p.visible
+                                  ? `Hidden on ${page.title} · click to make live or remove`
+                                  : `${assigned ? "Hide" : "Show"} ${p.name} on ${page.title}`;
                               return (
                                 <button
                                   key={page.id}
                                   type="button"
-                                  aria-pressed={on}
+                                  aria-pressed={activeOnPage}
                                   aria-label={tip}
                                   data-tip={tip}
                                   data-tip-pos={tipBelow ? "bottom" : "top"}
                                   className="adm-tip-btn"
-                                  onClick={() => togglePage(p, page.id, !on)}
+                                  onClick={() => togglePage(p, page.id, !assigned)}
                                   disabled={p.offerItems.length > 0}
                                   style={{
                                     padding: "4px 8px",
@@ -1154,9 +1197,9 @@ export default function ProductsScreen() {
                                     fontSize: 11,
                                     fontWeight: 600,
                                     cursor: p.offerItems.length > 0 ? "not-allowed" : "pointer",
-                                    border: `1px solid ${on ? "rgba(59,90,58,.45)" : "rgba(0,0,0,.12)"}`,
-                                    background: on ? "rgba(59,90,58,.1)" : "transparent",
-                                    color: on ? "var(--forest, #3b5a3a)" : "var(--muted)",
+                                    border: `1px solid ${activeOnPage ? "rgba(59,90,58,.45)" : "rgba(0,0,0,.12)"}`,
+                                    background: activeOnPage ? "rgba(59,90,58,.1)" : "transparent",
+                                    color: activeOnPage ? "var(--forest, #3b5a3a)" : "var(--muted)",
                                   }}
                                 >
                                   {page.id === "ecommerce" ? "Shop" : page.id === "distributors" ? "Dist." : "Export"}
@@ -2036,49 +2079,149 @@ export default function ProductsScreen() {
           )}
         </Modal>
       )}
-      {lastPageTarget && (
-        <Modal
-          title={`Remove ${lastPageTarget.product.name}?`}
-          onClose={() => setLastPageTarget(null)}
-          footer={
-            <>
-              <button type="button" className="adm-btn" onClick={() => setLastPageTarget(null)}>Cancel</button>
-              <button
-                type="button"
-                className="adm-btn"
-                onClick={() => {
-                  const target = lastPageTarget.product;
-                  setLastPageTarget(null);
-                  void toggleVisible(target, false);
-                }}
-              >
-                Hide product
-              </button>
-              <button
-                type="button"
-                className="adm-btn dng"
-                onClick={async () => {
-                  const target = lastPageTarget.product;
-                  setLastPageTarget(null);
-                  const res = await mutate(`/api/admin/products/${target.id}`, "DELETE", undefined, `${target.name} removed permanently.`);
-                  if (res.ok && selectedId === target.id) closePanel();
-                }}
-              >
-                Yes, remove permanently
-              </button>
-            </>
-          }
-        >
-          <p style={{ color: "var(--text)", lineHeight: 1.55 }}>
-            <b>{lastPageTarget.product.name}</b> is only listed on <b>{pageTitle(lastPageTarget.page)}</b>.
-            Do you want to remove it permanently or hide it instead?
-          </p>
-          <p className="adm-muted" style={{ marginTop: 10, fontSize: 12.5, lineHeight: 1.5 }}>
-            <b>Hide product</b> keeps it saved under the <b>Hidden</b> tab so you can show it again anytime.{" "}
-            <b>Yes, remove permanently</b> deletes the product and its photos (past orders keep their line items).
-          </p>
-        </Modal>
-      )}
+      {lastPageTarget && (() => {
+        const target = lastPageTarget.product;
+        const isHidden = !target.visible;
+        const targetPage = pageTitle(lastPageTarget.page);
+        const choosingPages = Boolean(lastPageTarget.choosingPages);
+        const selectedPages = lastPageTarget.selectedPages ?? [];
+        const toggleChosenPage = (pageId: ProductPage) => {
+          const next = selectedPages.includes(pageId)
+            ? selectedPages.filter((id) => id !== pageId)
+            : [...selectedPages, pageId];
+          setLastPageTarget((current) => (current ? { ...current, selectedPages: next } : null));
+        };
+
+        if (choosingPages) {
+          return (
+            <Modal
+              title={`Where should ${target.name} go live?`}
+              onClose={() => setLastPageTarget(null)}
+              footer={
+                <>
+                  <button type="button" className="adm-btn" onClick={() => setLastPageTarget(null)}>Cancel</button>
+                  <button
+                    type="button"
+                    className="adm-btn pri"
+                    disabled={selectedPages.length === 0}
+                    onClick={() => {
+                      setLastPageTarget(null);
+                      void toggleVisible(target, true, selectedPages);
+                    }}
+                  >
+                    Make live
+                  </button>
+                </>
+              }
+            >
+              <p style={{ color: "var(--text)", lineHeight: 1.55, marginBottom: 12 }}>
+                <b>{target.name}</b> has no selected page yet. Choose where to make it live:
+              </p>
+              <div style={{ display: "grid", gap: 8 }}>
+                {PAGES.map((page) => {
+                  const checked = selectedPages.includes(page.id);
+                  return (
+                    <label
+                      key={page.id}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 10,
+                        padding: "10px 12px",
+                        borderRadius: 10,
+                        border: `1.5px solid ${checked ? "rgba(59,90,58,.45)" : "rgba(0,0,0,.1)"}`,
+                        background: checked ? "rgba(59,90,58,.05)" : "#fff",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        className="adm-cb"
+                        checked={checked}
+                        onChange={() => toggleChosenPage(page.id)}
+                      />
+                      <span>
+                        <b style={{ display: "block", fontSize: 13.5, color: "var(--ink)" }}>
+                          {page.id === "ecommerce" ? "Shop" : page.id === "distributors" ? "Dist." : "Export"}
+                        </b>
+                        <small style={{ display: "block", fontSize: 12, color: "var(--muted)" }}>{page.title}</small>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </Modal>
+          );
+        }
+
+        return (
+          <Modal
+            title={isHidden ? `${target.name} is hidden` : `Remove ${target.name}?`}
+            onClose={() => setLastPageTarget(null)}
+            footer={
+              <>
+                <button type="button" className="adm-btn" onClick={() => setLastPageTarget(null)}>Cancel</button>
+                <button
+                  type="button"
+                  className={isHidden ? "adm-btn pri" : "adm-btn"}
+                  onClick={() => {
+                    if (isHidden && target.channels.length === 0) {
+                      setLastPageTarget({
+                        ...lastPageTarget,
+                        choosingPages: true,
+                        selectedPages: [],
+                      });
+                      return;
+                    }
+                    setLastPageTarget(null);
+                    void toggleVisible(target, isHidden);
+                  }}
+                >
+                  {isHidden ? "Make live" : "Hide product"}
+                </button>
+                <button
+                  type="button"
+                  className="adm-btn dng"
+                  onClick={async () => {
+                    setLastPageTarget(null);
+                    const res = await mutate(`/api/admin/products/${target.id}`, "DELETE", undefined, `${target.name} removed permanently.`);
+                    if (res.ok && selectedId === target.id) closePanel();
+                  }}
+                >
+                  Yes, remove permanently
+                </button>
+              </>
+            }
+          >
+            <p style={{ color: "var(--text)", lineHeight: 1.55 }}>
+              {isHidden ? (
+                <>
+                  <b>{target.name}</b> is currently hidden on <b>{targetPage}</b>.
+                  Do you want to make it live again or remove it permanently?
+                </>
+              ) : (
+                <>
+                  <b>{target.name}</b> is only listed on <b>{targetPage}</b>.
+                  Do you want to remove it permanently or hide it instead?
+                </>
+              )}
+            </p>
+            <p className="adm-muted" style={{ marginTop: 10, fontSize: 12.5, lineHeight: 1.5 }}>
+              {isHidden ? (
+                <>
+                  <b>Make live</b> moves it back to the <b>Live</b> tab so customers can see it again.{" "}
+                  <b>Yes, remove permanently</b> deletes the product and its photos (past orders keep their line items).
+                </>
+              ) : (
+                <>
+                  <b>Hide product</b> keeps it saved under the <b>Hidden</b> tab so you can show it again anytime.{" "}
+                  <b>Yes, remove permanently</b> deletes the product and its photos (past orders keep their line items).
+                </>
+              )}
+            </p>
+          </Modal>
+        );
+      })()}
       {modal === "remove" && product && (
         <ConfirmModal
           title={`Remove ${product.name}?`}

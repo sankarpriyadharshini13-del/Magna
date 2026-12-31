@@ -7,7 +7,7 @@ type ProductLike = Pick<Product, "channel" | "channels">;
  * ecommerce products fed the shop + distributor page, export products fed /export.
  */
 export function productPages(product: ProductLike): ProductPage[] {
-  if (product.channels?.length) return product.channels;
+  if (Array.isArray(product.channels)) return product.channels;
   return product.channel === "export" ? ["export"] : ["ecommerce", "distributors"];
 }
 
