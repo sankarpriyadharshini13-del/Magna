@@ -325,17 +325,18 @@ Restock in Admin: {{admin_url}}`,
   {
     key: "abandonedCart",
     label: "Abandoned cart reminder",
-    description: "Sent to a signed-in customer who left items in their cart and never checked out.",
+    description: "Sent to a signed-in customer who left items in their cart and never checked out. Includes a low-stock warning only when a cart item is running low.",
     audience: "customer",
-    variables: ["customer_name", "cart_items_table", "cart_total", "resume_cart_url", "store_email"],
-    subject: "Still thinking it over? Your cart is waiting",
+    variables: ["customer_name", "cart_product_names", "cart_items_table", "cart_total", "low_stock_notice", "resume_cart_url", "store_email"],
+    subject: "Your {{store_name}} cart is waiting: {{cart_product_names}}",
     text: `Hi {{customer_name}},
 
-The items below are still in your {{store_name}} cart. Small-batch stocks move quickly, so we'd hate for yours to sell out.
+The items below are still in your {{store_name}} cart: {{cart_product_names}}.
 
 {{cart_items_table}}
+{{low_stock_notice}}
 
-Finish my order: {{resume_cart_url}}
+Complete your purchase now: {{resume_cart_url}}
 
 Changed your mind? No problem. Your cart will clear itself. Questions? Write to {{store_email}}.`,
   },
@@ -390,7 +391,9 @@ export const EMAIL_VARIABLES: { key: string; label: string }[] = [
   { key: "enquiry_products", label: "Enquiry items" },
   { key: "enquiry_message_block", label: "Enquiry message" },
   { key: "quote_block", label: "Your quote reply" },
+  { key: "cart_product_names", label: "Cart product names" },
   { key: "cart_items_table", label: "Cart table (items + total)" },
+  { key: "low_stock_notice", label: "Low stock alert (only when low)" },
   { key: "cart_total", label: "Cart total" },
   { key: "resume_cart_url", label: "Resume cart link" },
   { key: "low_stock_table", label: "Low stock table" },
@@ -504,6 +507,7 @@ const HTML_VAR_MODE: Record<string, "block" | "inline"> = {
   items_table: "block",
   cart_items_table: "block",
   low_stock_table: "block",
+  low_stock_notice: "block",
   order_note: "block",
   enquiry_message_block: "block",
   quote_block: "block",

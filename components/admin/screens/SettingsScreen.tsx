@@ -7,7 +7,7 @@ import { useAdminData } from "@/lib/admin/store";
 import type { Invite, Settings } from "@/lib/admin/types";
 import EmailSettingsCard from "../EmailSettingsCard";
 import EmailLogCard from "../EmailLogCard";
-import { Badge, MaskedInput, Modal, ToggleRow, Topbar } from "../ui";
+import { Badge, ConfirmModal, MaskedInput, Modal, ToggleRow, Topbar } from "../ui";
 
 const clone = (s: Settings): Settings => JSON.parse(JSON.stringify(s));
 
@@ -19,6 +19,8 @@ export default function SettingsScreen() {
   const [invite, setInvite] = useState(false);
   const [link, setLink] = useState<{ email: string; url: string } | null>(null);
   const [pwd, setPwd] = useState(false);
+  const [removeMember, setRemoveMember] = useState<{ userId: string; email: string } | null>(null);
+  const [revokeInvite, setRevokeInvite] = useState<Invite | null>(null);
   /** Saved secrets the admin asked to wipe; sent as `clearSecrets` with the next save. */
   const [cleared, setCleared] = useState<string[]>([]);
   const logoRef = useRef<HTMLInputElement>(null);
@@ -349,7 +351,7 @@ export default function SettingsScreen() {
               </div>
               <Badge tone={m.role === "owner" ? "yellow" : "blue"}>{m.role === "owner" ? "Owner" : "Admin"}</Badge>
               {isOwner && m.role === "admin" && (
-                <button type="button" className="adm-x" aria-label={`Remove ${m.email}`} title="Remove access" style={{ width: 24, height: 24, fontSize: 16 }} onClick={() => mutate(`/api/admin/members/${m.userId}`, "DELETE", undefined, `${m.email} no longer has admin access.`)}>×</button>
+                <button type="button" className="adm-x" aria-label={`Remove ${m.email}`} title="Remove access" style={{ width: 24, height: 24, fontSize: 16 }} onClick={() => setRemoveMember({ userId: m.userId, email: m.email })}>×</button>
               )}
             </div>
           ))}
@@ -377,7 +379,7 @@ export default function SettingsScreen() {
                 </button>
               )}
               {isOwner && (
-                <button type="button" className="adm-x" aria-label={`Revoke invitation for ${i.email}`} title="Revoke invitation" style={{ width: 24, height: 24, fontSize: 16 }} onClick={() => mutate(`/api/admin/invites/${i.id}`, "DELETE", undefined, "Invitation revoked.")}>×</button>
+                <button type="button" className="adm-x" aria-label={`Revoke invitation for ${i.email}`} title="Revoke invitation" style={{ width: 24, height: 24, fontSize: 16 }} onClick={() => setRevokeInvite(i)}>×</button>
               )}
             </div>
           ))}
@@ -411,6 +413,24 @@ export default function SettingsScreen() {
       )}
       {link && <LinkModal email={link.email} url={link.url} onClose={() => setLink(null)} onCopied={() => toast("Invitation link copied.")} />}
       {pwd && <PasswordModal email={data.me.email} onClose={() => setPwd(false)} onDone={() => toast("Password updated.")} />}
+      {removeMember && (
+        <ConfirmModal
+          title={`Remove ${removeMember.email}?`}
+          body="They will immediately lose access to the Admin Console. You can invite them again anytime."
+          confirmLabel="Remove access"
+          onConfirm={() => mutate(`/api/admin/members/${removeMember.userId}`, "DELETE", undefined, `${removeMember.email} no longer has admin access.`)}
+          onClose={() => setRemoveMember(null)}
+        />
+      )}
+      {revokeInvite && (
+        <ConfirmModal
+          title={`Revoke invitation for ${revokeInvite.email}?`}
+          body="This invitation link will stop working immediately."
+          confirmLabel="Revoke invitation"
+          onConfirm={() => mutate(`/api/admin/invites/${revokeInvite.id}`, "DELETE", undefined, "Invitation revoked.")}
+          onClose={() => setRevokeInvite(null)}
+        />
+      )}
     </>
   );
 }
@@ -465,18 +485,22 @@ function PasswordModal({ email, onDone, onClose }: { email: string; onDone: () =
   const [cur, setCur] = useState("");
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
+  const [show, setShow] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async () => {
+    if (busy) return;
     if (!cur) return setErr("Enter your current password.");
     if (next.length < 8) return setErr("Use at least 8 characters.");
+    if (next === cur) return setErr("Choose a different password from your current password.");
     if (next !== again) return setErr("The new passwords don't match.");
     setBusy(true);
     // Re-authenticate with the current password, then let Supabase Auth store the new one (hashed).
     const check = await signIn(email, cur);
     if (check.error) {
       setBusy(false);
-      return setErr("Current password is incorrect.");
+      const isBadCreds = /invalid|credentials|password/i.test(check.error);
+      return setErr(isBadCreds ? "Current password is incorrect." : check.error);
     }
     const res = await updatePassword(next);
     setBusy(false);
@@ -484,11 +508,25 @@ function PasswordModal({ email, onDone, onClose }: { email: string; onDone: () =
     onDone();
     onClose();
   };
+  const inputType = show ? "text" : "password";
   return (
-    <Modal title="Change password" onClose={onClose} footer={<><button className="adm-btn" onClick={onClose}>Cancel</button><button className="adm-btn pri" onClick={submit} disabled={busy}>{busy ? "Updating…" : "Update password"}</button></>}>
-      <div className="adm-fg"><label className="adm-fl" htmlFor="pw-c">Current password</label><input id="pw-c" className="adm-in" type="password" autoComplete="current-password" value={cur} onChange={(e) => { setCur(e.target.value); setErr(""); }} /></div>
-      <div className="adm-fg"><label className="adm-fl" htmlFor="pw-n">New password</label><input id="pw-n" className="adm-in" type="password" autoComplete="new-password" value={next} onChange={(e) => { setNext(e.target.value); setErr(""); }} /></div>
-      <div className="adm-fg"><label className="adm-fl" htmlFor="pw-a">Confirm new password</label><input id="pw-a" className="adm-in" type="password" autoComplete="new-password" value={again} onChange={(e) => { setAgain(e.target.value); setErr(""); }} onKeyDown={(e) => e.key === "Enter" && submit()} /></div>
+    <Modal
+      title="Change password"
+      onClose={() => { if (!busy) onClose(); }}
+      footer={
+        <>
+          <button className="adm-btn" onClick={onClose} disabled={busy}>Cancel</button>
+          <button className="adm-btn pri" onClick={submit} disabled={busy}>{busy ? "Updating…" : "Update password"}</button>
+        </>
+      }
+    >
+      <div className="adm-fg"><label className="adm-fl" htmlFor="pw-c">Current password</label><input id="pw-c" className="adm-in" type={inputType} autoComplete="current-password" value={cur} onChange={(e) => { setCur(e.target.value); setErr(""); }} /></div>
+      <div className="adm-fg"><label className="adm-fl" htmlFor="pw-n">New password</label><input id="pw-n" className="adm-in" type={inputType} autoComplete="new-password" value={next} onChange={(e) => { setNext(e.target.value); setErr(""); }} /></div>
+      <div className="adm-fg"><label className="adm-fl" htmlFor="pw-a">Confirm new password</label><input id="pw-a" className="adm-in" type={inputType} autoComplete="new-password" value={again} onChange={(e) => { setAgain(e.target.value); setErr(""); }} onKeyDown={(e) => e.key === "Enter" && submit()} /></div>
+      <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, color: "var(--muted)", cursor: "pointer", marginBottom: 4 }}>
+        <input type="checkbox" className="adm-cb" checked={show} onChange={(e) => setShow(e.target.checked)} />
+        Show passwords
+      </label>
       {err && <p className="adm-err">{err}</p>}
     </Modal>
   );

@@ -46,6 +46,13 @@ function setCachedAdmin(key: string, entry: Omit<CachedAdmin, "expiresAt">) {
   adminCache.set(key, { ...entry, expiresAt: Date.now() + ADMIN_CACHE_TTL_MS });
 }
 
+/** Immediately drops cached admin sessions for a removed member so revocation takes effect at once. */
+export function invalidateAdminUser(userId: string) {
+  for (const [key, entry] of adminCache.entries()) {
+    if (entry.userId === userId) adminCache.delete(key);
+  }
+}
+
 export function bearer(req: Request): string | null {
   const h = req.headers.get("authorization") ?? "";
   const m = /^Bearer\s+(\S+)$/i.exec(h);

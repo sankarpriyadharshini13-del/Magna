@@ -228,12 +228,34 @@ export function cartTable(items: EmailLine[]): string {
 }
 
 /** Variables for the abandoned-cart reminder. */
-export function cartVars(items: EmailLine[], name: string): Record<string, string> {
+export interface CartLowStockItem {
+  name: string;
+  packSize: string;
+  stock: number;
+}
+
+export function cartVars(items: EmailLine[], name: string, lowStockItems: CartLowStockItem[] = []): Record<string, string> {
   const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const productNames = Array.from(new Set(items.map((i) => i.name.trim()).filter(Boolean))).join(", ");
+  let lowStockNotice = "";
+  if (lowStockItems.length > 0) {
+    const lines = lowStockItems
+      .map((item) => {
+        const label = item.packSize ? `${esc(item.name)} (${esc(item.packSize)})` : esc(item.name);
+        const availability = item.stock <= 0
+          ? "currently out of stock"
+          : `only <b>${item.stock}</b> left in stock`;
+        return `<li style="margin:4px 0">${label} — ${availability}</li>`;
+      })
+      .join("");
+    lowStockNotice = `<div style="margin:14px 0;padding:12px 14px;border-radius:8px;background:#fdf0e0;border:1px solid #f0d0a0;color:#7a4110;font-size:13.5px;line-height:1.5"><b>Hurry! Low stock alert:</b><ul style="margin:6px 0 6px 18px;padding:0">${lines}</ul>Buy soon before it sells out!</div>`;
+  }
   return {
     customer_name: name || "there",
+    cart_product_names: productNames || "your selected items",
     cart_items_table: cartTable(items),
     cart_total: money(subtotal),
+    low_stock_notice: lowStockNotice,
     resume_cart_url: `${siteUrl()}/shop`,
   };
 }

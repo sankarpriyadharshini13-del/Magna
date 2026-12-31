@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { cartVars, sendTemplate, type EmailLine } from "./email";
+import { LOW_STOCK } from "@/lib/admin/logic";
+import { cartVars, sendTemplate, type CartLowStockItem, type EmailLine } from "./email";
 import { loadSettings } from "./orders";
 
 /**
@@ -73,16 +74,49 @@ export async function notifyAbandonedCarts(client: SupabaseClient, limit = 25) {
     // A missing migration just means nothing to do.
     if (error) return { sent: 0, skipped: true, error: error.message };
     const carts = (data ?? []) as CartSnapshot[];
+    // Fetch live stock once for every product appearing in these abandoned carts.
+    const productNames = Array.from(
+      new Set(carts.flatMap((cart) => (Array.isArray(cart.items) ? cart.items.map((i) => i.name.trim()).filter(Boolean) : []))),
+    );
+    const stockByName = new Map<string, { stock: number; packStock: Record<string, number> }>();
+    if (productNames.length) {
+      const { data: prodRows } = await client
+        .from("products")
+        .select("name,stock,pack_stock")
+        .in("name", productNames);
+      for (const row of prodRows ?? []) {
+        const key = String(row.name ?? "").trim().toLowerCase();
+        if (!key) continue;
+        const ps =
+          row.pack_stock && typeof row.pack_stock === "object" && !Array.isArray(row.pack_stock)
+            ? (row.pack_stock as Record<string, number>)
+            : {};
+        stockByName.set(key, { stock: Number(row.stock ?? 0), packStock: ps });
+      }
+    }
+
     let sent = 0;
     for (const cart of carts) {
       if (!cart.email) continue;
       const items = Array.isArray(cart.items) ? cart.items : [];
       if (!items.length) continue;
+
+      const lowStockItems: CartLowStockItem[] = [];
+      for (const item of items) {
+        const found = stockByName.get(item.name.trim().toLowerCase());
+        if (!found) continue;
+        const hasPack = item.packSize && Object.prototype.hasOwnProperty.call(found.packStock, item.packSize);
+        const remaining = hasPack ? Number(found.packStock[item.packSize]) : found.stock;
+        if (Number.isFinite(remaining) && remaining <= LOW_STOCK) {
+          lowStockItems.push({ name: item.name, packSize: item.packSize, stock: Math.max(0, remaining) });
+        }
+      }
+
       const result = await sendTemplate(settings, {
         key: "abandonedCart",
         to: cart.email,
         name: cart.name ?? undefined,
-        vars: cartVars(items, cart.name ?? ""),
+        vars: cartVars(items, cart.name ?? "", lowStockItems),
         // One reminder per cart snapshot: the reference changes whenever the cart changes.
         ref: `${cart.user_id}:${cart.updated_at}`,
       });
