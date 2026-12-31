@@ -22,12 +22,21 @@ function Stars({ value, size = 15 }: { value: number; size?: number }) {
 
 type Filter = "all" | 1 | 2 | 3 | 4 | 5;
 type Visibility = "all" | "live" | "hidden";
+const PAGE = 10;
+
+function pageList(cur: number, total: number): (number | "…")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  if (cur <= 4) return [1, 2, 3, 4, 5, "…", total];
+  if (cur >= total - 3) return [1, "…", total - 4, total - 3, total - 2, total - 1, total];
+  return [1, "…", cur - 1, cur, cur + 1, "…", total];
+}
 
 export default function ReviewsScreen() {
   const { data, mutate, patchData, label, now } = useAdminData();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [visibility, setVisibility] = useState<Visibility>("all");
+  const [page, setPage] = useState(1);
   const [removing, setRemoving] = useState<Review | null>(null);
 
   const reviews = data.reviews;
@@ -57,6 +66,9 @@ export default function ReviewsScreen() {
   }, [reviews, filter, visibility, query, label]);
 
   const maxCount = Math.max(1, ...stats.dist.map((d) => d.count));
+  const pages = Math.max(1, Math.ceil(list.length / PAGE));
+  const curPage = Math.min(page, pages);
+  const pageRows = list.slice((curPage - 1) * PAGE, curPage * PAGE);
 
   const togglePublished = async (r: Review, published: boolean) => {
     const previous = r.published;
@@ -100,7 +112,7 @@ export default function ReviewsScreen() {
   return (
     <>
       <Topbar title="Reviews" subtitle="Ratings customers leave on the products they received">
-        <input className="adm-search" placeholder="Search customer, review, product..." aria-label="Search reviews" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input className="adm-search" placeholder="Search customer, review, product..." aria-label="Search reviews" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} />
         <button type="button" className="adm-btn lg" onClick={exportExcel} disabled={!list.length}>Export Excel</button>
       </Topbar>
 
@@ -122,7 +134,7 @@ export default function ReviewsScreen() {
             type="button"
             className={`adm-chip${filter === "all" ? " on" : ""}`}
             style={{ marginBottom: 12 }}
-            onClick={() => setFilter("all")}
+            onClick={() => { setFilter("all"); setPage(1); }}
           >
             All <em>{stats.total}</em>
           </button>
@@ -130,7 +142,7 @@ export default function ReviewsScreen() {
             <button
               key={d.n}
               type="button"
-              onClick={() => setFilter(filter === d.n ? "all" : (d.n as Filter))}
+              onClick={() => { setFilter(filter === d.n ? "all" : (d.n as Filter)); setPage(1); }}
               aria-pressed={filter === d.n}
               style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", border: 0, background: filter === d.n ? "#fbf3e0" : "transparent", borderRadius: 8, padding: "7px 6px", cursor: "pointer" }}
             >
@@ -143,14 +155,14 @@ export default function ReviewsScreen() {
           ))}
         </section>
 
-        <section className="adm-card" aria-label="Customer reviews" style={{ minHeight: 420 }}>
+        <section className="adm-card" aria-label="Customer reviews">
           <div className="adm-card-h">
             <h2>{filter === "all" ? "All reviews" : `${filter}-star reviews`}</h2>
             <span>{list.length} shown</span>
           </div>
           <div className="adm-chips" role="tablist" aria-label="Filter by website visibility" style={{ marginBottom: 6 }}>
             {([["all", "All", stats.total], ["live", "Live on website", stats.live], ["hidden", "Hidden", stats.total - stats.live]] as const).map(([v, text, n]) => (
-              <button key={v} type="button" role="tab" aria-selected={visibility === v} className={`adm-chip${visibility === v ? " on" : ""}`} onClick={() => setVisibility(v)}>
+              <button key={v} type="button" role="tab" aria-selected={visibility === v} className={`adm-chip${visibility === v ? " on" : ""}`} onClick={() => { setVisibility(v); setPage(1); }}>
                 {text} <em>{n}</em>
               </button>
             ))}
@@ -161,7 +173,7 @@ export default function ReviewsScreen() {
             </div>
           ) : (
             <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-              {list.map((r) => (
+              {pageRows.map((r) => (
                 <li key={r.id} style={{ display: "flex", gap: 12, padding: "14px 0", borderTop: "1px solid var(--line-soft)" }}>
                   <div className="c-av" style={{ width: 36, height: 36, fontSize: 14 }}>{initials(r.customerName)}</div>
                   <div style={{ minWidth: 0, flex: 1 }}>
@@ -193,6 +205,24 @@ export default function ReviewsScreen() {
               ))}
             </ul>
           )}
+          <div className="o-page">
+            <span>
+              {list.length
+                ? `Showing ${(curPage - 1) * PAGE + 1} to ${Math.min(curPage * PAGE, list.length)} of ${list.length} reviews`
+                : "Showing 0 reviews"}
+            </span>
+            <div className="o-pg">
+              <button type="button" disabled={curPage === 1} onClick={() => setPage(curPage - 1)}>‹ Prev</button>
+              {pageList(curPage, pages).map((p, i) =>
+                p === "…" ? (
+                  <button key={`e${i}`} type="button" disabled>…</button>
+                ) : (
+                  <button key={p} type="button" className={p === curPage ? "on" : ""} onClick={() => setPage(p)}>{p}</button>
+                ),
+              )}
+              <button type="button" disabled={curPage === pages} onClick={() => setPage(curPage + 1)}>Next ›</button>
+            </div>
+          </div>
         </section>
       </div>
 

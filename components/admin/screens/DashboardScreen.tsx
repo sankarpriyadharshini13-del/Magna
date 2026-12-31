@@ -50,7 +50,7 @@ function Donut({ parts }: { parts: { n: string; v: number; c: string }[] }) {
 
 export default function DashboardScreen() {
   const router = useRouter();
-  const { data, now, label, mutate } = useAdminData();
+  const { data, now, label, mutate, patchData } = useAdminData();
   const [range, setRange] = useState<Range>("week");
   const [query, setQuery] = useState("");
   const [customMode, setCustomMode] = useState<"single" | "range">("range");
@@ -398,7 +398,30 @@ export default function DashboardScreen() {
                       <td><Badge tone={orderTone(o.status)}>{o.status}</Badge></td>
                       <td style={{ whiteSpace: "nowrap" }}>
                         {o.status === "New" && o.source !== "enquiry" && (
-                          <button type="button" className="adm-btn sm pri" style={{ marginRight: 4 }} onClick={() => mutate("/api/admin/orders/pack", "POST", { numbers: [o.number] }, "1 order marked packed.")}>Mark packed</button>
+                          <button
+                            type="button"
+                            className="adm-btn sm pri"
+                            style={{ marginRight: 4 }}
+                            onClick={async () => {
+                              patchData((prev) => ({
+                                ...prev,
+                                orders: prev.orders.map((item) =>
+                                  item.number === o.number ? { ...item, status: "Packed" } : item,
+                                ),
+                              }));
+                              const res = await mutate("/api/admin/orders/pack", "POST", { numbers: [o.number] }, "1 order marked packed.");
+                              if (!res.ok) {
+                                patchData((prev) => ({
+                                  ...prev,
+                                  orders: prev.orders.map((item) =>
+                                    item.number === o.number ? { ...item, status: "New" } : item,
+                                  ),
+                                }));
+                              }
+                            }}
+                          >
+                            Mark packed
+                          </button>
                         )}
                         <button type="button" className="adm-btn sm" onClick={() => c && printInvoices(entries([o]), data.settings)}>Invoice</button>
                       </td>

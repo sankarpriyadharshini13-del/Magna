@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DOC_CSS } from "@/lib/admin/print";
-import { LOW_STOCK, attentionCount } from "@/lib/admin/logic";
+import { LOW_STOCK, attentionCount, customerStats, paymentView } from "@/lib/admin/logic";
+import { startOfDay } from "@/lib/admin/format";
 import { availableStock } from "@/lib/stock";
 import { useAdmin } from "@/lib/admin/store";
 import { useAuth } from "@/context/AuthContext";
@@ -73,7 +74,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   void children;
   const pathname = usePathname();
   const router = useRouter();
-  const { status, errorMessage, sectionErrorMessage, retry, data, toasts, dismissToast } = useAdmin();
+  const { status, errorMessage, sectionErrorMessage, retry, data, now, toasts, dismissToast } = useAdmin();
   const { user, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -170,7 +171,15 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     return p.visible && p.channels.includes("ecommerce") && stock <= LOW_STOCK;
   });
   const soldOut = stockAlerts.filter((p) => (availableStock(p) ?? 0) <= 0).length;
+  const custStats = customerStats(data);
+  const newCustomers = data.customers.filter((c) => !c.team && custStats.get(c.id)?.tag === "New").length;
   const pendingReviews = data.reviews.filter((r) => !r.published).length;
+  const today = startOfDay(now);
+  const pendingSettlementCount = data.orders.filter((o) => {
+    if (o.source === "enquiry" || o.payment.status !== "captured") return false;
+    const v = paymentView(o, now);
+    return Boolean(v.payout && v.payout >= today);
+  }).length;
   const storeName = data.settings.store.name || "Magna Eco Bites";
 
   return (
@@ -216,6 +225,15 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                         {stockAlerts.length}
                       </span>
                     )}
+                    {it.href === "/admin/customers" && newCustomers > 0 && (
+                      <span
+                        className="adm-badge-n"
+                        title={`${newCustomers} new customer${newCustomers === 1 ? "" : "s"}`}
+                        aria-label={`${newCustomers} new customer${newCustomers === 1 ? "" : "s"}`}
+                      >
+                        {newCustomers}
+                      </span>
+                    )}
                     {it.href === "/admin/reviews" && pendingReviews > 0 && (
                       <span
                         className="adm-badge-n"
@@ -223,6 +241,15 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                         aria-label={`${pendingReviews} pending review${pendingReviews === 1 ? "" : "s"}`}
                       >
                         {pendingReviews}
+                      </span>
+                    )}
+                    {it.href === "/admin/payments" && pendingSettlementCount > 0 && (
+                      <span
+                        className="adm-badge-n warn"
+                        title={`${pendingSettlementCount} payment${pendingSettlementCount === 1 ? "" : "s"} awaiting settlement`}
+                        aria-label={`${pendingSettlementCount} payment${pendingSettlementCount === 1 ? "" : "s"} pending settlement`}
+                      >
+                        {pendingSettlementCount}
                       </span>
                     )}
                   </Link>

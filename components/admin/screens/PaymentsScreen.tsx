@@ -20,6 +20,14 @@ import { formatInr } from "@/lib/format";
 import { Badge, ConfirmModal, Topbar, useQueryParam } from "../ui";
 
 const DAY = 86_400_000;
+const PAGE = 10;
+
+function pageList(cur: number, total: number): (number | "…")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  if (cur <= 4) return [1, 2, 3, 4, 5, "…", total];
+  if (cur >= total - 3) return [1, "…", total - 4, total - 3, total - 2, total - 1, total];
+  return [1, "…", cur - 1, cur, cur + 1, "…", total];
+}
 
 interface LivePaymentDetails {
   id: string;
@@ -69,6 +77,7 @@ export default function PaymentsScreen() {
   const orderParam = useQueryParam("order");
 
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
   const [selectedNo, setSelectedNo] = useState<number | null>(null);
   const [type, setType] = useState<"full" | "partial">("full");
   const [partial, setPartial] = useState("");
@@ -201,6 +210,10 @@ export default function PaymentsScreen() {
       (String(o.number).includes(q.replace(/^#?(meb-?)?/, "")) && /\d/.test(q)),
   );
 
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  const curPage = Math.min(page, pages);
+  const pageRows = rows.slice((curPage - 1) * PAGE, curPage * PAGE);
+
   /* ---- refund panel ---- */
   const max = sel ? refundable(sel) : 0;
   const amount = type === "full" ? max : Number(partial);
@@ -250,7 +263,7 @@ export default function PaymentsScreen() {
   return (
     <>
       <Topbar title="Payments & Refunds" subtitle="Live payment details, banks, fees, payouts and refunds via Razorpay">
-        <input className="adm-search" placeholder="Search payment ID, order or customer..." aria-label="Search payments" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input className="adm-search" placeholder="Search payment ID, order or customer..." aria-label="Search payments" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} />
         <button type="button" className="adm-btn lg" onClick={exportExcel} disabled={!rows.length}>Export Excel</button>
       </Topbar>
 
@@ -296,7 +309,7 @@ export default function PaymentsScreen() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map(({ o, v }) => {
+                  {pageRows.map(({ o, v }) => {
                     const live = o.payment.id ? liveMap[o.payment.id] : undefined;
                     const displayFee = feeFor(o, v);
                     const checked = selectedNo === o.number;
@@ -330,6 +343,24 @@ export default function PaymentsScreen() {
                   {!rows.length && <tr><td colSpan={9}><div className="adm-empty">No payments match your search.</div></td></tr>}
                 </tbody>
               </table>
+            </div>
+            <div className="o-page">
+              <span>
+                {rows.length
+                  ? `Showing ${(curPage - 1) * PAGE + 1} to ${Math.min(curPage * PAGE, rows.length)} of ${rows.length} payments`
+                  : "Showing 0 payments"}
+              </span>
+              <div className="o-pg">
+                <button type="button" disabled={curPage === 1} onClick={() => setPage(curPage - 1)}>‹ Prev</button>
+                {pageList(curPage, pages).map((p, i) =>
+                  p === "…" ? (
+                    <button key={`e${i}`} type="button" disabled>…</button>
+                  ) : (
+                    <button key={p} type="button" className={p === curPage ? "on" : ""} onClick={() => setPage(p)}>{p}</button>
+                  ),
+                )}
+                <button type="button" disabled={curPage === pages} onClick={() => setPage(curPage + 1)}>Next ›</button>
+              </div>
             </div>
           </section>
 

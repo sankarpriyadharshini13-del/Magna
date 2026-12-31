@@ -1266,7 +1266,7 @@ export default function ProductsScreen() {
         </div>
 
         {selectedId && (
-        <section ref={panelRef} className="adm-card" aria-label={isNew ? (isOffer ? "New combo offer" : "New product") : (isOffer ? "Edit combo offer" : "Edit product")} style={{ minHeight: 700, display: "flex", flexDirection: "column" }}>
+        <section ref={panelRef} className="adm-card" aria-label={isNew ? (isOffer ? "New combo offer" : "New product") : (isOffer ? "Edit combo offer" : "Edit product")} style={{ display: "flex", flexDirection: "column" }}>
           <div className="adm-card-h">
             <h2>
               {isNew

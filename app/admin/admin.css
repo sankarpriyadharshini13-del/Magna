@@ -481,7 +481,7 @@
    location and payment columns (both shown in the card) step aside so the table never scrolls sideways. */
 .o-wrap.closed { grid-template-columns: minmax(0, 1fr); }
 .o-wrap.open .o-loc, .o-wrap.open .o-pay { display: none; }
-.o-panel { display: flex; flex-direction: column; min-height: 686px; }
+.o-panel { display: flex; flex-direction: column; min-height: 0; }
 .o-bulk { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #fbf5e6; border-radius: 10px; padding: 9px 12px; margin-top: 12px; }
 .o-bulk .sp { margin-left: auto; }
 .o-page { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }

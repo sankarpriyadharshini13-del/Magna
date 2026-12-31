@@ -46,30 +46,94 @@ const isTradeSampleRequest = (order: Order) =>
 
 export default function OrdersScreen() {
   const router = useRouter();
-  const { data, mutate, label } = useAdminData();
+  const { data, mutate, patchData, label } = useAdminData();
 
-  const pack = (numbers: number[]) =>
-    mutate<{ packed: number; skipped: number }>("/api/admin/orders/pack", "POST", { numbers }, (r) =>
+  const patchOrderStatus = (
+    numbers: number[],
+    canMove: (o: Order) => boolean,
+    nextStatus: OrderStatus,
+    extra: Partial<Order> = {},
+  ) => {
+    const previous = new Map(
+      data.orders
+        .filter((o) => numbers.includes(o.number) && canMove(o))
+        .map((o) => [o.number, { status: o.status, deliveredAt: o.deliveredAt, cancelReason: o.cancelReason }]),
+    );
+    if (!previous.size) return () => {};
+    const nowIso = new Date().toISOString();
+    patchData((prev) => ({
+      ...prev,
+      orders: prev.orders.map((o) => {
+        if (!previous.has(o.number)) return o;
+        return {
+          ...o,
+          status: nextStatus,
+          ...extra,
+          timeline: [...o.timeline, { label: nextStatus, at: nowIso }],
+        };
+      }),
+    }));
+    return () => {
+      patchData((prev) => ({
+        ...prev,
+        orders: prev.orders.map((o) => {
+          const old = previous.get(o.number);
+          if (!old) return o;
+          return {
+            ...o,
+            status: old.status,
+            deliveredAt: old.deliveredAt,
+            cancelReason: old.cancelReason,
+            timeline: o.timeline.slice(0, -1),
+          };
+        }),
+      }));
+    };
+  };
+
+  const pack = async (numbers: number[]) => {
+    const rollback = patchOrderStatus(numbers, (o) => o.status === "New", "Packed");
+    const res = await mutate<{ packed: number; skipped: number }>("/api/admin/orders/pack", "POST", { numbers }, (r) =>
       r.packed ? `${r.packed} order${r.packed > 1 ? "s" : ""} marked packed.${r.skipped ? ` ${r.skipped} skipped.` : ""}` : "Nothing to pack. Those orders are already packed.",
     );
-  const deliver = (numbers: number[]) =>
-    mutate<{ delivered: number; skipped: number }>("/api/admin/orders/deliver", "POST", { numbers }, (r) =>
+    if (!res.ok) rollback();
+    return res;
+  };
+  const deliver = async (numbers: number[]) => {
+    const rollback = patchOrderStatus(numbers, (o) => o.status === "Dispatched", "Delivered", { deliveredAt: new Date().toISOString() });
+    const res = await mutate<{ delivered: number; skipped: number }>("/api/admin/orders/deliver", "POST", { numbers }, (r) =>
       r.delivered
         ? `${r.delivered} order${r.delivered > 1 ? "s" : ""} marked delivered. Confirmation emailed.${r.skipped ? ` ${r.skipped} skipped (not dispatched yet).` : ""}`
         : "Only dispatched orders can be marked delivered.",
     );
-  const dispatch = (numbers: number[]) =>
-    mutate<{ dispatched: number; skipped: number }>("/api/admin/orders/dispatch", "POST", { numbers }, (r) =>
+    if (!res.ok) rollback();
+    return res;
+  };
+  const dispatch = async (numbers: number[]) => {
+    const rollback = patchOrderStatus(numbers, (o) => o.status === "Packed", "Dispatched");
+    const res = await mutate<{ dispatched: number; skipped: number }>("/api/admin/orders/dispatch", "POST", { numbers }, (r) =>
       r.dispatched
         ? `${r.dispatched} order${r.dispatched > 1 ? "s" : ""} marked dispatched.${r.skipped ? ` ${r.skipped} skipped (not packed yet).` : ""}`
         : "Only packed orders can be marked dispatched.",
     );
-  const cancel = (numbers: number[], reason = "") =>
-    mutate<{ cancelled: number; skipped: number }>("/api/admin/orders/cancel", "POST", { numbers, reason }, (r) =>
+    if (!res.ok) rollback();
+    return res;
+  };
+  const cancel = async (numbers: number[], reason = "") => {
+    const rollback = patchOrderStatus(
+      numbers,
+      (o) => o.status !== "Delivered" && o.status !== "Cancelled",
+      "Cancelled",
+      { cancelReason: reason },
+    );
+    const res = await mutate<{ cancelled: number; skipped: number }>("/api/admin/orders/cancel", "POST", { numbers, reason }, (r) =>
       r.cancelled
         ? `${r.cancelled} order${r.cancelled > 1 ? "s" : ""} cancelled. Stock returned to the shop.${r.skipped ? ` ${r.skipped} skipped (already delivered or cancelled).` : ""}`
         : "Nothing to cancel. Those orders are already delivered or cancelled.",
     );
+    if (!res.ok) rollback();
+    return res;
+  };
   const qParam = useQueryParam("q");
   const orderParam = useQueryParam("order");
 
@@ -446,7 +510,7 @@ export default function OrdersScreen() {
       </div>
 
       <div className={`o-wrap ${active ? "open" : "closed"}`}>
-        <section className="adm-card o-panel" style={{ minHeight: 686 }}>
+        <section className="adm-card o-panel">
           <div className="adm-scroll">
             <table className="adm-table adm-table-readable">
               <thead>

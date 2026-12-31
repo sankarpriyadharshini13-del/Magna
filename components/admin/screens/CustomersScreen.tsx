@@ -12,6 +12,14 @@ import { Badge, PromptModal, Topbar } from "../ui";
 import SelectDropdown from "@/components/ui/SelectDropdown";
 
 const tagTone = { VIP: "yellow", Repeat: "green", New: "blue" } as const;
+const PAGE = 10;
+
+function pageList(cur: number, total: number): (number | "…")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  if (cur <= 4) return [1, 2, 3, 4, 5, "…", total];
+  if (cur >= total - 3) return [1, "…", total - 4, total - 3, total - 2, total - 1, total];
+  return [1, "…", cur - 1, cur, cur + 1, "…", total];
+}
 
 type TagFilter = "All" | "Repeat" | "VIP" | "New";
 const TAG_FILTERS: TagFilter[] = ["All", "Repeat", "VIP", "New"];
@@ -66,6 +74,7 @@ export default function CustomersScreen() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
+  const [page, setPage] = useState(1);
 
   const stats = useMemo(() => customerStats(data), [data]);
   // Registered customers only: the owner, invited admins and invitees are excluded.
@@ -174,6 +183,10 @@ export default function CustomersScreen() {
     [searched, stats, tagFilter],
   );
 
+  const pages = Math.max(1, Math.ceil(list.length / PAGE));
+  const curPage = Math.min(page, pages);
+  const pageRows = list.slice((curPage - 1) * PAGE, curPage * PAGE);
+
   const activeFilters =
     (tagFilter !== "All" ? 1 : 0) +
     (channel !== "all" ? 1 : 0) +
@@ -188,6 +201,7 @@ export default function CustomersScreen() {
     setLocationQuery("");
     setSortBy("recent");
     setQuery("");
+    setPage(1);
   };
 
   // Details stay hidden until a customer is ticked or clicked; the same checkbox (or the × in the
@@ -261,7 +275,7 @@ export default function CustomersScreen() {
           placeholder="Search name, phone, city, repeat, VIP..."
           aria-label="Search customers"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => { setQuery(e.target.value); setPage(1); }}
         />
         <button
           type="button"
@@ -404,7 +418,7 @@ export default function CustomersScreen() {
             role="tab"
             aria-selected={tagFilter === t}
             className={`adm-chip${tagFilter === t ? " on" : ""}`}
-            onClick={() => setTagFilter(t)}
+            onClick={() => { setTagFilter(t); setPage(1); }}
           >
             {t} <em>{tagCounts[t]}</em>
           </button>
@@ -417,8 +431,8 @@ export default function CustomersScreen() {
       </div>
 
       <div className={`c-wrap ${active ? "open" : "closed"}`}>
-        <section className="adm-card" style={{ minHeight: 628 }}>
-          <div className="adm-scroll" style={{ maxHeight: 640 }}>
+        <section className="adm-card">
+          <div className="adm-scroll">
             <table className="adm-table adm-table-readable">
               <thead>
                 <tr>
@@ -427,7 +441,7 @@ export default function CustomersScreen() {
                 </tr>
               </thead>
               <tbody>
-                {list.map((c) => {
+                {pageRows.map((c) => {
                   const s = stats.get(c.id)!;
                   return (
                     <tr key={c.id} className={`click${active?.id === c.id ? " sel" : ""}`} style={{ height: 49 }} onClick={() => setSelectedId(c.id)}>
@@ -461,10 +475,28 @@ export default function CustomersScreen() {
               </tbody>
             </table>
           </div>
+          <div className="o-page">
+            <span>
+              {list.length
+                ? `Showing ${(curPage - 1) * PAGE + 1} to ${Math.min(curPage * PAGE, list.length)} of ${list.length} customers`
+                : "Showing 0 customers"}
+            </span>
+            <div className="o-pg">
+              <button type="button" disabled={curPage === 1} onClick={() => setPage(curPage - 1)}>‹ Prev</button>
+              {pageList(curPage, pages).map((p, i) =>
+                p === "…" ? (
+                  <button key={`e${i}`} type="button" disabled>…</button>
+                ) : (
+                  <button key={p} type="button" className={p === curPage ? "on" : ""} onClick={() => setPage(p)}>{p}</button>
+                ),
+              )}
+              <button type="button" disabled={curPage === pages} onClick={() => setPage(curPage + 1)}>Next ›</button>
+            </div>
+          </div>
         </section>
 
         {active && st && (
-          <aside className="adm-card" aria-label="Customer details" style={{ minHeight: 628, display: "flex", flexDirection: "column" }}>
+          <aside className="adm-card" aria-label="Customer details" style={{ display: "flex", flexDirection: "column" }}>
             <div className="c-head">
               <div className="c-av lg">{initials(active.name)}</div>
               <div style={{ minWidth: 0 }}>
