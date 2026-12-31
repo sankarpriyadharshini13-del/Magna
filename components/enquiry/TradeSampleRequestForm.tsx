@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowIcon, CloseIcon, PlusIcon } from "@/components/ui/Icons";
 import SelectDropdown from "@/components/ui/SelectDropdown";
 import { useAuth } from "@/context/AuthContext";
@@ -39,6 +39,11 @@ export default function TradeSampleRequestForm({
   const nextRowKey = useRef(1);
   const [whatsapp, setWhatsapp] = useState("");
   const [email, setEmail] = useState(user?.email ?? "");
+
+  // Prefill email if the signed-in user finishes loading after mount.
+  useEffect(() => {
+    if (user?.email) setEmail((cur) => cur || user.email);
+  }, [user?.email]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -121,7 +126,10 @@ export default function TradeSampleRequestForm({
             maxLength={120}
             autoComplete="organization"
             value={company}
-            onChange={(event) => setCompany(event.target.value)}
+            onChange={(event) => {
+              setCompany(event.target.value);
+              setErrors((current) => ({ ...current, company: undefined }));
+            }}
             aria-invalid={Boolean(errors.company)}
           />
           {errors.company && <p className="mt-1.5 text-xs font-semibold text-red-600" role="alert">{errors.company}</p>}
@@ -197,9 +205,10 @@ export default function TradeSampleRequestForm({
                       disabled: rows.some((item) => item.key !== row.key && item.productId === product.id),
                     })),
                   ]}
-                  onChange={(nextValue) =>
-                    setRows((current) => current.map((item) => item.key === row.key ? { ...item, productId: nextValue } : item))
-                  }
+                  onChange={(nextValue) => {
+                    setRows((current) => current.map((item) => item.key === row.key ? { ...item, productId: nextValue } : item));
+                    setErrors((current) => ({ ...current, products: undefined }));
+                  }}
                 />
               </div>
               {rows.length > 1 && (
@@ -241,7 +250,10 @@ export default function TradeSampleRequestForm({
           maxLength={160}
           autoComplete="email"
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setErrors((current) => ({ ...current, email: undefined }));
+          }}
           aria-invalid={Boolean(errors.email)}
         />
         <p className="mt-1.5 text-xs leading-relaxed text-ink/50">

@@ -23,7 +23,10 @@ export default function EnquiryQuoteModal({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
+  const hasEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((order.email ?? "").trim());
+
   const send = async () => {
+    if (!hasEmail) return setErr("This enquiry has no valid customer email address.");
     setBusy(true);
     const res = await api<{ to: string }>(`/api/admin/enquiries/${order.number}/approve`, { method: "POST", body: { message: message.trim() } });
     setBusy(false);
@@ -40,7 +43,7 @@ export default function EnquiryQuoteModal({
       footer={
         <>
           <button className="adm-btn" onClick={onClose}>Cancel</button>
-          <button className="adm-btn pri" onClick={send} disabled={busy}>{busy ? "Sending…" : "Send quote"}</button>
+          <button className="adm-btn pri" onClick={send} disabled={busy || !hasEmail}>{busy ? "Sending…" : "Send quote"}</button>
         </>
       }
     >

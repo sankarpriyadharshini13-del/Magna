@@ -92,6 +92,7 @@ export default function CheckoutDialog() {
   const [dummyMethod, setDummyMethod] = useState<DummyMethod>("UPI");
   const [placed, setPlaced] = useState<{ number: number; label: string; email: string; cod?: boolean; due?: number } | null>(null);
   const firstField = useRef<HTMLInputElement>(null);
+  const lastUserId = useRef<string | null>(null);
 
   const onCityFound = useCallback((city: string) => {
     setD((cur) => ({ ...cur, city }));
@@ -113,8 +114,14 @@ export default function CheckoutDialog() {
   });
 
   // Prefill from the account and the last delivery address used on this device.
+  // Reset fields if a different user signs in on the same browser tab.
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      lastUserId.current = null;
+      return;
+    }
+    const switchedUser = lastUserId.current !== null && lastUserId.current !== user.id;
+    lastUserId.current = user.id;
     let saved: Partial<Delivery> = {};
     try {
       saved = JSON.parse(localStorage.getItem(addressKey(user.id)) ?? "{}");
@@ -122,12 +129,12 @@ export default function CheckoutDialog() {
       /* ignore */
     }
     setD((cur) => ({
-      name: cur.name || saved.name || user.name || "",
-      phone: cur.phone || saved.phone || user.phone || "",
-      address: cur.address || saved.address || "",
-      city: cur.city || saved.city || "",
-      state: saved.state || cur.state,
-      pincode: cur.pincode || saved.pincode || "",
+      name: (switchedUser ? "" : cur.name) || saved.name || user.name || "",
+      phone: (switchedUser ? "" : cur.phone) || saved.phone || user.phone || "",
+      address: (switchedUser ? "" : cur.address) || saved.address || "",
+      city: (switchedUser ? "" : cur.city) || saved.city || "",
+      state: saved.state || (switchedUser ? "Tamil Nadu" : cur.state),
+      pincode: (switchedUser ? "" : cur.pincode) || saved.pincode || "",
     }));
   }, [user]);
 
