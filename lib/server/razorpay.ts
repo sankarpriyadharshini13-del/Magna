@@ -59,6 +59,27 @@ export interface RzpPayment {
   currency: string;
   status: "created" | "authorized" | "captured" | "refunded" | "failed";
   method: string;
+  fee?: number;
+  tax?: number;
+  bank?: string | null;
+  vpa?: string | null;
+  wallet?: string | null;
+  card?: {
+    network?: string;
+    last4?: string;
+    type?: string;
+    issuer?: string | null;
+  } | null;
+  acquirer_data?: {
+    rrn?: string | null;
+    bank_transaction_id?: string | null;
+    upi_transaction_id?: string | null;
+    auth_code?: string | null;
+  } | null;
+  email?: string | null;
+  contact?: string | null;
+  created_at?: number;
+  amount_refunded?: number;
 }
 
 export const createOrder = (credentials: GatewayCredentials, amountPaise: number, receipt: string, notes: Record<string, string>) =>
