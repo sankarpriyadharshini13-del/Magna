@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import SiteShell from "@/components/layout/SiteShell";
 import PasswordField from "@/components/auth/PasswordField";
 import { ArrowIcon, CheckIcon, LockIcon, ShieldIcon } from "@/components/ui/Icons";
 import { useAuth } from "@/context/AuthContext";
 import { useUI } from "@/context/UIContext";
+import { getSupabase } from "@/lib/supabase";
 
 function ResetForm() {
   const { user, ready, recovering, updatePassword } = useAuth();
@@ -16,6 +17,50 @@ function ResetForm() {
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [verifying, setVerifying] = useState(true);
+  const [linkError, setLinkError] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    const verifyLink = async () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+        const urlError = params.get("error_description") || hashParams.get("error_description");
+        if (urlError) {
+          if (alive) {
+            setLinkError(urlError.replace(/\+/g, " "));
+            setVerifying(false);
+          }
+          return;
+        }
+
+        const sb = getSupabase();
+        const code = params.get("code");
+        if (sb && code) {
+          const { error: exErr } = await sb.auth.exchangeCodeForSession(code);
+          if (exErr && alive) {
+            setLinkError(exErr.message);
+          }
+          if (alive) setVerifying(false);
+          return;
+        }
+
+        // Hash-based recovery links (#access_token=...&type=recovery) are processed asynchronously by Supabase.
+        const hasRecoveryHash = hashParams.get("type") === "recovery" || hashParams.has("access_token");
+        if (hasRecoveryHash) {
+          // Wait briefly for detectSessionInUrl to finish parsing the hash into a session.
+          await new Promise((r) => setTimeout(r, 800));
+        }
+      } finally {
+        if (alive) setVerifying(false);
+      }
+    };
+    void verifyLink();
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   if (done) {
     return (
@@ -40,7 +85,7 @@ function ResetForm() {
     );
   }
 
-  if (!ready) {
+  if (!ready || verifying) {
     return (
       <div className="rounded-[2rem] border border-forest/10 bg-white p-8 text-center shadow-soft">
         <span className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-leaf border-t-transparent" />
@@ -57,7 +102,7 @@ function ResetForm() {
         </span>
         <h2 className="type-content-title mt-5 text-forest">Link Expired or Invalid</h2>
         <p className="mt-2.5 text-sm leading-relaxed text-ink/70">
-          This password reset link has expired or has already been used. Please request a fresh reset link from the sign-in window.
+          {linkError || "This password reset link has expired or has already been used. Please request a fresh reset link from the sign-in window."}
         </p>
         <button
           type="button"

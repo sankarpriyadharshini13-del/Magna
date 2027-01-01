@@ -37,6 +37,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let alive = true;
     // The initial session read and the first auth event race each other: if the event lands first,
     // ignore the older getSession() result so it can never overwrite a fresh sign-in with null.
+    // Handle password-recovery links even if Supabase redirected to the Site URL instead of /auth/reset.
+    if (
+      typeof window !== "undefined" &&
+      window.location.hash.includes("type=recovery")
+    ) {
+      setRecovering(true);
+      if (window.location.pathname !== "/auth/reset") {
+        window.location.replace(`/auth/reset${window.location.search}${window.location.hash}`);
+        return;
+      }
+    }
     let authEventSeen = false;
     let unsubscribe: (() => void) | undefined;
     auth.getSession().then((u) => {
@@ -57,7 +68,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         authEventSeen = true;
         setUser(profile);
         setReady(true);
-        if (event === "PASSWORD_RECOVERY") setRecovering(true);
+        if (event === "PASSWORD_RECOVERY") {
+          setRecovering(true);
+          if (typeof window !== "undefined" && window.location.pathname !== "/auth/reset") {
+            window.location.replace(`/auth/reset${window.location.search}${window.location.hash}`);
+          }
+        }
         if (event === "SIGNED_OUT") setRecovering(false);
       })
       .then((off) => {
