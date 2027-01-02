@@ -42,7 +42,7 @@ export default function FeaturedProducts() {
                 From our farm and factory, <span className="italic text-clay">to your home</span>
               </h2>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-ink/65 sm:text-lg">
-                Ground and packed in Chennai. Pick a favourite, or try the whole range.
+                Ground and packed in Chennai. Pick your favourite or try the whole range.
               </p>
             </div>
             <div className="flex min-w-0 flex-col gap-4 lg:col-span-5 lg:items-end">

@@ -299,7 +299,7 @@ export default function ShopCatalog({ products: initialProducts }: { products: P
                   </h2>
                   {offers.length === 0 && (
                     <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65 sm:text-base">
-                      Ground and packed with care in Chennai. Pick a favourite, or try the whole range.
+                      Ground and packed with care in Chennai. Pick your favourite or try the whole range.
                     </p>
                   )}
                 </div>
